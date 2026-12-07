@@ -3321,6 +3321,11 @@ function sterneText(sterne) {
 }
 
 const STERN_GOLD = "#E0B53A";
+/* Groesse eines Sterns in Listen/Statistik bzw. gross (Detailansicht).
+   Fuenf Sterne zu 18 px stehen etwa so breit und schwer da wie zuvor
+   die Noten-Pille mit Mindestbreite 48 px und Schrift 13 px. */
+const STERN_GROESSE = 18;
+const STERN_GROESSE_GROSS = 30;
 const STERN_PFAD = "M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z";
 
 /* Ein Stern: hinten der Umriss, darueber der gefuellte Stern, dessen
@@ -3380,7 +3385,7 @@ function SterneNote({ score, size = "md", mitZahl = false, links = false }) {
         gap: 3, flexShrink: 0, lineHeight: 1,
       }}
     >
-      <Sterne anzahl={sterne} groesse={big ? 24 : 14} />
+      <Sterne anzahl={sterne} groesse={big ? STERN_GROESSE_GROSS : STERN_GROESSE} />
       {mitZahl && (
         <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: big ? 12 : 10.5, color: "#9A968C", fontWeight: 400 }}>
           {gezeigt.toFixed(2)} / 10
@@ -7002,6 +7007,110 @@ function NeueStaffelBadge() {
   );
 }
 
+/* ------------------------------------------------------------
+   SCHNELL-BEWERTUNG MIT STERNEN
+
+   Statt aller Kriterien wird nur die Endnote als 0 bis 5 Sterne
+   (halbe erlaubt) vergeben. Angeboten wird sie nur, wenn die
+   Sterne-Anzeige eingeschaltet ist, nur bei Film/Serie/Anime/Adult
+   Animation und nur ohne Staffeln.
+
+   Gespeichert wird ganz normal: Sterne x 2 geht in JEDES gespeicherte
+   Kriterienfeld und ins Bauchgefuehl. Die 75/25-Formel ergibt dann
+   exakt diese Endnote, und der Eintrag laesst sich spaeter ausfuehrlich
+   weiterbearbeiten — die Schieber stehen auf dem einheitlichen Wert.
+   ------------------------------------------------------------ */
+const SCHNELL_KATEGORIEN = ["movie", "series", "anime", "adultanim"];
+
+function schnellBewertungMoeglich(category) {
+  return SCHNELL_KATEGORIEN.includes(category);
+}
+
+/**
+ * Sterne -> die Bewertungsfelder. Was sonst in `values` steht (etwa ein
+ * entfallenes Feld), bleibt unberuehrt.
+ */
+function schnellBewertungWerte(category, sterne, values) {
+  const note = Math.min(10, Math.max(0, Math.round(sterne * 2 * 10) / 10));
+  const neu = { ...(values || {}) };
+  for (const key of speicherFelder(category)) neu[key] = note;
+  return { values: neu, personal: note };
+}
+
+/* Fuenf Sterne zum Antippen: linke Haelfte eines Sterns = halber Stern,
+   rechte Haelfte = ganzer. Daneben "0" fuer keinen Stern. */
+function SterneEingabe({ wert, onAendern }) {
+  const groesse = 40;
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+      <div style={{ display: "inline-flex", gap: 4 }} role="group" aria-label="Sterne vergeben">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <span key={i} style={{ position: "relative", display: "inline-block", width: groesse, height: groesse }}>
+            <Stern groesse={groesse} fuellung={typeof wert === "number" ? Math.max(0, Math.min(1, wert - i)) : 0} />
+            {[0.5, 1].map((teil) => (
+              <button
+                key={teil}
+                type="button"
+                className="sterne-eingabe-knopf"
+                aria-label={sterneText(i + teil) + " Sterne"}
+                aria-pressed={wert === i + teil}
+                onClick={() => onAendern(i + teil)}
+                style={{
+                  position: "absolute", top: 0, height: "100%", width: "50%",
+                  left: teil === 0.5 ? 0 : "50%",
+                  background: "transparent", border: "none", padding: 0, margin: 0, cursor: "pointer",
+                }}
+              />
+            ))}
+          </span>
+        ))}
+      </div>
+      <button
+        type="button"
+        className="sterne-eingabe-knopf"
+        aria-label="0 Sterne"
+        aria-pressed={wert === 0}
+        onClick={() => onAendern(0)}
+        style={{
+          padding: "4px 10px", borderRadius: 6, fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace",
+          background: wert === 0 ? "var(--accent, #C9A227)" : "transparent",
+          color: wert === 0 ? "#17171A" : "#9A968C",
+          border: "1px solid " + (wert === 0 ? "var(--accent, #C9A227)" : "#33333a"), cursor: "pointer",
+        }}
+      >
+        0
+      </button>
+    </div>
+  );
+}
+
+/* Die zwei Reiter oben im Formular. */
+function BewertungsArtReiter({ schnell, onAendern }) {
+  const reiter = (aktiv, text, wert) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={aktiv}
+      onClick={() => onAendern(wert)}
+      style={{
+        flex: 1, padding: "9px 10px", borderRadius: 6, fontSize: 13, fontFamily: "inherit", cursor: "pointer",
+        background: aktiv ? "var(--accent, #C9A227)" : "transparent",
+        color: aktiv ? "#17171A" : "#9A968C",
+        border: "1px solid " + (aktiv ? "var(--accent, #C9A227)" : "#33333a"),
+        fontWeight: aktiv ? 700 : 400,
+      }}
+    >
+      {text}
+    </button>
+  );
+  return (
+    <div role="tablist" aria-label="Art der Bewertung" style={{ display: "flex", gap: 8, marginBottom: 18 }}>
+      {reiter(!schnell, "Ausführlich", false)}
+      {reiter(schnell, "Schnell (Sterne)", true)}
+    </div>
+  );
+}
+
 function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPoster, initialValues, initialPersonal, initialSeasons, onSave, onCancel }) {
   const criteria = criteriaFor(category);
   const [title, setTitle] = useState(initialTitle || "");
@@ -7015,6 +7124,22 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
   const mitStaffeln = seasons.length > 0;
   const staffelnMoeglich = supportsSeasons(category);
 
+  /* Schnell-Bewertung: nur mit eingeschalteter Sterne-Anzeige, nur in
+     den Kategorien aus SCHNELL_KATEGORIEN und nur ohne Staffeln.
+     Vorgabe ist "Ausfuehrlich". */
+  const sterneAnzeige = useSterneAnzeige();
+  const [schnellGewaehlt, setSchnellGewaehlt] = useState(false);
+  const [schnellSterne, setSchnellSterne] = useState(null);
+  const schnellAngeboten = sterneAnzeige && schnellBewertungMoeglich(category) && !mitStaffeln;
+  const schnell = schnellAngeboten && schnellGewaehlt;
+
+  function sterneVergeben(sterne) {
+    const neu = schnellBewertungWerte(category, sterne, values);
+    setSchnellSterne(sterne);
+    setValues(neu.values);
+    setPersonal(neu.personal);
+  }
+
   // Mit Staffeln zaehlt nur noch deren Vollstaendigkeit — der Eintrag
   // selbst wird dann nicht mehr direkt bewertet.
   const staffelnVollstaendig = seasons.every(
@@ -7022,6 +7147,8 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
   );
   const complete =
     title.trim().length > 0 &&
+    // Im Schnell-Modus muessen erst Sterne vergeben sein.
+    (!schnell || schnellSterne !== null) &&
     (mitStaffeln
       ? staffelnVollstaendig
       : isValuesComplete(values, category) && typeof personal === "number");
@@ -7116,6 +7243,8 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
         </div>
       )}
 
+      {schnellAngeboten && <BewertungsArtReiter schnell={schnell} onAendern={setSchnellGewaehlt} />}
+
       <label style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
         TITEL
       </label>
@@ -7147,7 +7276,23 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
         {poster.trim() && <Poster url={poster.trim()} title={title} size={44} />}
       </div>
 
-      {!mitStaffeln && (
+      {schnell && (
+        <div style={{ marginBottom: 8, padding: "16px 14px", background: "#141416", border: "1px dashed var(--accent, #C9A227)", borderRadius: 8 }}>
+          <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Deine Bewertung</div>
+          <div style={{ fontSize: 12, color: "#77746c", marginBottom: 12 }}>
+            Nur die Endnote: links auf einen Stern tippen für einen halben, rechts für einen ganzen.
+            Alle Kriterien und das Bauchgefühl bekommen denselben Wert — ausführlich nachbessern geht jederzeit.
+          </div>
+          <SterneEingabe wert={schnellSterne} onAendern={sterneVergeben} />
+          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5, color: "#9A968C", marginTop: 10 }}>
+            {schnellSterne === null
+              ? "Noch keine Sterne vergeben"
+              : sterneText(schnellSterne) + " von 5 Sternen = Endnote " + (schnellSterne * 2).toFixed(2)}
+          </div>
+        </div>
+      )}
+
+      {!mitStaffeln && !schnell && (
         <>
           {criteria.map((c) => (
             <Slider
@@ -7172,7 +7317,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
         </>
       )}
 
-      {staffelnMoeglich && (
+      {staffelnMoeglich && !schnell && (
         <div style={{ marginTop: 18, marginBottom: 4 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
             <span style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
@@ -7301,7 +7446,9 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
 
       {touched && !complete && (
         <div style={{ color: "#d9736a", fontSize: 13, marginTop: 10 }}>
-          {mitStaffeln
+          {schnell
+            ? "Bitte Titel eingeben und Sterne vergeben."
+            : mitStaffeln
             ? "Bitte Titel eingeben und jede Staffel vollständig bewerten."
             : `Bitte Titel eingeben und alle ${criteria.length + 1} Werte (${criteria.length} Kriterien + Bauchgefühl) setzen.`}
         </div>
