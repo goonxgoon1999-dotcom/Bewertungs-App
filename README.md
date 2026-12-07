@@ -166,15 +166,23 @@ Kopfbereich.
 
 **Filme, Serien, Anime und Adult Animation** (identische Felder und Gewichte):
 
-| Kriterium | Gewicht |
-|-----------|---------|
-| Story & Drehbuch | 25 % |
-| Charaktere | 20 % |
-| Unterhaltung | 15 % |
-| Emotion & Wirkung | 15 % |
-| Inszenierung | 10 % |
-| Schauspiel | 10 % |
-| Soundtrack / Sounddesign | 5 % |
+| Kriterium | Gewicht | verrechnet aus den gespeicherten Feldern |
+|-----------|---------|------------------------------------------|
+| Story & Charaktere | 50 % | (Story × 25 + Charaktere × 20) / 45 |
+| Unterhaltung & Wirkung | 20 % | (Unterhaltung × 15 + Emotion × 15) / 30 |
+| Schauspiel | 20 % | Schauspiel |
+| Inszenierung | 10 % | (Inszenierung × 10 + Sound × 5) / 15 |
+
+Früher waren es sieben Kriterien (Story 25 %, Charaktere 20 %,
+Unterhaltung 15 %, Emotion 15 %, Inszenierung 10 %, Schauspiel 10 %,
+Sound 5 %). In der Datenbank stehen weiterhin diese sieben Felder —
+migriert oder überschrieben wird nichts. Die vier Kriterien werden bei
+jeder Anzeige und Berechnung aus ihnen verrechnet, bei Serien und Anime
+auch je Staffel. Das Bewertungsformular zeigt nur noch vier Schieber;
+ein Schieber schreibt seinen Wert in alle Felder seines Kriteriums
+(Story & Charaktere also in `story` und `charaktere`), sodass die
+Verrechnung genau den eingestellten Wert ergibt. Die Formel der
+Endnote (75 % Kriterien-Note + 25 % Bauchgefühl) bleibt unverändert.
 
 Bei **Anime** und **Adult Animation** heißen zwei davon anders:
 „Inszenierung" wird als **Animation** angezeigt, „Schauspiel" als
