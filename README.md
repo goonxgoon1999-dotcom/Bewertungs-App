@@ -200,6 +200,22 @@ Darstellung: berechnet und gespeichert wird weiter die Zahlen-Note.
 Die Einstellung wird je Gerät im localStorage gemerkt
 (`bewertungsapp.sterneAnzeige`) und wirkt sofort, ohne Neuladen.
 
+**Teilen — öffentliche Nur-Lese-Ansicht.** Unter `/teilen/` steht eine
+eigene Seite (Einstieg `teilen/index.html` → `src/teilen.jsx` →
+`TeilenSeite`), über die Freunde ohne Login sehen, was bewertet ist,
+gerade geschaut wird und vorgemerkt ist: alle Kategorien als Reiter, je
+Kategorie „Bewertet" (Rangliste mit Rang, Poster, Titel, Jahr/Regie,
+Note), „Am Schauen" (Fortschritt) und „Watchlist". Es gibt dort nichts zu
+bearbeiten und weder Daten-Panel, Einstellungen, Statistik, Minispiele,
+Aktivitäts-Rang noch Suche. Die Seite spricht ausschließlich
+`GET /api/share` an (`api/share.js`): nur GET/HEAD, kein
+`ensureReady()`, beide Abfragen in einer `READ ONLY`-Transaktion,
+ausgegeben werden nur die nötigen Felder. Den Link kopiert der
+Abschnitt **Teilen** im Daten-Panel; ist dort die Sterne-Anzeige an,
+hängt er `?anzeige=sterne` an, sonst zeigt die Seite die Zahlen-Note.
+Hinweis: Wie die App selbst ist auch `/api/share` ohne Anmeldung
+erreichbar — wer die Adresse kennt, kann die Sammlung lesen.
+
 **Schnell-Bewertung mit Sternen.** Ist die Sterne-Anzeige an, bietet das
 Bewertungsformular bei Filmen, Serien, Anime und Adult Animation oben
 zwei Reiter: „Ausführlich" (Vorgabe, alle Kriterien-Schieber) und

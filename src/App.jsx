@@ -8744,6 +8744,64 @@ function einstellungRegionText(wahl, region) {
   return gewaehlt.label;
 }
 
+/* Der Abschnitt "Teilen" im Daten-Panel: der Link zur oeffentlichen
+   Nur-Lese-Ansicht (siehe TeilenSeite) und ein Knopf zum Kopieren.
+   Ist die Sterne-Anzeige an, steht das im Link — Freunde sehen die
+   Noten dann ebenfalls als Sterne. */
+function TeilenLinkEinstellung({ sterne }) {
+  const link = teilenLink(typeof window !== "undefined" && window.location ? window.location.origin : "", sterne);
+  const [kopiert, setKopiert] = useState("");
+  const feldRef = useRef(null);
+
+  async function kopieren() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setKopiert("Link kopiert.");
+    } catch (e) {
+      // Ohne Zwischenablage-Zugriff: den Link markieren, damit er sich
+      // von Hand kopieren laesst.
+      if (feldRef.current) feldRef.current.select();
+      setKopiert("Kopieren nicht möglich — der Link ist markiert.");
+    }
+  }
+
+  return (
+    <div>
+      <div style={{ fontSize: 12.5, color: "#9A968C", lineHeight: 1.5, marginBottom: 10 }}>
+        Freunde sehen über diesen Link, was du bewertet hast, gerade schaust und
+        vorgemerkt hast — nur lesend, ohne Login. Bearbeiten, Einstellungen,
+        Statistik und Minispiele gibt es dort nicht.
+        {sterne ? " Die Noten erscheinen dort als Sterne." : " Die Noten erscheinen dort als Zahl."}
+      </div>
+      <input
+        ref={feldRef}
+        type="text"
+        readOnly
+        value={link}
+        aria-label="Teilen-Link"
+        onFocus={(e) => e.target.select()}
+        style={{
+          width: "100%", boxSizing: "border-box", background: "#141416", border: "1px solid #33333a",
+          borderRadius: 8, padding: "10px 12px", color: "#EDEAE3", fontSize: 12.5,
+          fontFamily: "'JetBrains Mono', monospace", marginBottom: 10,
+        }}
+      />
+      <button
+        type="button"
+        onClick={kopieren}
+        style={{
+          width: "100%", padding: "12px", borderRadius: 8, fontSize: 14,
+          background: "transparent", color: "var(--accent, #C9A227)",
+          border: "1px solid var(--accent, #C9A227)", cursor: "pointer", fontWeight: 600,
+        }}
+      >
+        Teilen-Link kopieren
+      </button>
+      {kopiert && <div role="status" style={{ fontSize: 12, color: "#9A968C", marginTop: 8 }}>{kopiert}</div>}
+    </div>
+  );
+}
+
 /** Die Bewertungsanzeige: Sterne oder Zahlen-Note. */
 function einstellungBewertungsanzeigeText(sterne) {
   return sterne ? "Sterne" : "Zahlen-Note";
@@ -15645,6 +15703,15 @@ export default function App() {
             <BewertungsanzeigeEinstellung an={sterneAnzeige} onAendern={aendereSterneAnzeige} />
           </StatsAbschnitt>
 
+          {/* Der Link zur oeffentlichen Nur-Lese-Ansicht. */}
+          <StatsAbschnitt
+            titel="Teilen"
+            zusammenfassung="Nur-Lese-Link für Freunde"
+            {...panelKlapper("teilen")}
+          >
+            <TeilenLinkEinstellung sterne={sterneAnzeige} />
+          </StatsAbschnitt>
+
           <StatsAbschnitt
             titel="Export & Backup"
             zusammenfassung={einstellungExportText(exportFormat, headerImages.length)}
@@ -16436,3 +16503,285 @@ export default function App() {
     </SterneAnzeigeContext.Provider>
   );
 }
+
+/* ============================================================
+   TEILEN — oeffentliche Nur-Lese-Ansicht (/teilen/)
+
+   Eine eigene Seite mit eigenem Einstieg (teilen/index.html,
+   src/teilen.jsx). Sie teilt sich mit der App nur die Bausteine zum
+   Anzeigen — Notenberechnung, Sterne, Poster, Ranglisten-Schmuck,
+   Fortschritt —, aber nichts, was schreibt:
+
+   - Daten kommen ausschliesslich von GET /api/share (nur lesend, in
+     einer READ-ONLY-Transaktion). Kein anderer Endpunkt wird
+     angesprochen.
+   - Es gibt keine Knoepfe zum Bewerten, Loeschen, Vormerken, kein
+     Daten-Panel, keine Einstellungen, keine Statistik, keine
+     Minispiele, keinen Aktivitaets-Rang, keine Suche. Zeilen fuehren
+     nirgendwohin.
+
+   Die Anzeige der Noten (Zahl oder Sterne) folgt dem Link: der Knopf
+   im Daten-Panel haengt "?anzeige=sterne" an, wenn dort die
+   Sterne-Anzeige eingeschaltet ist. Ohne Angabe gilt, was auf diesem
+   Geraet eingestellt ist — auf einem fremden Geraet also die
+   Zahlen-Note.
+   ============================================================ */
+const TEILEN_PFAD = "/teilen/";
+
+/** Der Link, den das Daten-Panel kopiert. */
+function teilenLink(origin, sterne) {
+  return origin + TEILEN_PFAD + (sterne ? "?anzeige=sterne" : "");
+}
+
+/** Anzeigemodus aus dem Link; ohne Angabe die Einstellung des Geraets. */
+function teilenSterneAnzeige(suche) {
+  try {
+    const wert = new URLSearchParams(suche || "").get("anzeige");
+    if (wert === "sterne") return true;
+    if (wert === "zahl") return false;
+  } catch (e) {
+    // Kaputter Link: dann die Einstellung des Geraets.
+  }
+  return ladeSterneAnzeige();
+}
+
+/** Die drei Unter-Reiter einer Kategorie, aus den geteilten Daten. */
+function teilenListen(eintraege) {
+  const alle = Array.isArray(eintraege) ? eintraege : [];
+  const bewertet = alle
+    .filter(inReiterBewertet)
+    .map((f) => ({ ...f, score: entryScore(f, f.category) }));
+  bewertet.sort((a, b) => sortWert(b.score) - sortWert(a.score));
+  const amSchauen = alle.filter(inReiterAmSchauen).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  const watchlist = alle.filter(inReiterWatchlist).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  return { bewertet, amSchauen, watchlist };
+}
+
+const TEILEN_REITER = [
+  { key: "bewertet", label: "Bewertet" },
+  { key: "amSchauen", label: "Am Schauen" },
+  { key: "watchlist", label: "Watchlist" },
+];
+
+/* Eine Ranglisten-Zeile: Rang, Poster, Titel, Jahr/Regie, Note. Kein
+   Klick, keine Detailansicht. */
+function TeilenRanglistenZeile({ platz, eintrag, akzent }) {
+  const rang = rangSchmuck(platz, akzent);
+  return (
+    <div
+      className="teilen-zeile"
+      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid #232326", gap: 10, position: "relative" }}
+    >
+      {rang.verlauf && (
+        <div
+          aria-hidden="true"
+          style={{ position: "absolute", top: 0, bottom: 0, right: 0, left: "calc(-50vw + 50%)", background: rang.verlauf, pointerEvents: "none" }}
+        />
+      )}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1, position: "relative", zIndex: 1 }}>
+        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#55524c", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
+          {platz}
+        </span>
+        <Poster url={eintrag.poster} title={eintrag.title} size={34} vorrang={platz <= 10} />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ fontSize: 15, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{eintrag.title}</div>
+          <AngabenZeile eintrag={eintrag} />
+        </div>
+      </div>
+      <span style={{ position: "relative", zIndex: 1, display: "flex" }}>
+        <ScoreBadge score={eintrag.score} />
+      </span>
+    </div>
+  );
+}
+
+/* "Am Schauen": Poster, Titel, Angaben, Fortschrittsbalken mit Stand —
+   ohne +1, ohne Eingabe, ohne Beenden. */
+function TeilenAmSchauenZeile({ eintrag, akzent }) {
+  const stand = fortschrittStand(eintrag);
+  const anteil = stand ? Math.min(1, stand.folge / stand.gesamt) : 0;
+  const meta = zeilenMeta(eintrag);
+  return (
+    <div className="teilen-zeile" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326" }}>
+      <Poster url={eintrag.poster} title={eintrag.title} size={34} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={ZEILEN_TITEL}>{eintrag.title}</div>
+        {meta && <div style={ZEILEN_META}>{meta}</div>}
+        {stand && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+            <div
+              style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "#2A2A2E", overflow: "hidden" }}
+              role="progressbar"
+              aria-valuenow={stand.folge}
+              aria-valuemin={0}
+              aria-valuemax={stand.gesamt}
+              aria-label={"Staffel " + stand.staffel}
+            >
+              <div style={{ width: Math.round(anteil * 100) + "%", height: "100%", background: akzent }} />
+            </div>
+            <span style={{ flexShrink: 0, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, whiteSpace: "nowrap" }}>
+              {fortschrittText(stand)}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* Watchlist: Poster, Titel, Angaben. */
+function TeilenWatchlistZeile({ eintrag }) {
+  const meta = zeilenMeta(eintrag);
+  return (
+    <div className="teilen-zeile" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326" }}>
+      <Poster url={eintrag.poster} title={eintrag.title} size={34} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={ZEILEN_TITEL}>{eintrag.title}</div>
+        {meta && <div style={ZEILEN_META}>{meta}</div>}
+      </div>
+    </div>
+  );
+}
+
+/** Die Seite. `laden` ist austauschbar, damit sie sich ohne Netz pruefen laesst. */
+function TeilenSeite({ laden, anfangsDaten = null }) {
+  const [daten, setDaten] = useState(anfangsDaten);
+  const [fehler, setFehler] = useState("");
+  const [kategorie, setKategorie] = useState(CATEGORIES[0].key);
+  const [reiter, setReiter] = useState("bewertet");
+  const [sterne] = useState(() =>
+    teilenSterneAnzeige(typeof window !== "undefined" && window.location ? window.location.search : "")
+  );
+
+  useEffect(() => {
+    if (anfangsDaten) return;
+    let aktiv = true;
+    const holen = laden || (async () => {
+      const res = await fetch("/api/share");
+      if (!res.ok) {
+        const grund = (await res.json().catch(() => ({}))).error;
+        throw new Error(grund || "Laden fehlgeschlagen (" + res.status + ")");
+      }
+      return res.json();
+    });
+    holen()
+      .then((d) => { if (aktiv) setDaten(d || {}); })
+      .catch((e) => { if (aktiv) setFehler(e && e.message ? e.message : "Laden fehlgeschlagen."); });
+    return () => { aktiv = false; };
+  }, []);
+
+  const akzent = accentFor(kategorie);
+  const listen = useMemo(() => teilenListen(daten ? daten[kategorie] : []), [daten, kategorie]);
+  const aktuelleListe = listen[reiter];
+
+  const leerText = {
+    bewertet: "Noch nichts bewertet.",
+    amSchauen: "Gerade läuft nichts.",
+    watchlist: "Nichts vorgemerkt.",
+  }[reiter];
+
+  return (
+    <SterneAnzeigeContext.Provider value={sterne}>
+      <div style={{ "--accent": akzent, minHeight: "100vh", background: "#17171A", color: "#EDEAE3", fontFamily: "'Inter', system-ui, sans-serif", overflowX: "clip" }}>
+        <div style={{ maxWidth: 720, margin: "0 auto", padding: "28px 20px 50px" }}>
+          <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 30, margin: 0, lineHeight: 1.08 }}>
+            {APP_NAME_ZEILEN.map((zeile, i) => (
+              <span key={i} style={{ display: "block" }}>{zeile}</span>
+            ))}
+          </h1>
+
+          {/* Der dezente Hinweis: reine Lese-Ansicht, ohne Login. */}
+          <div
+            role="note"
+            style={{
+              display: "inline-flex", alignItems: "center", gap: 8, marginTop: 12,
+              padding: "5px 10px", borderRadius: 999, border: "1px solid #2A2A2E",
+              color: "#9A968C", fontSize: 12, fontFamily: "'JetBrains Mono', monospace",
+            }}
+          >
+            <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: "var(--accent)" }} />
+            Nur-Lese-Ansicht · kein Login nötig
+          </div>
+
+          {/* Kategorien als Reiter, waagerecht scrollbar. */}
+          <div
+            role="tablist"
+            aria-label="Kategorie"
+            style={{ display: "flex", gap: 8, overflowX: "auto", margin: "22px -20px 0", padding: "0 20px 4px", scrollbarWidth: "none" }}
+          >
+            {CATEGORIES.map((c) => {
+              const aktiv = c.key === kategorie;
+              const farbe = accentFor(c.key);
+              const anzahl = daten && Array.isArray(daten[c.key]) ? daten[c.key].length : 0;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={aktiv}
+                  onClick={() => setKategorie(c.key)}
+                  style={{
+                    flexShrink: 0, padding: "8px 13px", borderRadius: 8, fontSize: 13.5, fontFamily: "inherit",
+                    cursor: "pointer", whiteSpace: "nowrap",
+                    background: aktiv ? farbe : "transparent",
+                    color: aktiv ? "#17171A" : "#9A968C",
+                    border: "1px solid " + (aktiv ? farbe : "#2A2A2E"),
+                    fontWeight: aktiv ? 700 : 400,
+                  }}
+                >
+                  {c.label}
+                  {daten && (
+                    <span style={{ marginLeft: 6, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, opacity: 0.75 }}>{anzahl}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Die drei Unter-Reiter wie in der App. */}
+          <div role="tablist" aria-label="Ansicht" style={{ display: "flex", borderBottom: "1px solid #232326", marginTop: 16 }}>
+            {TEILEN_REITER.map((r) => {
+              const aktiv = r.key === reiter;
+              return (
+                <button
+                  key={r.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={aktiv}
+                  onClick={() => setReiter(r.key)}
+                  style={{
+                    flex: 1, padding: "12px 4px", background: "transparent", border: "none",
+                    borderBottom: "2px solid " + (aktiv ? "var(--accent)" : "transparent"),
+                    marginBottom: -1, color: aktiv ? "var(--accent)" : "#9A968C",
+                    fontSize: 13, fontWeight: aktiv ? 700 : 400, fontFamily: "inherit", cursor: "pointer",
+                  }}
+                >
+                  {r.label}
+                  {daten && <span style={{ marginLeft: 5, opacity: 0.8 }}>{listen[r.key].length}</span>}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ marginTop: 6 }}>
+            {fehler ? (
+              <div style={{ color: "#d9736a", fontSize: 13.5, padding: "24px 0" }}>{fehler}</div>
+            ) : !daten ? (
+              <div style={{ color: "#77746c", fontSize: 13.5, padding: "24px 0" }}>Wird geladen …</div>
+            ) : aktuelleListe.length === 0 ? (
+              <div style={{ color: "#55524c", fontSize: 13.5, padding: "24px 0" }}>{leerText}</div>
+            ) : reiter === "bewertet" ? (
+              aktuelleListe.map((f, i) => <TeilenRanglistenZeile key={f.id} platz={i + 1} eintrag={f} akzent={akzent} />)
+            ) : reiter === "amSchauen" ? (
+              aktuelleListe.map((f) => <TeilenAmSchauenZeile key={f.id} eintrag={f} akzent={akzent} />)
+            ) : (
+              aktuelleListe.map((f) => <TeilenWatchlistZeile key={f.id} eintrag={f} />)
+            )}
+          </div>
+        </div>
+      </div>
+    </SterneAnzeigeContext.Provider>
+  );
+}
+
+export { TeilenSeite };
