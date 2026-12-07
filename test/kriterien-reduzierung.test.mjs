@@ -16,8 +16,9 @@
  *   4. Ein Schieber schreibt seinen Wert in alle Felder seines
  *      Kriteriums; die Verrechnung ergibt dann genau diesen Wert.
  *   5. Anime/Adult Animation: nur die Beschriftung weicht ab.
- *   6. Kinderserien, Dokus, Sitcoms/Comedy und Spiele bleiben
- *      unveraendert.
+ *   6. Dokus und Sitcoms/Comedy bleiben unveraendert. Kinderserien
+ *      (6 -> 4) und Spiele (7 -> 4) folgen demselben Prinzip; dort
+ *      entfaellt je ein Feld ersatzlos (Animation & Optik bzw. Sound).
  *   7. Formular und Detailansicht zeigen die vier neuen Kriterien.
  *
  *   npm test
@@ -33,6 +34,8 @@ import { transform } from "esbuild";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { validateItem, validateSeasons } from "../api/_db.js";
+
 const GEPRUEFT = [
   "criteriaFor",
   "speicherFelder",
@@ -44,6 +47,8 @@ const GEPRUEFT = [
   "entryCriteriaScore",
   "entryKriteriumWert",
   "isValuesComplete",
+  "entfalleneFelder",
+  "ALL_CRITERIA_KEYS",
   "emptyValues",
   "RatingForm",
   "DetailView",
@@ -207,12 +212,10 @@ test("Alte Bewertung bearbeiten: unberuehrte Kriterien behalten ihre Einzelwerte
   }
 });
 
-test("Kinderserien, Dokus, Sitcoms/Comedy und Spiele bleiben unveraendert", () => {
+test("Dokus und Sitcoms/Comedy bleiben unveraendert", () => {
   const erwartet = {
-    kids: [["emotion", 0.2], ["charaktere", 0.2], ["unterhaltung", 0.2], ["story", 0.15], ["inszenierung", 0.15], ["sound", 0.1]],
     doku: [["emotion", 0.25], ["story", 0.2], ["charaktere", 0.15], ["inszenierung", 0.15], ["unterhaltung", 0.1], ["schauspiel", 0.1], ["sound", 0.05]],
     comedy: [["unterhaltung", 0.25], ["charaktere", 0.2], ["inszenierung", 0.15], ["emotion", 0.15], ["story", 0.1], ["schauspiel", 0.1], ["sound", 0.05]],
-    game: [["gameplay", 0.25], ["story", 0.25], ["charaktere", 0.15], ["welt", 0.15], ["grafik", 0.1], ["sound", 0.05], ["wiederspielwert", 0.05]],
   };
   for (const [cat, liste] of Object.entries(erwartet)) {
     const k = app.criteriaFor(cat);
@@ -267,4 +270,125 @@ test("Detailansicht: vier neue Kriterien mit verrechnetem Wert", () => {
   assert.ok(!t.includes("Soundtrack"), "altes Kriterium steht noch da");
   const kn = app.entryKriteriumWert(eintrag, app.criteriaFor("anime")[0]);
   assert.ok(nah(kn, (9 * 25 + 7 * 20) / 45));
+});
+
+/* ---------------------------------------------------------------- *
+ * Kinderserien (6 -> 4) und Spiele (7 -> 4)
+ * ---------------------------------------------------------------- */
+
+function kidsErwartet(v) {
+  const storyCharaktere = (v.story * 15 + v.charaktere * 20) / 35;
+  return v.emotion * 0.3 + v.unterhaltung * 0.25 + v.sound * 0.25 + storyCharaktere * 0.2;
+}
+function kidsAlt(v) {
+  return v.story * 0.15 + v.charaktere * 0.2 + v.unterhaltung * 0.2 + v.emotion * 0.2 + v.inszenierung * 0.15 + v.sound * 0.1;
+}
+function gameErwartet(v) {
+  const storyCharaktere = (v.story * 25 + v.charaktere * 15) / 40;
+  const gameplayWiederspielwert = (v.gameplay * 25 + v.wiederspielwert * 5) / 30;
+  return storyCharaktere * 0.5 + v.welt * 0.2 + gameplayWiederspielwert * 0.15 + v.grafik * 0.15;
+}
+function gameAlt(v) {
+  return v.gameplay * 0.25 + v.story * 0.25 + v.charaktere * 0.15 + v.welt * 0.15 + v.grafik * 0.1 + v.sound * 0.05 + v.wiederspielwert * 0.05;
+}
+
+const KIDS_BESTAND = { story: 6, charaktere: 8, unterhaltung: 7.5, emotion: 9.5, inszenierung: 4, sound: 9 };
+const GAME_BESTAND = { gameplay: 9, story: 7, charaktere: 8, welt: 9.5, grafik: 6, sound: 10, wiederspielwert: 5 };
+
+test("Kinderserien: vier Kriterien 30/25/25/20, Animation & Optik entfaellt", () => {
+  const k = app.criteriaFor("kids");
+  assert.deepEqual(k.map((c) => [c.label, c.weight]), [
+    ["Nostalgie / Wiedersehenswert", 0.3], ["Unterhaltung & Humor", 0.25],
+    ["Intro & Musik", 0.25], ["Story & Charaktere", 0.2],
+  ]);
+  assert.deepEqual([...app.speicherFelder("kids")].sort(), ["charaktere", "emotion", "sound", "story", "unterhaltung"]);
+  assert.deepEqual(app.entfalleneFelder("kids"), ["inszenierung"]);
+});
+
+test("Spiele: vier Kriterien 50/20/15/15, Sound entfaellt", () => {
+  const k = app.criteriaFor("game");
+  assert.deepEqual(k.map((c) => [c.label, c.weight]), [
+    ["Story & Charaktere", 0.5], ["Welt", 0.2], ["Gameplay & Wiederspielwert", 0.15], ["Grafik", 0.15],
+  ]);
+  assert.deepEqual([...app.speicherFelder("game")].sort(), ["charaktere", "gameplay", "grafik", "story", "welt", "wiederspielwert"]);
+  assert.deepEqual(app.entfalleneFelder("game"), ["sound"]);
+});
+
+test("Kinderserien und Spiele: Kriterien-Note folgt exakt der Formel", () => {
+  let saat = 7;
+  const wuerfel = () => ((saat = (saat * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const zufall = (keys) => Object.fromEntries(keys.map((k) => [k, Math.round(wuerfel() * 100) / 10]));
+  for (let i = 0; i < 2000; i++) {
+    const kv = zufall(["story", "charaktere", "unterhaltung", "emotion", "inszenierung", "sound"]);
+    assert.equal(app.computeCriteriaScore(kv, "kids"), Math.round(kidsErwartet(kv) * 100) / 100, JSON.stringify(kv));
+    const gv = zufall(["gameplay", "story", "charaktere", "welt", "grafik", "sound", "wiederspielwert"]);
+    assert.equal(app.computeCriteriaScore(gv, "game"), Math.round(gameErwartet(gv) * 100) / 100, JSON.stringify(gv));
+  }
+});
+
+test("Entfallene Felder zaehlen nicht mehr mit — egal welcher Wert", () => {
+  for (const x of [0, 5, 10]) {
+    assert.equal(app.computeCriteriaScore({ ...KIDS_BESTAND, inszenierung: x }, "kids"), app.computeCriteriaScore(KIDS_BESTAND, "kids"));
+    assert.equal(app.computeCriteriaScore({ ...GAME_BESTAND, sound: x }, "game"), app.computeCriteriaScore(GAME_BESTAND, "game"));
+  }
+  const { inszenierung, ...ohne } = KIDS_BESTAND;
+  assert.equal(app.isValuesComplete(ohne, "kids"), true, "neue Kinderserie ohne Animation & Optik ist vollstaendig");
+  const { sound, ...ohneSound } = GAME_BESTAND;
+  assert.equal(app.isValuesComplete(ohneSound, "game"), true, "neues Spiel ohne Sound ist vollstaendig");
+  // Im CSV-Export bleiben die Spalten erhalten.
+  assert.ok(app.ALL_CRITERIA_KEYS.includes("inszenierung") && app.ALL_CRITERIA_KEYS.includes("sound"));
+});
+
+test("Stichprobe Kinderserie und Spiel: alt gegen neu", () => {
+  assert.equal(Math.round(kidsAlt(KIDS_BESTAND) * 100) / 100, 7.4);
+  assert.equal(app.computeCriteriaScore(KIDS_BESTAND, "kids"), 8.4);
+  const kind = { id: "k", title: "Kinderserie", values: { ...KIDS_BESTAND }, personal: 9, seasons: [], elo: app.ELO_START, duels: 0 };
+  assert.equal(app.entryScore(kind, "kids"), 8.55);
+  assert.deepEqual(kind.values, KIDS_BESTAND, "nichts ueberschrieben");
+
+  assert.equal(Math.round(gameAlt(GAME_BESTAND) * 100) / 100, 7.98);
+  assert.equal(app.computeCriteriaScore(GAME_BESTAND, "game"), 7.74);
+  const spiel = { id: "g", title: "Spiel", values: { ...GAME_BESTAND }, personal: 8, seasons: [], elo: app.ELO_START, duels: 0 };
+  assert.equal(app.entryScore(spiel, "game"), 7.81);
+  assert.deepEqual(spiel.values, GAME_BESTAND, "nichts ueberschrieben");
+});
+
+test("Kinderserien-Staffeln werden je Staffel neu verrechnet", () => {
+  const s2 = { story: 8, charaktere: 7, unterhaltung: 9, emotion: 6, inszenierung: 10, sound: 5 };
+  const e = { id: "k", title: "K", values: {}, personal: null, elo: app.ELO_START, duels: 0, seasons: [
+    { seasonNumber: 1, values: KIDS_BESTAND, personal: 9, weight: 1 },
+    { seasonNumber: 2, values: s2, personal: 6, weight: 1 },
+  ] };
+  const n = (v, p) => Math.round((0.75 * (Math.round(kidsErwartet(v) * 100) / 100) + 0.25 * p) * 100) / 100;
+  assert.equal(app.entryScore(e, "kids"), Math.round(((n(KIDS_BESTAND, 9) + n(s2, 6)) / 2) * 100) / 100);
+});
+
+test("Formular Kinderserie/Spiel: vier Kriterien-Schieber plus Bauchgefuehl", () => {
+  for (const [cat, weg] of [["kids", "Animation & Optik"], ["game", "Sound"]]) {
+    const html = renderToStaticMarkup(createElement(app.RatingForm, {
+      category: cat, categoryLabel: "X", initialTitle: "T", onSave() {}, onCancel() {},
+    }));
+    assert.equal((html.match(/type="range"/g) || []).length, 5, cat);
+    const t = text(html);
+    for (const c of app.criteriaFor(cat)) assert.ok(t.includes(c.label), cat + ": " + c.label);
+    assert.ok(!new RegExp("(^| )" + weg + " ").test(t.replace(/Musik & Sound/g, "")), cat + ": " + weg + " steht noch da");
+  }
+});
+
+test("Server: neue Kinderserie/Spiel ohne entfallenes Feld wird angenommen", () => {
+  const { inszenierung, ...kidsNeu } = KIDS_BESTAND;
+  assert.deepEqual(validateItem({ title: "K", category: "kids", values: kidsNeu, personal: 8 }), []);
+  assert.deepEqual(validateItem({ title: "K", category: "kids", values: { ...kidsNeu, inszenierung: null }, personal: 8 }), []);
+  assert.deepEqual(validateSeasons([{ values: kidsNeu, personal: 8 }], "kids"), []);
+  const { sound, ...gameNeu } = GAME_BESTAND;
+  assert.deepEqual(validateItem({ title: "G", category: "game", values: gameNeu, personal: 8 }), []);
+  // Alte Werte bleiben gueltig — und ungueltige werden weiter abgelehnt.
+  assert.deepEqual(validateItem({ title: "K", category: "kids", values: KIDS_BESTAND, personal: 8 }), []);
+  assert.ok(validateItem({ title: "K", category: "kids", values: { ...kidsNeu, inszenierung: 11 }, personal: 8 }).length);
+  // Die uebrigen Felder bleiben Pflicht.
+  const { story, ...ohneStory } = kidsNeu;
+  assert.ok(validateItem({ title: "K", category: "kids", values: ohneStory, personal: 8 }).length);
+  // Film: Sound bleibt Pflicht (nur Kinderserien und Spiele betroffen).
+  const film = { story: 8, charaktere: 8, unterhaltung: 8, emotion: 8, inszenierung: 8, schauspiel: 8 };
+  assert.ok(validateItem({ title: "F", category: "movie", values: film, personal: 8 }).length);
 });
