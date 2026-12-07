@@ -48,6 +48,15 @@ const GEPRUEFT = [
   "DetailView",
   "entryScore",
   "ELO_START",
+  "STERN_GROESSE",
+  "STERN_GROESSE_GROSS",
+  "RatingForm",
+  "schnellBewertungWerte",
+  "schnellBewertungMoeglich",
+  "computeCriteriaScore",
+  "computeFinalScore",
+  "kriteriumWert",
+  "criteriaFor",
 ];
 
 const QUELLE = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
@@ -160,7 +169,7 @@ test("Detailansicht: grosse Sterne, darunter die genaue Note", () => {
   };
   const mit = mitSternen(createElement(app.DetailView, requisiten));
   assert.ok(text(mit).includes(e.score.toFixed(2) + " / 10"), text(mit).slice(0, 300));
-  assert.ok(mit.includes('width="24"'), "grosse Sterne");
+  assert.ok(mit.includes('width="' + app.STERN_GROESSE_GROSS + '"'), "grosse Sterne");
   const ohne = renderToStaticMarkup(createElement(app.DetailView, requisiten));
   assert.ok(!text(ohne).includes(" / 10"));
 });
@@ -206,4 +215,60 @@ test("Die Anzeige aendert keine Note", () => {
   mitSternen(createElement(app.ScoreBadge, { score: vorher }));
   assert.equal(app.entryScore(e, "movie"), vorher);
   assert.deepEqual(e.values, BESTAND);
+});
+
+/* ---------------------------------------------------------------- *
+ * Groessere Sterne und Schnell-Bewertung
+ * ---------------------------------------------------------------- */
+
+test("Sterne sind groesser: Liste 18 px, Detailansicht 30 px", () => {
+  assert.equal(app.STERN_GROESSE, 18);
+  assert.equal(app.STERN_GROESSE_GROSS, 30);
+  assert.ok(mitSternen(createElement(app.ScoreBadge, { score: 8 })).includes('width="18"'));
+  assert.ok(mitSternen(createElement(app.ScoreBadge, { score: 8, size: "lg" })).includes('width="30"'));
+});
+
+test("Schnell-Bewertung: Sterne x 2 in alle Kriterien und ins Bauchgefuehl — Endnote exakt", () => {
+  for (const cat of ["movie", "series", "anime", "adultanim"]) {
+    for (let st = 0; st <= 5; st += 0.5) {
+      const { values, personal } = app.schnellBewertungWerte(cat, st, {});
+      assert.equal(personal, st * 2);
+      for (const c of app.criteriaFor(cat)) assert.equal(app.kriteriumWert(values, c), st * 2, cat + " " + c.label);
+      assert.equal(Object.keys(values).length, 7);
+      assert.equal(app.computeFinalScore(values, personal, cat), st * 2, cat + " " + st);
+      const e = { id: "q", title: "Q", values, personal, seasons: [], elo: app.ELO_START, duels: 0 };
+      assert.equal(app.entryScore(e, cat), st * 2);
+    }
+  }
+});
+
+test("Schnell-Bewertung: andere Felder in values bleiben unberuehrt", () => {
+  const { values } = app.schnellBewertungWerte("movie", 3.5, { story: 2, fremd: 4 });
+  assert.equal(values.story, 7);
+  assert.equal(values.fremd, 4);
+});
+
+test("Schnell-Bewertung nur bei Film/Serie/Anime/Adult Animation", () => {
+  for (const cat of ["movie", "series", "anime", "adultanim"]) assert.equal(app.schnellBewertungMoeglich(cat), true, cat);
+  for (const cat of ["kids", "doku", "comedy", "game"]) assert.equal(app.schnellBewertungMoeglich(cat), false, cat);
+});
+
+function formular(cat, extra = {}) {
+  return createElement(app.RatingForm, {
+    category: cat, categoryLabel: "X", initialTitle: "T", onSave() {}, onCancel() {}, ...extra,
+  });
+}
+
+test("Reiter Ausfuehrlich/Schnell nur mit eingeschalteter Sterne-Anzeige; Vorgabe Ausfuehrlich", () => {
+  const ohne = renderToStaticMarkup(formular("movie"));
+  assert.ok(!ohne.includes("Schnell (Sterne)"), "ohne Sterne-Anzeige kein Reiter");
+  const mit = mitSternen(formular("movie"));
+  assert.ok(mit.includes("Schnell (Sterne)") && mit.includes("Ausführlich"));
+  assert.match(mit, /aria-selected="true"[^>]*>Ausführlich/);
+  assert.equal((mit.match(/type="range"/g) || []).length, 5, "Vorgabe: die Schieber der ausfuehrlichen Bewertung");
+  // Nicht bei Kinderserien/Spielen, nicht mit Staffeln.
+  assert.ok(!mitSternen(formular("kids")).includes("Schnell (Sterne)"));
+  assert.ok(!mitSternen(formular("game")).includes("Schnell (Sterne)"));
+  const staffel = { seasonNumber: 1, values: app.schnellBewertungWerte("series", 4, {}).values, personal: 8, weight: 1 };
+  assert.ok(!mitSternen(formular("series", { initialSeasons: [staffel] })).includes("Schnell (Sterne)"));
 });

@@ -200,6 +200,17 @@ Darstellung: berechnet und gespeichert wird weiter die Zahlen-Note.
 Die Einstellung wird je Gerät im localStorage gemerkt
 (`bewertungsapp.sterneAnzeige`) und wirkt sofort, ohne Neuladen.
 
+**Schnell-Bewertung mit Sternen.** Ist die Sterne-Anzeige an, bietet das
+Bewertungsformular bei Filmen, Serien, Anime und Adult Animation oben
+zwei Reiter: „Ausführlich" (Vorgabe, alle Kriterien-Schieber) und
+„Schnell (Sterne)". Dort werden nur 0 bis 5 Sterne vergeben (halbe
+erlaubt: linke Hälfte eines Sterns antippen). Sterne × 2 geht in jedes
+Kriterienfeld und ins Bauchgefühl — die 75/25-Formel ergibt damit genau
+diese Endnote. Der Eintrag bleibt normal bearbeitbar; die Schieber
+stehen dann auf dem einheitlichen Wert. Mit Staffeln gibt es nur die
+ausführliche Bewertung. Gilt für alle Wege ins Formular (Suche,
+Watchlist/„Am Schauen", Bearbeiten).
+
 **Dokus** (eigene Kriterien und eigene Gewichte):
 
 | Kriterium | Gewicht |
