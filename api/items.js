@@ -38,7 +38,9 @@ async function currentSeasonRows(itemId) {
 function seasonWerte(category, values) {
   const erlaubt = new Set(criteriaKeysFor(category));
   const v = values || {};
-  const pick = (key) => (erlaubt.has(key) ? v[key] : null);
+  // `?? null`: ein entfallenes Feld (siehe istEntfallenesFeld) darf
+  // fehlen und wird dann als NULL geschrieben, nicht als undefined.
+  const pick = (key) => (erlaubt.has(key) ? v[key] ?? null : null);
   return {
     story: pick("story"),
     charaktere: pick("charaktere"),
@@ -165,7 +167,7 @@ function criteriaColumns(category, values, watchlist) {
     };
   }
   const allowed = new Set(criteriaKeysFor(category));
-  const pick = (key) => (allowed.has(key) ? values[key] : null);
+  const pick = (key) => (allowed.has(key) ? values[key] ?? null : null);
   return {
     story: pick("story"),
     charaktere: pick("charaktere"),

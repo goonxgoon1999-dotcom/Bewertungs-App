@@ -190,6 +190,34 @@ export function criteriaKeysFor(category) {
   return CRITERIA_KEYS_BY_CATEGORY[category] || AV_KEYS;
 }
 
+/* Felder, die eine Kategorie frueher bewertet hat und die seit der
+   Reduzierung auf vier Kriterien in keine Note mehr eingehen (die
+   Zuordnung steht in src/App.jsx, ENTFALLENE_FELDER):
+
+     kids -> inszenierung ("Animation & Optik")
+     game -> sound
+
+   Sie bleiben in criteriaKeysFor: gespeicherte Werte werden weiter
+   gelesen, zurueckgegeben und beim Bearbeiten unveraendert
+   mitgespeichert — geloescht oder migriert wird nichts. Neue
+   Bewertungen haben dort keinen Wert mehr; das Feld darf deshalb leer
+   (null) sein. Kommt ein Wert mit, muss er wie jeder andere zwischen
+   0 und 10 liegen. */
+const ENTFALLENE_KEYS_BY_CATEGORY = {
+  kids: ["inszenierung"],
+  game: ["sound"],
+};
+
+export function istEntfallenesFeld(category, key) {
+  return (ENTFALLENE_KEYS_BY_CATEGORY[category] || []).includes(key);
+}
+
+/** Ein Kriterienwert ist gueltig — leer nur bei entfallenen Feldern. */
+function kriterienWertGueltig(category, key, v) {
+  if (v == null && istEntfallenesFeld(category, key)) return true;
+  return typeof v === "number" && !Number.isNaN(v) && v >= 0 && v <= 10;
+}
+
 let initPromise = null;
 
 /**
@@ -508,6 +536,12 @@ async function ensureNeueKategorien() {
   `;
 
   await sql`ALTER TABLE seasons ALTER COLUMN schauspiel DROP NOT NULL`;
+
+  /* Seit der Reduzierung auf vier Kriterien hat eine neue
+     Kinderserien-Staffel keinen Wert fuer "Animation & Optik" mehr
+     (Spalte inszenierung). Rein strukturell wie oben: KEINE
+     bestehende Zeile wird angefasst. */
+  await sql`ALTER TABLE seasons ALTER COLUMN inszenierung DROP NOT NULL`;
 }
 
 /* ----------------------------------------------------------------
@@ -1256,7 +1290,7 @@ export function validateSeasons(seasons, category) {
     const values = season.values || {};
     for (const key of criteriaKeysFor(category)) {
       const v = values[key];
-      if (typeof v !== "number" || Number.isNaN(v) || v < 0 || v > 10) {
+      if (!kriterienWertGueltig(category, key, v)) {
         errors.push("Staffel " + nr + ": ungültiger Wert für " + key + " (0–10 erforderlich).");
       }
     }
@@ -1389,7 +1423,7 @@ export function validateItem(body) {
   const values = body.values || {};
   for (const key of criteriaKeysFor(body.category)) {
     const v = values[key];
-    if (typeof v !== "number" || Number.isNaN(v) || v < 0 || v > 10) {
+    if (!kriterienWertGueltig(body.category, key, v)) {
       errors.push("Ungültiger Wert für " + key + " (0–10 erforderlich).");
     }
   }

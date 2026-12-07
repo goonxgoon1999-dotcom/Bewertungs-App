@@ -122,21 +122,27 @@ const ANIME_CRITERIA = AV_CRITERIA.map((c) =>
 
 /* Kinderserien haben eigene Kriterien und eigene Gewichte: Was eine
    Kindheitsserie ausmacht, ist nicht dieselbe Frage wie bei einer
-   Serie fuer Erwachsene. Sechs statt sieben — ein Schauspiel gibt es
-   dort nicht.
+   Serie fuer Erwachsene. Ein Schauspiel gibt es dort nicht.
 
    Wie bei Anime wechselt nur die Beschriftung, nicht die Datenspalte:
-   gespeichert wird weiterhin in emotion, unterhaltung, inszenierung
-   und sound (siehe KIDS_KEYS in api/_db.js). Damit braucht die neue
-   Kategorie keine einzige neue Spalte, und die Staffel-Logik gilt
-   unveraendert weiter. */
+   gespeichert wird in emotion, unterhaltung, sound, story und
+   charaktere (siehe KIDS_KEYS in api/_db.js).
+
+   Frueher waren es sechs Kriterien (Story 15 %, Charaktere 20 %,
+   Unterhaltung 20 %, Nostalgie 20 %, Animation & Optik 15 %, Intro &
+   Musik 10 %). Jetzt vier — Story und Charaktere zusammengefasst im
+   Verhaeltnis 15:20. "Animation & Optik" (Spalte inszenierung) ist
+   ersatzlos entfallen: Ein gespeicherter Wert bleibt in der Datenbank
+   stehen, zaehlt aber nicht mehr (siehe ENTFALLENE_FELDER). */
 const KIDS_CRITERIA = [
-  { key: "emotion", label: "Nostalgie / Wiedersehenswert", weight: 0.20, hint: "Wie gern schaut man es wieder? Was bleibt von damals?" },
-  { key: "charaktere", label: "Charaktere", weight: 0.20, hint: "Figuren, die man behalten hat: Eigenheiten, Wiedererkennung" },
-  { key: "unterhaltung", label: "Unterhaltung & Humor", weight: 0.20, hint: "Witz, Tempo, Spielfreude — funktioniert es noch?" },
-  { key: "story", label: "Story", weight: 0.15, hint: "Handlung und Aufbau der Folgen" },
-  { key: "inszenierung", label: "Animation & Optik", weight: 0.15, hint: "Zeichenstil, Figurendesign, Bildgestaltung" },
-  { key: "sound", label: "Intro & Musik", weight: 0.10, hint: "Titellied, Themen, Geräuschkulisse" },
+  { key: "emotion", label: "Nostalgie / Wiedersehenswert", weight: 0.30, hint: "Wie gern schaut man es wieder? Was bleibt von damals?" },
+  { key: "unterhaltung", label: "Unterhaltung & Humor", weight: 0.25, hint: "Witz, Tempo, Spielfreude — funktioniert es noch?" },
+  { key: "sound", label: "Intro & Musik", weight: 0.25, hint: "Titellied, Themen, Geräuschkulisse" },
+  {
+    key: "story", label: "Story & Charaktere", weight: 0.20,
+    hint: "Handlung der Folgen — Figuren, die man behalten hat",
+    teile: [{ key: "story", anteil: 15 }, { key: "charaktere", anteil: 20 }],
+  },
 ];
 
 /* Dokus haben eigene Kriterien und eigene Gewichte: Bei einer Doku
@@ -198,15 +204,39 @@ const COMEDY_CRITERIA = [
   { key: "sound", label: "Musik & Sound", weight: 0.05, hint: "Titellied, Musik, Geräuschkulisse" },
 ];
 
+/* Spiele: frueher sieben Kriterien (Gameplay 25 %, Story 25 %,
+   Charaktere 15 %, Welt 15 %, Grafik 10 %, Sound 5 %, Wiederspielwert
+   5 %), jetzt vier. Story & Charaktere im Verhaeltnis 25:15, Gameplay &
+   Wiederspielwert im Verhaeltnis 25:5. "Sound" ist ersatzlos entfallen:
+   ein gespeicherter Wert bleibt stehen, zaehlt aber nicht mehr (siehe
+   ENTFALLENE_FELDER). */
 const GAME_CRITERIA = [
-  { key: "gameplay", label: "Gameplay", weight: 0.25, hint: "Steuerung, Spielmechanik, Spielgefühl" },
-  { key: "story", label: "Story", weight: 0.25, hint: "Handlung, Aufbau, Erzählung" },
-  { key: "charaktere", label: "Charaktere", weight: 0.15, hint: "Entwicklung, Tiefe, Motivation" },
-  { key: "welt", label: "Welt", weight: 0.15, hint: "Spielwelt, Leveldesign, Atmosphäre" },
-  { key: "grafik", label: "Grafik", weight: 0.10, hint: "Optik, Artdesign, technische Umsetzung" },
-  { key: "sound", label: "Sound", weight: 0.05, hint: "Musik, Effekte, Vertonung" },
-  { key: "wiederspielwert", label: "Wiederspielwert", weight: 0.05, hint: "Motivation für weitere Durchgänge, Umfang" },
+  {
+    key: "story", label: "Story & Charaktere", weight: 0.50,
+    hint: "Handlung, Erzählung, Spielspaß — Figuren, Tiefe, Motivation",
+    teile: [{ key: "story", anteil: 25 }, { key: "charaktere", anteil: 15 }],
+  },
+  { key: "welt", label: "Welt", weight: 0.20, hint: "Spielwelt, Leveldesign, Atmosphäre" },
+  {
+    key: "gameplay", label: "Gameplay & Wiederspielwert", weight: 0.15,
+    hint: "Steuerung, Spielmechanik, Spielgefühl — Motivation für weitere Durchgänge",
+    teile: [{ key: "gameplay", anteil: 25 }, { key: "wiederspielwert", anteil: 5 }],
+  },
+  { key: "grafik", label: "Grafik", weight: 0.15, hint: "Optik, Artdesign, technische Umsetzung" },
 ];
+
+/* Datenfelder, die eine Kategorie frueher bewertet hat und die heute
+   in kein Kriterium mehr eingehen. Sie werden weder angezeigt noch
+   eingerechnet, aber auch nie geloescht: Was gespeichert ist, wird beim
+   Bearbeiten unveraendert mitgeschickt und im Export mit ausgegeben. */
+const ENTFALLENE_FELDER = {
+  kids: ["inszenierung"],
+  game: ["sound"],
+};
+
+function entfalleneFelder(category) {
+  return ENTFALLENE_FELDER[category] || [];
+}
 
 const CRITERIA_BY_CATEGORY = {
   movie: AV_CRITERIA,
@@ -581,7 +611,7 @@ function zeilenSchmuck(platz, akzent) {
 /* Alle vorkommenden Kriterien-Felder, in stabiler Reihenfolge —
    für den CSV-Export über mehrere Kategorien hinweg. */
 const ALL_CRITERIA_KEYS = Array.from(
-  new Set(CATEGORY_KEYS.flatMap((k) => speicherFelder(k)))
+  new Set(CATEGORY_KEYS.flatMap((k) => [...speicherFelder(k), ...entfalleneFelder(k)]))
 );
 
 /* ============================================================
@@ -1147,6 +1177,8 @@ function verrechnungsWeg(entry, category, weg) {
        Bewertungsformular (siehe RatingForm.handleSave). */
     const obenWerte = {};
     for (const c of kriterien) obenWerte[c.key] = entryCriterionValue(mitStaffeln, c.key);
+    // Entfallene Felder gehen unveraendert mit (siehe ENTFALLENE_FELDER).
+    for (const key of entfalleneFelder(category)) obenWerte[key] = entryCriterionValue(mitStaffeln, key);
     entwurf = { values: obenWerte, personal: entryPersonal(mitStaffeln), seasons };
   } else {
     const neu = neueQuelle(entry);
@@ -1310,6 +1342,8 @@ function sammelVerrechnung(entry, category) {
        Bewertungsformular (siehe RatingForm.handleSave). */
     const obenWerte = {};
     for (const c of kriterien) obenWerte[c.key] = entryCriterionValue(mitStaffeln, c.key);
+    // Entfallene Felder gehen unveraendert mit (siehe ENTFALLENE_FELDER).
+    for (const key of entfalleneFelder(category)) obenWerte[key] = entryCriterionValue(mitStaffeln, key);
     entwurf = { values: obenWerte, personal: entryPersonal(mitStaffeln), seasons };
   } else {
     const neu = neueQuelle(entry);
@@ -7041,7 +7075,10 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
     let bauch = personal;
     if (mitStaffeln) {
       werte = {};
-      for (const key of speicherFelder(category)) werte[key] = entryCriterionValue(entwurf, key);
+      // Auch entfallene Felder: was in den Staffeln steht, bleibt erhalten.
+      for (const key of [...speicherFelder(category), ...entfalleneFelder(category)]) {
+        werte[key] = entryCriterionValue(entwurf, key);
+      }
       bauch = entryPersonal(entwurf);
     }
 
@@ -14325,7 +14362,9 @@ export default function App() {
           // Wann bewertet wurde — bei Serien die zuletzt nachgetragene
           // Staffel. Leer, wo kein Datum vorliegt (Altbestand).
           bewertetAm: bewertetAm(f) ? new Date(bewertetAm(f)).toISOString() : "",
-          ...Object.fromEntries(speicherFelder(catKey).map((key) => [key, f.values[key]])),
+          ...Object.fromEntries(
+            [...speicherFelder(catKey), ...entfalleneFelder(catKey)].map((key) => [key, f.values[key]])
+          ),
         });
       });
     });
