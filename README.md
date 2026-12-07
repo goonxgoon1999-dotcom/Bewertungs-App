@@ -189,6 +189,17 @@ Bei **Anime** und **Adult Animation** heißen zwei davon anders:
 **Synchronstimme**. Das ist reine Beschriftung — dieselben Datenfelder,
 dieselben Gewichte, dieselben gespeicherten Werte.
 
+**Bewertungsanzeige — Sterne statt Zahlen-Note.** Im Daten-Panel
+(Zahnrad) lässt sich global einschalten, dass Endnoten als bis zu fünf
+Sterne erscheinen: in den Ranglisten, in der Top 10, im Statistik-Tab
+(Kennzahlen der Detailauswertung, bester Titel im Jahresrückblick) und
+groß in der Detailansicht, dort mit der genauen Note darunter
+(„7.94 / 10"). Sterne = Endnote ÷ 2, kaufmännisch auf halbe Sterne
+gerundet (9,53 → 4,765 → 5 Sterne; 8,49 → 4; 8,50 → 4,5). Reine
+Darstellung: berechnet und gespeichert wird weiter die Zahlen-Note.
+Die Einstellung wird je Gerät im localStorage gemerkt
+(`bewertungsapp.sterneAnzeige`) und wirkt sofort, ohne Neuladen.
+
 **Dokus** (eigene Kriterien und eigene Gewichte):
 
 | Kriterium | Gewicht |

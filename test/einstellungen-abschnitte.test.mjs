@@ -142,6 +142,7 @@ test("Die Einstellungen benutzen dieselbe Kopfzeile wie der Statistik-Tab", () =
   assert.deepEqual(abschnitte, [
     "Kategorien",
     "Streaming-Region",
+    "Bewertungsanzeige",
     "Export & Backup",
     "Duell-Zuschläge",
   ]);
