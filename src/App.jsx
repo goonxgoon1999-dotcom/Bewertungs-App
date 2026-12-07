@@ -62,28 +62,57 @@ const APP_NAME_ZEILEN = appNameZeilen(APP_NAME);
 /* ============================================================
    KRITERIEN-DEFINITION — je Kategorie eigene Kriterien
 
-   Film, Serie und Anime teilen sich dieselben sieben Datenfelder
-   und Gewichte. Anime beschriftet zwei davon nur anders: aus
-   "Inszenierung" wird "Animation", aus "Schauspiel" wird
-   "Synchronstimme". Die Feldnamen (inszenierung, schauspiel) und
-   die Gewichte bleiben identisch — gespeicherte Werte gelten also
-   unverändert weiter, es ändert sich ausschließlich die Anzeige.
+   Film, Serie, Anime und Adult Animation werden nach vier Kriterien
+   bewertet. Gespeichert wird weiterhin in den sieben bisherigen
+   Datenfeldern (story, charaktere, unterhaltung, emotion,
+   inszenierung, schauspiel, sound) — an der Datenbank aendert sich
+   nichts, migriert wird nichts. Jedes der vier Kriterien setzt sich
+   aus einem oder mehreren dieser Felder zusammen (`teile`), im
+   Verhaeltnis der frueheren Gewichte:
 
-   Spiele haben eigene Kriterien und dadurch eigene Datenfelder.
+     Story & Charaktere     50 %  = (story x 25 + charaktere x 20) / 45
+     Unterhaltung & Wirkung 20 %  = (unterhaltung x 15 + emotion x 15) / 30
+     Schauspiel             20 %  = schauspiel
+     Inszenierung           10 %  = (inszenierung x 10 + sound x 5) / 15
+
+   Bestehende Bewertungen werden so bei jeder Anzeige aus ihren
+   sieben gespeicherten Werten neu verrechnet. Neue Bewertungen
+   schreiben den Wert eines Schiebers in alle seine Felder (siehe
+   kriteriumSetzen) — die Verrechnung ergibt dann genau diesen Wert.
+
+   Anime und Adult Animation beschriften zwei Kriterien nur anders:
+   aus "Inszenierung" wird "Animation", aus "Schauspiel" wird
+   "Synchronstimme". Felder, Teile und Gewichte bleiben identisch.
+
+   Alle uebrigen Kategorien haben eigene Kriterien ohne `teile`: dort
+   ist jedes Kriterium genau ein Datenfeld (c.key).
    ============================================================ */
 const AV_CRITERIA = [
-  { key: "story", label: "Story & Drehbuch", weight: 0.25, hint: "Handlung, Aufbau, Logik, Dialoge, Pacing" },
-  { key: "charaktere", label: "Charaktere", weight: 0.20, hint: "Entwicklung, Tiefe, Beziehungen, Motivation" },
-  { key: "unterhaltung", label: "Unterhaltung", weight: 0.15, hint: "Wie fesselnd und unterhaltsam ist das Werk?" },
-  { key: "emotion", label: "Emotion & Wirkung", weight: 0.15, hint: "Spannung, Emotionen, Gänsehaut, Wirkung danach" },
-  { key: "inszenierung", label: "Inszenierung", weight: 0.10, hint: "Regie, Kamera, Schnitt, Atmosphäre" },
-  { key: "schauspiel", label: "Schauspiel", weight: 0.10, hint: "Leistungen, Chemie, Performance" },
-  { key: "sound", label: "Soundtrack / Sounddesign", weight: 0.05, hint: "Musik, Score, Soundeffekte" },
+  {
+    key: "story", label: "Story & Charaktere", weight: 0.50,
+    hint: "Handlung, Aufbau, Dialoge, Pacing — Figuren, Entwicklung, Beziehungen",
+    teile: [{ key: "story", anteil: 25 }, { key: "charaktere", anteil: 20 }],
+  },
+  {
+    key: "unterhaltung", label: "Unterhaltung & Wirkung", weight: 0.20,
+    hint: "Wie fesselnd ist es? Spannung, Emotionen, Wirkung danach",
+    teile: [{ key: "unterhaltung", anteil: 15 }, { key: "emotion", anteil: 15 }],
+  },
+  {
+    key: "schauspiel", label: "Schauspiel", weight: 0.20,
+    hint: "Leistungen, Chemie, Performance",
+    teile: [{ key: "schauspiel", anteil: 1 }],
+  },
+  {
+    key: "inszenierung", label: "Inszenierung", weight: 0.10,
+    hint: "Regie, Kamera, Schnitt, Atmosphäre, Musik & Sound",
+    teile: [{ key: "inszenierung", anteil: 10 }, { key: "sound", anteil: 5 }],
+  },
 ];
 
-/* Nur die Beschriftung weicht ab — Feld und Gewicht bleiben gleich. */
+/* Nur die Beschriftung weicht ab — Felder, Teile und Gewicht bleiben gleich. */
 const ANIME_LABELS = {
-  inszenierung: { label: "Animation", hint: "Animationsqualität, Bildgestaltung, Atmosphäre" },
+  inszenierung: { label: "Animation", hint: "Animationsqualität, Bildgestaltung, Atmosphäre, Musik & Sound" },
   schauspiel: { label: "Synchronstimme", hint: "Sprecherleistung, Chemie, Performance" },
 };
 
@@ -195,6 +224,46 @@ const CRITERIA_BY_CATEGORY = {
 /** Die Kriterien einer Kategorie — nie global, immer über diese Funktion. */
 function criteriaFor(category) {
   return CRITERIA_BY_CATEGORY[category] || AV_CRITERIA;
+}
+
+/** Die gespeicherten Datenfelder eines Kriteriums. */
+function kriteriumTeile(c) {
+  return c.teile || [{ key: c.key, anteil: 1 }];
+}
+
+/**
+ * Wert eines Kriteriums aus den gespeicherten Feldern: das gewichtete
+ * Mittel seiner Teile. Fehlt ein Teil, zaehlen die vorhandenen; fehlen
+ * alle, ist der Wert `null`. Ohne `teile` ist das schlicht values[c.key].
+ */
+function kriteriumWert(values, c) {
+  let summe = 0;
+  let anteile = 0;
+  for (const t of kriteriumTeile(c)) {
+    const v = values ? values[t.key] : undefined;
+    if (typeof v === "number") {
+      summe += v * t.anteil;
+      anteile += t.anteil;
+    }
+  }
+  return anteile > 0 ? summe / anteile : null;
+}
+
+/** Ein Schieberwert -> in alle Felder des Kriteriums geschrieben. */
+function kriteriumSetzen(values, c, wert) {
+  const neu = { ...(values || {}) };
+  for (const t of kriteriumTeile(c)) neu[t.key] = wert;
+  return neu;
+}
+
+/**
+ * Alle Datenfelder, die eine Kategorie speichert — bei Film, Serie,
+ * Anime und Adult Animation weiterhin die sieben bisherigen Spalten.
+ * Wer Felder anlegen, pruefen, kopieren oder verschieben muss, fragt
+ * hier, nicht bei criteriaFor.
+ */
+function speicherFelder(category) {
+  return Array.from(new Set(criteriaFor(category).flatMap((c) => kriteriumTeile(c).map((t) => t.key))));
 }
 
 /* Die Reihenfolge hier bestimmt die Reihenfolge ueberall:
@@ -512,7 +581,7 @@ function zeilenSchmuck(platz, akzent) {
 /* Alle vorkommenden Kriterien-Felder, in stabiler Reihenfolge —
    für den CSV-Export über mehrere Kategorien hinweg. */
 const ALL_CRITERIA_KEYS = Array.from(
-  new Set(CATEGORY_KEYS.flatMap((k) => criteriaFor(k).map((c) => c.key)))
+  new Set(CATEGORY_KEYS.flatMap((k) => speicherFelder(k)))
 );
 
 /* ============================================================
@@ -521,7 +590,9 @@ const ALL_CRITERIA_KEYS = Array.from(
 function computeCriteriaScore(values, category) {
   let total = 0;
   for (const c of criteriaFor(category)) {
-    const v = values ? values[c.key] : undefined;
+    // Bei zusammengesetzten Kriterien wird hier aus den gespeicherten
+    // Feldern verrechnet (siehe kriteriumWert).
+    const v = kriteriumWert(values, c);
     if (typeof v === "number") total += v * c.weight;
   }
   return Math.round(total * 100) / 100;
@@ -689,6 +760,18 @@ function entryCriterionValue(entry, key) {
   const summe = brauchbar.reduce((s, sn) => s + seasonWeight(sn), 0);
   if (!brauchbar.length || summe <= 0) return null;
   return brauchbar.reduce((s, sn) => s + sn.values[key] * seasonWeight(sn), 0) / summe;
+}
+
+/**
+ * Wert eines (ggf. zusammengesetzten) Kriteriums fuer Anzeige und
+ * Statistik — aus den je Feld gemittelten Werten verrechnet. Weil die
+ * Verrechnung linear ist, ist das bei vollstaendigen Staffeln dasselbe
+ * wie das Mittel der verrechneten Staffelwerte.
+ */
+function entryKriteriumWert(entry, c) {
+  const felder = {};
+  for (const t of kriteriumTeile(c)) felder[t.key] = entryCriterionValue(entry, t.key);
+  return kriteriumWert(felder, c);
 }
 
 /** Bauchgefuehl eines Eintrags — bei Staffeln deren Mittel. */
@@ -1006,7 +1089,9 @@ function verrechnungsWeg(entry, category, weg) {
   const noteVorher = entryScore(entry, category);
   const anteil = weg === "bauch" ? VERRECHNEN_ANTEIL_BAUCH : VERRECHNEN_ANTEIL_KRITERIEN;
   const proFeld = zuschlag / anteil;
-  const kriterien = criteriaFor(category);
+  // Verschoben werden alle gespeicherten Felder: steigt jedes um
+  // denselben Betrag, steigt auch jedes verrechnete Kriterium um ihn.
+  const kriterien = speicherFelder(category).map((key) => ({ key }));
 
   /* Die betroffenen Felder: ohne Staffeln das Bauchgefuehl bzw. jedes
      Kriterium des Eintrags, mit Staffeln dasselbe in JEDER Staffel.
@@ -1172,7 +1257,9 @@ function sammelVerrechnung(entry, category) {
      Kriteriengewichte ergeben in Summe 1, deshalb hebt er die
      Kriterien-Note um genau diesen Betrag. */
   const proFeld = aufSammelSchritt(zuschlag / VERRECHNEN_ANTEIL_KRITERIEN);
-  const kriterien = criteriaFor(category);
+  // Verschoben werden alle gespeicherten Felder: steigt jedes um
+  // denselben Betrag, steigt auch jedes verrechnete Kriterium um ihn.
+  const kriterien = speicherFelder(category).map((key) => ({ key }));
 
   /* Ohne Staffeln die Kriterien des Eintrags, mit Staffeln dieselben
      in JEDER Staffel — genau wie beim Einzelweg. */
@@ -2129,13 +2216,13 @@ function filterAktiv(filter) {
 
 function emptyValues(category) {
   const v = {};
-  for (const c of criteriaFor(category)) v[c.key] = null;
+  for (const key of speicherFelder(category)) v[key] = null;
   return v;
 }
 
 function isValuesComplete(values, category) {
-  return criteriaFor(category).every(
-    (c) => values && typeof values[c.key] === "number" && values[c.key] >= 0 && values[c.key] <= 10
+  return speicherFelder(category).every(
+    (key) => values && typeof values[key] === "number" && values[key] >= 0 && values[key] <= 10
   );
 }
 
@@ -3140,10 +3227,143 @@ function HeaderSlideshow({ urls }) {
 /* ============================================================
    KLEINTEILE
    ============================================================ */
-function ScoreBadge({ score, size = "md" }) {
+/* ============================================================
+   BEWERTUNGSANZEIGE — Zahlen-Note oder Sterne
+
+   Eine reine Darstellungs-Einstellung, global fuer die ganze App
+   (nicht je Kategorie) und je Geraet im localStorage gemerkt. Sie
+   aendert nichts an Berechnung oder Speicherung: die Zahlen-Note
+   bleibt die Quelle der Wahrheit, die Sterne werden bei jeder
+   Anzeige aus ihr abgeleitet.
+
+     Sterne = Endnote / 2, kaufmaennisch auf halbe Sterne gerundet.
+
+   Weil die Einstellung ueber einen Kontext verteilt wird, wirkt das
+   Umschalten sofort — ohne Neuladen. Ohne Anbieter (etwa in den
+   Tests) gilt die Vorgabe: Zahlen-Note.
+   ============================================================ */
+const STERNE_ANZEIGE_SCHLUESSEL = "bewertungsapp.sterneAnzeige";
+
+/* Aus ist die Vorgabe: Wer nichts einstellt, sieht die Zahlen-Note. */
+function ladeSterneAnzeige() {
+  try {
+    return window.localStorage.getItem(STERNE_ANZEIGE_SCHLUESSEL) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+
+function speichereSterneAnzeige(an) {
+  try {
+    window.localStorage.setItem(STERNE_ANZEIGE_SCHLUESSEL, an ? "1" : "0");
+  } catch (e) {
+    // Ohne localStorage gilt die Einstellung nur fuer diesen Besuch.
+  }
+}
+
+const SterneAnzeigeContext = createContext(false);
+
+function useSterneAnzeige() {
+  return useContext(SterneAnzeigeContext);
+}
+
+/**
+ * Endnote -> Sterne (0 bis 5 in halben Schritten).
+ *
+ * Gerechnet wird mit der angezeigten, auf 0–10 begrenzten Note.
+ * Endnote / 2 auf 0,5 gerundet ist dasselbe wie die Endnote auf eine
+ * ganze Zahl gerundet und halbiert; Math.round rundet x,5 auf —
+ * kaufmaennisch. Beispiel: 9,53 / 2 = 4,765 -> 5 Sterne;
+ * 8,49 -> 4 Sterne; 8,50 -> 4,5 Sterne.
+ */
+function sterneAusNote(score) {
+  if (typeof score !== "number" || Number.isNaN(score)) return null;
+  return Math.round(anzeigeNote(score)) / 2;
+}
+
+/** "4,5" / "5" — die Sternzahl als Text. */
+function sterneText(sterne) {
+  return String(sterne).replace(".", ",");
+}
+
+const STERN_GOLD = "#E0B53A";
+const STERN_PFAD = "M12 2.6l2.9 5.9 6.5.95-4.7 4.6 1.1 6.5L12 17.5l-5.8 3.05 1.1-6.5-4.7-4.6 6.5-.95z";
+
+/* Ein Stern: hinten der Umriss, darueber der gefuellte Stern, dessen
+   sichtbare Breite die Fuellung bestimmt (0 %, 50 % oder 100 %). */
+function Stern({ fuellung, groesse }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ position: "relative", display: "inline-block", width: groesse, height: groesse, flexShrink: 0 }}
+    >
+      <svg width={groesse} height={groesse} viewBox="0 0 24 24" style={{ position: "absolute", left: 0, top: 0, display: "block" }}>
+        <path d={STERN_PFAD} fill="none" stroke={STERN_GOLD} strokeWidth="1.6" strokeLinejoin="round" />
+      </svg>
+      {fuellung > 0 && (
+        <span
+          className="stern-fuellung"
+          style={{ position: "absolute", left: 0, top: 0, height: groesse, width: fuellung * 100 + "%", overflow: "hidden" }}
+        >
+          <svg width={groesse} height={groesse} viewBox="0 0 24 24" style={{ display: "block" }}>
+            <path d={STERN_PFAD} fill={STERN_GOLD} stroke={STERN_GOLD} strokeWidth="1.6" strokeLinejoin="round" />
+          </svg>
+        </span>
+      )}
+    </span>
+  );
+}
+
+/* Fuenf Sterne zu einer Sternzahl (0 bis 5 in halben Schritten). */
+function Sterne({ anzahl, groesse = 14 }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: Math.max(1, Math.round(groesse / 7)) }}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Stern key={i} groesse={groesse} fuellung={Math.max(0, Math.min(1, anzahl - i))} />
+      ))}
+    </span>
+  );
+}
+
+/**
+ * Die Endnote als Sterne. Mit `mitZahl` steht die genaue Zahlen-Note
+ * klein darunter ("9.53 / 10") — in der Detailansicht und dort, wo
+ * sonst nur ein einzelner Wert steht.
+ */
+function SterneNote({ score, size = "md", mitZahl = false, links = false }) {
+  const big = size === "lg";
+  const sterne = sterneAusNote(score);
+  const gezeigt = anzeigeNote(score);
+  const beschreibung = sterneText(sterne) + " von 5 Sternen (Endnote " + gezeigt.toFixed(2) + ")";
+  return (
+    <span
+      className="sterne-note"
+      role="img"
+      aria-label={beschreibung}
+      title={beschreibung}
+      style={{
+        display: "inline-flex", flexDirection: "column", alignItems: big || links ? "flex-start" : "flex-end",
+        gap: 3, flexShrink: 0, lineHeight: 1,
+      }}
+    >
+      <Sterne anzahl={sterne} groesse={big ? 24 : 14} />
+      {mitZahl && (
+        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: big ? 12 : 10.5, color: "#9A968C", fontWeight: 400 }}>
+          {gezeigt.toFixed(2)} / 10
+        </span>
+      )}
+    </span>
+  );
+}
+
+function ScoreBadge({ score, size = "md", mitZahl = false }) {
   const big = size === "lg";
   // null = unbewertet (bei Staffeln: Summe der Gewichte ist 0)
   const unbewertet = typeof score !== "number";
+  /* Sterne statt Zahlen-Note, wenn so eingestellt. Unbewertet bleibt
+     die graue Pille mit "–" — dort gibt es nichts abzuleiten. */
+  const sterne = useSterneAnzeige();
+  if (sterne && !unbewertet) return <SterneNote score={score} size={size} mitZahl={mitZahl} />;
   /* Angezeigt wird die begrenzte Endnote. Sortiert wird anderswo mit
      der unbegrenzten — siehe entryScore. */
   const gezeigt = anzeigeNote(score);
@@ -6821,7 +7041,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
     let bauch = personal;
     if (mitStaffeln) {
       werte = {};
-      for (const c of criteria) werte[c.key] = entryCriterionValue(entwurf, c.key);
+      for (const key of speicherFelder(category)) werte[key] = entryCriterionValue(entwurf, key);
       bauch = entryPersonal(entwurf);
     }
 
@@ -6898,8 +7118,8 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
               label={c.label}
               weightLabel={`${Math.round(c.weight * 100)}%`}
               hint={c.hint}
-              value={values[c.key]}
-              onChange={(v) => setValues((prev) => ({ ...prev, [c.key]: v }))}
+              value={kriteriumWert(values, c)}
+              onChange={(v) => setValues((prev) => kriteriumSetzen(prev, c, v))}
             />
           ))}
 
@@ -6986,9 +7206,9 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
                             label={c.label}
                             weightLabel={`${Math.round(c.weight * 100)}%`}
                             hint={c.hint}
-                            value={sn.values[c.key]}
+                            value={kriteriumWert(sn.values, c)}
                             onChange={(v) =>
-                              staffelAendern(i, { values: { ...sn.values, [c.key]: v } })
+                              staffelAendern(i, { values: kriteriumSetzen(sn.values, c, v) })
                             }
                           />
                         ))}
@@ -7594,7 +7814,7 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
 
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24, flexWrap: "wrap" }}>
           <span style={{ fontSize: 13, color: "#9A968C" }}>Endnote</span>
-          <ScoreBadge score={entry.score} size="lg" />
+          <ScoreBadge score={entry.score} size="lg" mitZahl />
           {/* Fremdwert: bewusst als schlichte Karte statt als Notenfarbe,
               damit er nicht mit der eigenen Endnote verwechselt wird.
               Ohne Wert steht dort die Einladung, ihn einzutragen. */}
@@ -7736,8 +7956,8 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
                   {Math.round(c.weight * 100)}%
                 </span>
                 <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: 700 }}>
-                  {typeof entryCriterionValue(entry, c.key) === "number"
-                    ? entryCriterionValue(entry, c.key).toFixed(1)
+                  {typeof entryKriteriumWert(entry, c) === "number"
+                    ? entryKriteriumWert(entry, c).toFixed(1)
                     : "–"}
                 </span>
               </div>
@@ -8338,6 +8558,61 @@ function einstellungRegionText(wahl, region) {
     return STREAMING_REGION_WAHL[0].label + " · " + region;
   }
   return gewaehlt.label;
+}
+
+/** Die Bewertungsanzeige: Sterne oder Zahlen-Note. */
+function einstellungBewertungsanzeigeText(sterne) {
+  return sterne ? "Sterne" : "Zahlen-Note";
+}
+
+/* Der Schalter "Sterne statt Zahlen-Note" im Daten-Panel — gestaltet
+   wie der Schalter des Uebungsmodus. Er aendert nur die Darstellung
+   (siehe SterneAnzeigeContext), keine Note. */
+function BewertungsanzeigeEinstellung({ an, onAendern }) {
+  return (
+    <div
+      style={{
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        gap: 12, flexWrap: "wrap",
+      }}
+    >
+      <div style={{ flex: "1 1 220px", minWidth: 0 }}>
+        <div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 4 }}>Sterne statt Zahlen-Note</div>
+        <div style={{ fontSize: 12.5, color: "#9A968C", lineHeight: 1.5 }}>
+          Zeigt jede Endnote als bis zu fünf Sterne (Endnote ÷ 2, auf halbe
+          Sterne gerundet). Berechnet und gespeichert wird weiter die
+          Zahlen-Note — in der Detailansicht steht sie unter den Sternen.
+        </div>
+        <div style={{ marginTop: 8 }}>
+          <Sterne anzahl={3.5} groesse={14} />
+        </div>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={an}
+        aria-label="Sterne statt Zahlen-Note"
+        onClick={() => onAendern(!an)}
+        style={{
+          display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0,
+          padding: "6px 12px", borderRadius: 999, fontFamily: "inherit", fontSize: 13,
+          background: "transparent",
+          color: an ? "var(--accent, #C9A227)" : "#9A968C",
+          border: "1px solid " + (an ? "var(--accent, #C9A227)" : "#33333a"),
+          fontWeight: an ? 700 : 400, cursor: "pointer",
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            width: 8, height: 8, borderRadius: 999, flexShrink: 0,
+            background: an ? "var(--accent, #C9A227)" : "#3a3a40",
+          }}
+        />
+        {an ? "An" : "Aus"}
+      </button>
+    </div>
+  );
 }
 
 /** Das gewaehlte Ausgabeformat und die Zahl der Bilder im Kopfbereich. */
@@ -9000,6 +9275,7 @@ function jahrDerErstsichtung(entry) {
 }
 
 function Jahresrueckblick({ ranked, offen, onUmschalten }) {
+  const sterneAnzeige = useSterneAnzeige();
   const kategorien = useKategorien();
 
   /* Nichts gewaehlt heisst "das neueste Jahr" — welches das ist, steht
@@ -9171,7 +9447,9 @@ function Jahresrueckblick({ ranked, offen, onUmschalten }) {
               wert={rueckblick.bester ? rueckblick.bester.title : "—"}
               zusatz={
                 rueckblick.bester && typeof rueckblick.bester.score === "number"
-                  ? anzeigeNote(rueckblick.bester.score).toFixed(2)
+                  ? sterneAnzeige
+                    ? <SterneNote score={rueckblick.bester.score} />
+                    : anzeigeNote(rueckblick.bester.score).toFixed(2)
                   : null
               }
               zusatzFarbe={
@@ -9256,6 +9534,10 @@ function RueckblickZeile({ label, wert, zusatz, zusatzFarbe, letzte }) {
 }
 
 function StatsPage({ ranked, watchlist, onOeffnen }) {
+  /* Endnoten in den Kennzahlen: als Sterne, wenn so eingestellt —
+     die genaue Zahl steht dann klein darunter. */
+  const sterneAnzeige = useSterneAnzeige();
+  const notenWert = (note) => (sterneAnzeige ? <SterneNote score={note} mitZahl links /> : note.toFixed(2));
   const kategorien = useKategorien();
 
   /* Die eine Auswahl fuer den ganzen Tab: null heisst "Alle". Die
@@ -9328,7 +9610,7 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
         // geht der Durchschnitt der Staffelwerte je Kriterium ein, nicht
         // jede Staffel einzeln — sonst haetten lange Serien mehr Gewicht.
         criteria: criteriaFor(g.key).map((c) => {
-          const vals = g.list.map((f) => entryCriterionValue(f, c.key)).filter((v) => typeof v === "number");
+          const vals = g.list.map((f) => entryKriteriumWert(f, c)).filter((v) => typeof v === "number");
           return { ...c, avg: vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0 };
         }),
         avgPersonal: (() => {
@@ -9393,9 +9675,9 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
         )}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <StatCard label="GESAMT" value={scopedStats.count} />
-          <StatCard label="Ø ENDNOTE" value={scopedStats.avg.toFixed(2)} color={scoreToColor(scopedStats.avg)} />
-          <StatCard label="HÖCHSTE" value={scopedStats.max.toFixed(2)} color={scoreToColor(scopedStats.max)} />
-          <StatCard label="NIEDRIGSTE" value={scopedStats.min.toFixed(2)} color={scoreToColor(scopedStats.min)} />
+          <StatCard label="Ø ENDNOTE" value={notenWert(scopedStats.avg)} color={scoreToColor(scopedStats.avg)} />
+          <StatCard label="HÖCHSTE" value={notenWert(scopedStats.max)} color={scoreToColor(scopedStats.max)} />
+          <StatCard label="NIEDRIGSTE" value={notenWert(scopedStats.min)} color={scoreToColor(scopedStats.min)} />
         </div>
       </StatsAbschnitt>
 
@@ -9428,9 +9710,9 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
         ) : (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <StatCard label="ANZAHL" value={scopedStats.count} />
-            <StatCard label="Ø ENDNOTE" value={scopedStats.avg.toFixed(2)} color={scoreToColor(scopedStats.avg)} />
-            <StatCard label="HÖCHSTE" value={scopedStats.max.toFixed(2)} color={scoreToColor(scopedStats.max)} />
-            <StatCard label="NIEDRIGSTE" value={scopedStats.min.toFixed(2)} color={scoreToColor(scopedStats.min)} />
+            <StatCard label="Ø ENDNOTE" value={notenWert(scopedStats.avg)} color={scoreToColor(scopedStats.avg)} />
+            <StatCard label="HÖCHSTE" value={notenWert(scopedStats.max)} color={scoreToColor(scopedStats.max)} />
+            <StatCard label="NIEDRIGSTE" value={notenWert(scopedStats.min)} color={scoreToColor(scopedStats.min)} />
           </div>
         )}
       </StatsAbschnitt>
@@ -12434,6 +12716,13 @@ export default function App() {
   const [kategorieBlattOffen, setKategorieBlattOffen] = useState(false);
 
   const [showExport, setShowExport] = useState(false);
+  /* Sterne statt Zahlen-Note — global, je Geraet gemerkt. Ueber den
+     Kontext unten gilt ein Umschalten sofort ueberall. */
+  const [sterneAnzeige, setSterneAnzeige] = useState(ladeSterneAnzeige);
+  function aendereSterneAnzeige(an) {
+    setSterneAnzeige(an);
+    speichereSterneAnzeige(an);
+  }
   /* Der Bilder-Abschnitt im Daten-Panel startet bei jedem Oeffnen
      zugeklappt — gemerkt wird der Zustand bewusst nicht. */
   const [zeigeKopfbilder, setZeigeKopfbilder] = useState(false);
@@ -14036,7 +14325,7 @@ export default function App() {
           // Wann bewertet wurde — bei Serien die zuletzt nachgetragene
           // Staffel. Leer, wo kein Datum vorliegt (Altbestand).
           bewertetAm: bewertetAm(f) ? new Date(bewertetAm(f)).toISOString() : "",
-          ...Object.fromEntries(criteriaFor(catKey).map((c) => [c.key, f.values[c.key]])),
+          ...Object.fromEntries(speicherFelder(catKey).map((key) => [key, f.values[key]])),
         });
       });
     });
@@ -14293,6 +14582,7 @@ export default function App() {
        "clip" und nicht "hidden": es macht die Seite nicht zum
        Rollbereich und laesst die Detailseite (position: fixed)
        unberuehrt. */
+    <SterneAnzeigeContext.Provider value={sterneAnzeige}>
     <KategorieAnsichtContext.Provider value={kategorieAnsichtWert}>
     <div style={{ "--accent": accent, minHeight: "100vh", background: "#17171A", color: "#EDEAE3", fontFamily: "'Inter', system-ui, sans-serif", padding: "0 0 60px 0", overflowX: "clip" }}>
       <style>{`
@@ -15160,6 +15450,15 @@ export default function App() {
             <RegionEinstellung wahl={regionWahl} erkannt={region} onAendern={aendereRegion} />
           </StatsAbschnitt>
 
+          {/* Ebenfalls nur Anzeige: Sterne statt Zahlen-Note. */}
+          <StatsAbschnitt
+            titel="Bewertungsanzeige"
+            zusammenfassung={einstellungBewertungsanzeigeText(sterneAnzeige)}
+            {...panelKlapper("bewertungsanzeige")}
+          >
+            <BewertungsanzeigeEinstellung an={sterneAnzeige} onAendern={aendereSterneAnzeige} />
+          </StatsAbschnitt>
+
           <StatsAbschnitt
             titel="Export & Backup"
             zusammenfassung={einstellungExportText(exportFormat, headerImages.length)}
@@ -15948,5 +16247,6 @@ export default function App() {
       )}
     </div>
     </KategorieAnsichtContext.Provider>
+    </SterneAnzeigeContext.Provider>
   );
 }

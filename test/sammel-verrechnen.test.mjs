@@ -75,6 +75,7 @@ const GEPRUEFT = [
   "entryCriterionValue",
   "hasSeasons",
   "criteriaFor",
+  "speicherFelder",
   "duellZuschlag",
   "CATEGORIES",
   "CATEGORY_KEYS",
@@ -96,6 +97,12 @@ async function ladeLogik() {
 }
 
 const app = await ladeLogik();
+
+/* Die gespeicherten Datenfelder einer Kategorie, in der Form der
+   Kriterien ({ key }). Bei Film/Serie/Anime/Adult Animation sind das
+   weiterhin die sieben Spalten, auch wenn das Formular nur noch vier
+   zusammengesetzte Kriterien zeigt (siehe speicherFelder). */
+const felder = (category) => app.speicherFelder(category).map((key) => ({ key }));
 
 /* ----------------------------------------------------------------
    Der Datensatz
@@ -123,7 +130,7 @@ function stufenwert(min, max) {
 
 function werteFuer(category, min, max) {
   const values = {};
-  for (const c of app.criteriaFor(category)) values[c.key] = stufenwert(min, max);
+  for (const c of felder(category)) values[c.key] = stufenwert(min, max);
   return values;
 }
 
@@ -299,7 +306,7 @@ test("Verteilt wird gleichmaessig auf die Kriterien: Zuschlag / 0,75", () => {
     assert.equal(v.proFeld, soll, v.titel);
 
     const vorher = ITEMS[v.category].find((e) => e.id === v.id);
-    const kriterien = app.criteriaFor(v.category);
+    const kriterien = felder(v.category);
     const quellenVorher = app.hasSeasons(vorher) ? vorher.seasons : [vorher];
     const quellenNachher = app.hasSeasons(vorher) ? v.entwurf.seasons : [v.entwurf];
     assert.equal(quellenVorher.length, quellenNachher.length);
@@ -372,7 +379,7 @@ test("Kein Kriterium verlaesst 0 bis 10", () => {
   for (const v of PLAN.verrechenbar) {
     const quellen = v.entwurf.seasons.length ? v.entwurf.seasons : [v.entwurf];
     for (const q of quellen) {
-      for (const c of app.criteriaFor(v.category)) {
+      for (const c of felder(v.category)) {
         assert.ok(
           q.values[c.key] >= app.BEWERTUNG_MIN && q.values[c.key] <= app.BEWERTUNG_MAX,
           v.titel + " / " + c.key + " = " + q.values[c.key]
@@ -434,7 +441,7 @@ function eloFuerZuschlag(ziel) {
 
 function film({ kriterium = 8, personal = 7, zuschlag = 0.1, duels = 12 } = {}) {
   const values = {};
-  app.criteriaFor("movie").forEach((c) => { values[c.key] = kriterium; });
+  felder("movie").forEach((c) => { values[c.key] = kriterium; });
   return {
     id: "einzeln", category: "movie", title: "Einzelfall", poster: "",
     values, personal, seasons: [],
@@ -479,7 +486,7 @@ test("Die Sammelfunktion laesst die einzelne Verrechnung unberuehrt", () => {
   const eintrag = film({ kriterium: 8, zuschlag: 0.15 });
   const einzeln = app.verrechnungsWeg(eintrag, "movie", "kriterien");
   assert.equal(einzeln.moeglich, true);
-  const proStufe = app.criteriaFor("movie").map((c) => einzeln.entwurf.values[c.key] - 8);
+  const proStufe = felder("movie").map((c) => einzeln.entwurf.values[c.key] - 8);
   for (const d of proStufe) {
     assert.ok(Math.abs(Math.round(d * 10) / 10 - d) < 1e-9, "der Einzelweg rundet nicht mehr auf 0,1: " + d);
   }

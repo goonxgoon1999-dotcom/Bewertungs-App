@@ -166,20 +166,39 @@ Kopfbereich.
 
 **Filme, Serien, Anime und Adult Animation** (identische Felder und Gewichte):
 
-| Kriterium | Gewicht |
-|-----------|---------|
-| Story & Drehbuch | 25 % |
-| Charaktere | 20 % |
-| Unterhaltung | 15 % |
-| Emotion & Wirkung | 15 % |
-| Inszenierung | 10 % |
-| Schauspiel | 10 % |
-| Soundtrack / Sounddesign | 5 % |
+| Kriterium | Gewicht | verrechnet aus den gespeicherten Feldern |
+|-----------|---------|------------------------------------------|
+| Story & Charaktere | 50 % | (Story × 25 + Charaktere × 20) / 45 |
+| Unterhaltung & Wirkung | 20 % | (Unterhaltung × 15 + Emotion × 15) / 30 |
+| Schauspiel | 20 % | Schauspiel |
+| Inszenierung | 10 % | (Inszenierung × 10 + Sound × 5) / 15 |
+
+Früher waren es sieben Kriterien (Story 25 %, Charaktere 20 %,
+Unterhaltung 15 %, Emotion 15 %, Inszenierung 10 %, Schauspiel 10 %,
+Sound 5 %). In der Datenbank stehen weiterhin diese sieben Felder —
+migriert oder überschrieben wird nichts. Die vier Kriterien werden bei
+jeder Anzeige und Berechnung aus ihnen verrechnet, bei Serien und Anime
+auch je Staffel. Das Bewertungsformular zeigt nur noch vier Schieber;
+ein Schieber schreibt seinen Wert in alle Felder seines Kriteriums
+(Story & Charaktere also in `story` und `charaktere`), sodass die
+Verrechnung genau den eingestellten Wert ergibt. Die Formel der
+Endnote (75 % Kriterien-Note + 25 % Bauchgefühl) bleibt unverändert.
 
 Bei **Anime** und **Adult Animation** heißen zwei davon anders:
 „Inszenierung" wird als **Animation** angezeigt, „Schauspiel" als
 **Synchronstimme**. Das ist reine Beschriftung — dieselben Datenfelder,
 dieselben Gewichte, dieselben gespeicherten Werte.
+
+**Bewertungsanzeige — Sterne statt Zahlen-Note.** Im Daten-Panel
+(Zahnrad) lässt sich global einschalten, dass Endnoten als bis zu fünf
+Sterne erscheinen: in den Ranglisten, in der Top 10, im Statistik-Tab
+(Kennzahlen der Detailauswertung, bester Titel im Jahresrückblick) und
+groß in der Detailansicht, dort mit der genauen Note darunter
+(„7.94 / 10"). Sterne = Endnote ÷ 2, kaufmännisch auf halbe Sterne
+gerundet (9,53 → 4,765 → 5 Sterne; 8,49 → 4; 8,50 → 4,5). Reine
+Darstellung: berechnet und gespeichert wird weiter die Zahlen-Note.
+Die Einstellung wird je Gerät im localStorage gemerkt
+(`bewertungsapp.sterneAnzeige`) und wirkt sofort, ohne Neuladen.
 
 **Dokus** (eigene Kriterien und eigene Gewichte):
 

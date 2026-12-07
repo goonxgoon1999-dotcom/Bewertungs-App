@@ -61,6 +61,7 @@ const GEPRUEFT = [
   "entryCriteriaScore",
   "entryPersonal",
   "criteriaFor",
+  "speicherFelder",
   "duellZuschlag",
   "ELO_START",
   "ZUSCHLAG_MAX",
@@ -82,6 +83,12 @@ async function ladeLogik() {
 
 const app = await ladeLogik();
 
+/* Die gespeicherten Datenfelder einer Kategorie, in der Form der
+   Kriterien ({ key }). Bei Film/Serie/Anime/Adult Animation sind das
+   weiterhin die sieben Spalten, auch wenn das Formular nur noch vier
+   zusammengesetzte Kriterien zeigt (siehe speicherFelder). */
+const felder = (category) => app.speicherFelder(category).map((key) => ({ key }));
+
 /* Die Elo-Zahl, aus der ein bestimmter Zuschlag entsteht. Gesucht
    wird sie stumpf, damit der Test die Zuschlag-Formel nicht noch
    einmal ausschreibt (und damit nicht gegen sich selbst prueft). */
@@ -100,7 +107,7 @@ function eloFuerZuschlag(ziel) {
    und Zuschlag. Sieben Kriterien, echte Gewichte. */
 function film({ personal = 8, kriterium = 8, zuschlag = 0, duels = 20, werte = null } = {}) {
   const values = {};
-  app.criteriaFor("movie").forEach((c) => { values[c.key] = kriterium; });
+  felder("movie").forEach((c) => { values[c.key] = kriterium; });
   return {
     id: "x", category: "movie", title: "Titel", poster: "",
     values: werte ? { ...werte } : values,
@@ -270,7 +277,9 @@ test("Bauchgefuehl: die Abweichung bleibt im Rahmen der Schrittweite", () => {
 test("Die Kriteriengewichte ergeben in Summe 1 — darauf beruht die Rechnung", () => {
   const summe = app.criteriaFor("movie").reduce((s, c) => s + c.weight, 0);
   assert.ok(Math.abs(summe - 1) < 1e-9, "Summe der Gewichte: " + summe);
-  assert.equal(app.criteriaFor("movie").length, 7);
+  // Vier sichtbare Kriterien, gespeichert in sieben Feldern.
+  assert.equal(app.criteriaFor("movie").length, 4);
+  assert.equal(app.speicherFelder("movie").length, 7);
 });
 
 test("Kriterien: geht die Schrittweite auf, bleibt die Endnote exakt gleich", () => {
@@ -280,7 +289,7 @@ test("Kriterien: geht die Schrittweite auf, bleibt die Endnote exakt gleich", ()
   const weg = app.verrechnungsWeg(eintrag, "movie", "kriterien");
   assert.equal(weg.moeglich, true, weg.grund);
   assert.equal(weg.entwurf.personal, 7, "das Bauchgefuehl bleibt unberuehrt");
-  for (const c of app.criteriaFor("movie")) {
+  for (const c of felder("movie")) {
     assert.equal(weg.entwurf.values[c.key], 8.2, c.key + " wurde nicht um genau zwei Stufen gehoben");
   }
   assert.equal(weg.abweichung, 0);
@@ -292,7 +301,7 @@ test("Kriterien: auch bei ungleichen Ausgangswerten steigt jedes um denselben Be
   const eintrag = film({ personal: 7, zuschlag: 0.15, werte });
   const weg = app.verrechnungsWeg(eintrag, "movie", "kriterien");
   assert.equal(weg.moeglich, true, weg.grund);
-  for (const c of app.criteriaFor("movie")) {
+  for (const c of felder("movie")) {
     assert.ok(
       Math.abs(weg.entwurf.values[c.key] - (werte[c.key] + 0.2)) < 1e-9,
       c.key + ": " + weg.entwurf.values[c.key]
@@ -305,7 +314,7 @@ test("Kriterien: mit negativem Zuschlag gleichwertig", () => {
   const eintrag = film({ personal: 7, kriterium: 8, zuschlag: -0.15 });
   const weg = app.verrechnungsWeg(eintrag, "movie", "kriterien");
   assert.equal(weg.moeglich, true, weg.grund);
-  for (const c of app.criteriaFor("movie")) assert.equal(weg.entwurf.values[c.key], 7.8);
+  for (const c of felder("movie")) assert.equal(weg.entwurf.values[c.key], 7.8);
   assert.equal(weg.abweichung, 0);
   assert.equal(app.entryScore(nachVerrechnung(eintrag, weg), "movie"), weg.noteVorher);
 });
