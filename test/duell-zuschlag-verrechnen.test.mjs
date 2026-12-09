@@ -277,9 +277,9 @@ test("Bauchgefuehl: die Abweichung bleibt im Rahmen der Schrittweite", () => {
 test("Die Kriteriengewichte ergeben in Summe 1 — darauf beruht die Rechnung", () => {
   const summe = app.criteriaFor("movie").reduce((s, c) => s + c.weight, 0);
   assert.ok(Math.abs(summe - 1) < 1e-9, "Summe der Gewichte: " + summe);
-  // Vier sichtbare Kriterien, gespeichert in sieben Feldern.
-  assert.equal(app.criteriaFor("movie").length, 4);
-  assert.equal(app.speicherFelder("movie").length, 7);
+  // Zwei sichtbare Kriterien, gespeichert in fuenf Feldern (Unterhaltung und Emotion zaehlen nicht mehr).
+  assert.equal(app.criteriaFor("movie").length, 2);
+  assert.equal(app.speicherFelder("movie").length, 5);
 });
 
 test("Kriterien: geht die Schrittweite auf, bleibt die Endnote exakt gleich", () => {

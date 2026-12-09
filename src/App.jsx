@@ -62,58 +62,53 @@ const APP_NAME_ZEILEN = appNameZeilen(APP_NAME);
 /* ============================================================
    KRITERIEN-DEFINITION — je Kategorie eigene Kriterien
 
-   Film, Serie, Anime und Adult Animation werden nach vier Kriterien
+   Film, Serie, Anime und Adult Animation werden nach zwei Kriterien
    bewertet. Gespeichert wird weiterhin in den sieben bisherigen
    Datenfeldern (story, charaktere, unterhaltung, emotion,
    inszenierung, schauspiel, sound) — an der Datenbank aendert sich
-   nichts, migriert wird nichts. Jedes der vier Kriterien setzt sich
-   aus einem oder mehreren dieser Felder zusammen (`teile`), im
-   Verhaeltnis der frueheren Gewichte:
+   nichts, migriert wird nichts. Jedes Kriterium setzt sich aus einem
+   oder mehreren dieser Felder zusammen (`teile`), im Verhaeltnis der
+   frueheren Gewichte:
 
-     Story & Charaktere     50 %  = (story x 25 + charaktere x 20) / 45
-     Unterhaltung & Wirkung 20 %  = (unterhaltung x 15 + emotion x 15) / 30
-     Schauspiel             20 %  = schauspiel
-     Inszenierung           10 %  = (inszenierung x 10 + sound x 5) / 15
+     Story & Charaktere         60 %  = (story x 25 + charaktere x 20) / 45
+     Schauspiel & Inszenierung  40 %  = (schauspiel x 10 + inszenierung x 10
+                                         + sound x 5) / 25
+
+   Unterhaltung und Emotion gehen in keine Note mehr ein (siehe
+   ENTFALLENE_FELDER). Frueher: vier Kriterien (Story & Charaktere 50 %,
+   Unterhaltung & Wirkung 20 %, Schauspiel 20 %, Inszenierung 10 %),
+   davor sieben.
 
    Bestehende Bewertungen werden so bei jeder Anzeige aus ihren
-   sieben gespeicherten Werten neu verrechnet. Neue Bewertungen
-   schreiben den Wert eines Schiebers in alle seine Felder (siehe
-   kriteriumSetzen) — die Verrechnung ergibt dann genau diesen Wert.
+   gespeicherten Werten neu verrechnet. Neue Bewertungen schreiben den
+   Wert eines Schiebers in alle seine Felder (siehe kriteriumSetzen) —
+   die Verrechnung ergibt dann genau diesen Wert.
 
-   Anime und Adult Animation beschriften zwei Kriterien nur anders:
-   aus "Inszenierung" wird "Animation", aus "Schauspiel" wird
-   "Synchronstimme". Felder, Teile und Gewichte bleiben identisch.
+   Anime und Adult Animation beschriften das zweite Kriterium nur
+   anders: "Synchronstimme & Animation". Felder, Teile und Gewichte
+   bleiben identisch.
 
-   Alle uebrigen Kategorien haben eigene Kriterien ohne `teile`: dort
-   ist jedes Kriterium genau ein Datenfeld (c.key).
+   Ohne `teile` ist ein Kriterium genau ein Datenfeld (c.key).
    ============================================================ */
 const AV_CRITERIA = [
   {
-    key: "story", label: "Story & Charaktere", weight: 0.50,
+    key: "story", label: "Story & Charaktere", weight: 0.60,
     hint: "Handlung, Aufbau, Dialoge, Pacing — Figuren, Entwicklung, Beziehungen",
     teile: [{ key: "story", anteil: 25 }, { key: "charaktere", anteil: 20 }],
   },
   {
-    key: "unterhaltung", label: "Unterhaltung & Wirkung", weight: 0.20,
-    hint: "Wie fesselnd ist es? Spannung, Emotionen, Wirkung danach",
-    teile: [{ key: "unterhaltung", anteil: 15 }, { key: "emotion", anteil: 15 }],
-  },
-  {
-    key: "schauspiel", label: "Schauspiel", weight: 0.20,
-    hint: "Leistungen, Chemie, Performance",
-    teile: [{ key: "schauspiel", anteil: 1 }],
-  },
-  {
-    key: "inszenierung", label: "Inszenierung", weight: 0.10,
-    hint: "Regie, Kamera, Schnitt, Atmosphäre, Musik & Sound",
-    teile: [{ key: "inszenierung", anteil: 10 }, { key: "sound", anteil: 5 }],
+    key: "schauspiel", label: "Schauspiel & Inszenierung", weight: 0.40,
+    hint: "Leistungen, Chemie — Regie, Kamera, Schnitt, Atmosphäre, Musik & Sound",
+    teile: [{ key: "schauspiel", anteil: 10 }, { key: "inszenierung", anteil: 10 }, { key: "sound", anteil: 5 }],
   },
 ];
 
 /* Nur die Beschriftung weicht ab — Felder, Teile und Gewicht bleiben gleich. */
 const ANIME_LABELS = {
-  inszenierung: { label: "Animation", hint: "Animationsqualität, Bildgestaltung, Atmosphäre, Musik & Sound" },
-  schauspiel: { label: "Synchronstimme", hint: "Sprecherleistung, Chemie, Performance" },
+  schauspiel: {
+    label: "Synchronstimme & Animation",
+    hint: "Sprecherleistung, Chemie — Animationsqualität, Bildgestaltung, Musik & Sound",
+  },
 };
 
 const ANIME_CRITERIA = AV_CRITERIA.map((c) =>
@@ -125,24 +120,17 @@ const ANIME_CRITERIA = AV_CRITERIA.map((c) =>
    Serie fuer Erwachsene. Ein Schauspiel gibt es dort nicht.
 
    Wie bei Anime wechselt nur die Beschriftung, nicht die Datenspalte:
-   gespeichert wird in emotion, unterhaltung, sound, story und
-   charaktere (siehe KIDS_KEYS in api/_db.js).
+   Nostalgie liegt in emotion, Humor in unterhaltung, Intro & Musik in
+   sound (siehe KIDS_KEYS in api/_db.js).
 
-   Frueher waren es sechs Kriterien (Story 15 %, Charaktere 20 %,
-   Unterhaltung 20 %, Nostalgie 20 %, Animation & Optik 15 %, Intro &
-   Musik 10 %). Jetzt vier — Story und Charaktere zusammengefasst im
-   Verhaeltnis 15:20. "Animation & Optik" (Spalte inszenierung) ist
-   ersatzlos entfallen: Ein gespeicherter Wert bleibt in der Datenbank
-   stehen, zaehlt aber nicht mehr (siehe ENTFALLENE_FELDER). */
+   Drei Kriterien. Frueher vier (Nostalgie 30 %, Unterhaltung & Humor
+   25 %, Intro & Musik 25 %, Story & Charaktere 20 %), davor sechs.
+   Story, Charaktere und Animation & Optik (inszenierung) gehen in
+   keine Note mehr ein (siehe ENTFALLENE_FELDER). */
 const KIDS_CRITERIA = [
-  { key: "emotion", label: "Nostalgie / Wiedersehenswert", weight: 0.30, hint: "Wie gern schaut man es wieder? Was bleibt von damals?" },
-  { key: "unterhaltung", label: "Unterhaltung & Humor", weight: 0.25, hint: "Witz, Tempo, Spielfreude — funktioniert es noch?" },
-  { key: "sound", label: "Intro & Musik", weight: 0.25, hint: "Titellied, Themen, Geräuschkulisse" },
-  {
-    key: "story", label: "Story & Charaktere", weight: 0.20,
-    hint: "Handlung der Folgen — Figuren, die man behalten hat",
-    teile: [{ key: "story", anteil: 15 }, { key: "charaktere", anteil: 20 }],
-  },
+  { key: "emotion", label: "Nostalgie / Wiedersehenswert", weight: 0.40, hint: "Wie gern schaut man es wieder? Was bleibt von damals?" },
+  { key: "unterhaltung", label: "Unterhaltung & Humor", weight: 0.30, hint: "Witz, Tempo, Spielfreude — funktioniert es noch?" },
+  { key: "sound", label: "Intro & Musik", weight: 0.30, hint: "Titellied, Themen, Geräuschkulisse" },
 ];
 
 /* Dokus haben eigene Kriterien und eigene Gewichte: Bei einer Doku
@@ -204,38 +192,64 @@ const COMEDY_CRITERIA = [
   { key: "sound", label: "Musik & Sound", weight: 0.05, hint: "Titellied, Musik, Geräuschkulisse" },
 ];
 
-/* Spiele: frueher sieben Kriterien (Gameplay 25 %, Story 25 %,
-   Charaktere 15 %, Welt 15 %, Grafik 10 %, Sound 5 %, Wiederspielwert
-   5 %), jetzt vier. Story & Charaktere im Verhaeltnis 25:15, Gameplay &
-   Wiederspielwert im Verhaeltnis 25:5. "Sound" ist ersatzlos entfallen:
-   ein gespeicherter Wert bleibt stehen, zaehlt aber nicht mehr (siehe
-   ENTFALLENE_FELDER). */
+/* Spiele: zwei Kriterien. Story & Charaktere im Verhaeltnis 25:15,
+   Welt & Grafik im Verhaeltnis 20:15. Frueher vier (Story & Charaktere
+   50 %, Welt 20 %, Gameplay & Wiederspielwert 15 %, Grafik 15 %), davor
+   sieben. Gameplay, Wiederspielwert und Sound gehen in keine Note mehr
+   ein (siehe ENTFALLENE_FELDER). */
 const GAME_CRITERIA = [
   {
-    key: "story", label: "Story & Charaktere", weight: 0.50,
+    key: "story", label: "Story & Charaktere", weight: 0.70,
     hint: "Handlung, Erzählung, Spielspaß — Figuren, Tiefe, Motivation",
     teile: [{ key: "story", anteil: 25 }, { key: "charaktere", anteil: 15 }],
   },
-  { key: "welt", label: "Welt", weight: 0.20, hint: "Spielwelt, Leveldesign, Atmosphäre" },
   {
-    key: "gameplay", label: "Gameplay & Wiederspielwert", weight: 0.15,
-    hint: "Steuerung, Spielmechanik, Spielgefühl — Motivation für weitere Durchgänge",
-    teile: [{ key: "gameplay", anteil: 25 }, { key: "wiederspielwert", anteil: 5 }],
+    key: "welt", label: "Welt & Grafik", weight: 0.30,
+    hint: "Spielwelt, Leveldesign, Atmosphäre — Optik, Artdesign, Technik",
+    teile: [{ key: "welt", anteil: 20 }, { key: "grafik", anteil: 15 }],
   },
-  { key: "grafik", label: "Grafik", weight: 0.15, hint: "Optik, Artdesign, technische Umsetzung" },
 ];
 
 /* Datenfelder, die eine Kategorie frueher bewertet hat und die heute
    in kein Kriterium mehr eingehen. Sie werden weder angezeigt noch
    eingerechnet, aber auch nie geloescht: Was gespeichert ist, wird beim
-   Bearbeiten unveraendert mitgeschickt und im Export mit ausgegeben. */
+   Bearbeiten unveraendert mitgeschickt und im Export mit ausgegeben.
+
+   Bei einer NEUEN Bewertung (das Feld ist leer) bekommen sie den
+   Mittelwert der Schieber — nur, damit der Datensatz in sich stimmig
+   ist und jede Spalte belegt bleibt (siehe mitKonsistenzFeldern). In
+   die Note fliesst das nicht ein. */
+const AV_ENTFALLEN = ["unterhaltung", "emotion"];
 const ENTFALLENE_FELDER = {
-  kids: ["inszenierung"],
-  game: ["sound"],
+  movie: AV_ENTFALLEN,
+  series: AV_ENTFALLEN,
+  anime: AV_ENTFALLEN,
+  adultanim: AV_ENTFALLEN,
+  kids: ["story", "charaktere", "inszenierung"],
+  game: ["gameplay", "wiederspielwert", "sound"],
 };
 
 function entfalleneFelder(category) {
   return ENTFALLENE_FELDER[category] || [];
+}
+
+/**
+ * Leere entfallene Felder mit dem Mittelwert der Kriterien-Schieber
+ * belegen (ungewichtet, auf das Hundertstel). Nur fuer die Stimmigkeit
+ * des Datensatzes — die Note haengt nicht daran. Ein schon gespeicherter
+ * Wert bleibt stehen: bestehende Bewertungen werden nicht ueberschrieben.
+ */
+function mitKonsistenzFeldern(category, values) {
+  const felder = entfalleneFelder(category);
+  if (!felder.length || !values) return values;
+  const werte = criteriaFor(category).map((c) => kriteriumWert(values, c)).filter((v) => typeof v === "number");
+  if (!werte.length) return values;
+  const mittel = Math.round((werte.reduce((a, b) => a + b, 0) / werte.length) * 100) / 100;
+  const neu = { ...values };
+  for (const key of felder) {
+    if (typeof neu[key] !== "number") neu[key] = mittel;
+  }
+  return neu;
 }
 
 const CRITERIA_BY_CATEGORY = {
@@ -7212,10 +7226,13 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
     onSave({
       title: title.trim(),
       poster: poster.trim(),
-      values: werte,
+      // Leere entfallene Felder: Mittelwert der Schieber (siehe
+      // mitKonsistenzFeldern). Gespeicherte Werte bleiben stehen.
+      values: mitKonsistenzFeldern(category, werte),
       personal: bauch,
       seasons: seasons.map((sn, i) => ({
         ...sn,
+        values: mitKonsistenzFeldern(category, sn.values),
         seasonNumber: i + 1,
         // Auf einen ganzen 5-Prozent-Schritt gerundet in die Datenbank.
         weight: percentToWeight(seasonPercent(sn)),

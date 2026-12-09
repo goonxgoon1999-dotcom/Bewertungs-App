@@ -234,7 +234,7 @@ test("Schnell-Bewertung: Sterne x 2 in alle Kriterien und ins Bauchgefuehl — E
       const { values, personal } = app.schnellBewertungWerte(cat, st, {});
       assert.equal(personal, st * 2);
       for (const c of app.criteriaFor(cat)) assert.equal(app.kriteriumWert(values, c), st * 2, cat + " " + c.label);
-      assert.equal(Object.keys(values).length, 7);
+      assert.equal(Object.keys(values).length, 5, "die fuenf Felder der zwei Kriterien");
       assert.equal(app.computeFinalScore(values, personal, cat), st * 2, cat + " " + st);
       const e = { id: "q", title: "Q", values, personal, seasons: [], elo: app.ELO_START, duels: 0 };
       assert.equal(app.entryScore(e, cat), st * 2);
@@ -265,7 +265,7 @@ test("Reiter Ausfuehrlich/Schnell nur mit eingeschalteter Sterne-Anzeige; Vorgab
   const mit = mitSternen(formular("movie"));
   assert.ok(mit.includes("Schnell (Sterne)") && mit.includes("Ausführlich"));
   assert.match(mit, /aria-selected="true"[^>]*>Ausführlich/);
-  assert.equal((mit.match(/type="range"/g) || []).length, 5, "Vorgabe: die Schieber der ausfuehrlichen Bewertung");
+  assert.equal((mit.match(/type="range"/g) || []).length, 3, "Vorgabe: die Schieber der ausfuehrlichen Bewertung");
   // Nicht bei Kinderserien/Spielen, nicht mit Staffeln.
   assert.ok(!mitSternen(formular("kids")).includes("Schnell (Sterne)"));
   assert.ok(!mitSternen(formular("game")).includes("Schnell (Sterne)"));
