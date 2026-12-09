@@ -164,30 +164,34 @@ Die Statistik ist keine Kategorie und steht deshalb nicht im Blatt:
 Sie öffnet sich über das Balkendiagramm-Symbol oben rechts im
 Kopfbereich.
 
-**Filme, Serien, Anime und Adult Animation** (identische Felder und Gewichte):
+**Filme, Serien, Anime und Adult Animation** (identische Felder und Gewichte, zwei Kriterien):
 
 | Kriterium | Gewicht | verrechnet aus den gespeicherten Feldern |
 |-----------|---------|------------------------------------------|
-| Story & Charaktere | 50 % | (Story × 25 + Charaktere × 20) / 45 |
-| Unterhaltung & Wirkung | 20 % | (Unterhaltung × 15 + Emotion × 15) / 30 |
-| Schauspiel | 20 % | Schauspiel |
-| Inszenierung | 10 % | (Inszenierung × 10 + Sound × 5) / 15 |
+| Story & Charaktere | 60 % | (Story × 25 + Charaktere × 20) / 45 |
+| Schauspiel & Inszenierung | 40 % | (Schauspiel × 10 + Inszenierung × 10 + Sound × 5) / 25 |
 
-Früher waren es sieben Kriterien (Story 25 %, Charaktere 20 %,
-Unterhaltung 15 %, Emotion 15 %, Inszenierung 10 %, Schauspiel 10 %,
-Sound 5 %). In der Datenbank stehen weiterhin diese sieben Felder —
-migriert oder überschrieben wird nichts. Die vier Kriterien werden bei
-jeder Anzeige und Berechnung aus ihnen verrechnet, bei Serien und Anime
-auch je Staffel. Das Bewertungsformular zeigt nur noch vier Schieber;
-ein Schieber schreibt seinen Wert in alle Felder seines Kriteriums
-(Story & Charaktere also in `story` und `charaktere`), sodass die
-Verrechnung genau den eingestellten Wert ergibt. Die Formel der
-Endnote (75 % Kriterien-Note + 25 % Bauchgefühl) bleibt unverändert.
+Davor waren es vier Kriterien (Story & Charaktere 50 %, Unterhaltung &
+Wirkung 20 %, Schauspiel 20 %, Inszenierung 10 %), ursprünglich sieben
+(Story 25 %, Charaktere 20 %, Unterhaltung 15 %, Emotion 15 %,
+Inszenierung 10 %, Schauspiel 10 %, Sound 5 %). In der Datenbank stehen
+weiterhin diese sieben Felder — migriert oder überschrieben wird nichts.
+Die Kriterien werden bei jeder Anzeige und Berechnung aus ihnen
+verrechnet, bei Serien und Anime auch je Staffel. **Unterhaltung und
+Emotion gehen in keine Note mehr ein.**
 
-Bei **Anime** und **Adult Animation** heißen zwei davon anders:
-„Inszenierung" wird als **Animation** angezeigt, „Schauspiel" als
-**Synchronstimme**. Das ist reine Beschriftung — dieselben Datenfelder,
-dieselben Gewichte, dieselben gespeicherten Werte.
+Das Bewertungsformular zeigt zwei Schieber. Ein Schieber schreibt seinen
+Wert in alle Felder seines Kriteriums (Story & Charaktere also in
+`story` und `charaktere`), sodass die Verrechnung genau den eingestellten
+Wert ergibt. Die nicht mehr erfassten Felder (`unterhaltung`, `emotion`)
+bekommen bei einer neuen Bewertung den Mittelwert der Schieber — nur,
+damit der Datensatz stimmig bleibt; ein schon gespeicherter Wert bleibt
+beim Bearbeiten stehen. Die Formel der Endnote (75 % Kriterien-Note +
+25 % Bauchgefühl) bleibt unverändert.
+
+Bei **Anime** und **Adult Animation** heißt das zweite Kriterium
+**Synchronstimme & Animation**. Das ist reine Beschriftung — dieselben
+Datenfelder, dieselben Gewichte, dieselben gespeicherten Werte.
 
 **Bewertungsanzeige — Sterne statt Zahlen-Note.** Im Daten-Panel
 (Zahnrad) lässt sich global einschalten, dass Endnoten als bis zu fünf
@@ -269,43 +273,40 @@ nicht die Datenspalte: Humor liegt in `unterhaltung`, Ensemble in
 Comedy-Serien und Comedy-Filme stehen in **einem** Reiter. Staffeln gibt
 es dort nicht: Auch eine Sitcom bekommt genau eine Gesamtnote.
 
-**Kinderserien** (eigene Kriterien, vier):
+**Kinderserien** (eigene Kriterien, drei):
 
-| Kriterium | Gewicht | verrechnet aus den gespeicherten Feldern |
-|-----------|---------|------------------------------------------|
-| Nostalgie / Wiedersehenswert | 30 % | `emotion` |
-| Unterhaltung & Humor | 25 % | `unterhaltung` |
-| Intro & Musik | 25 % | `sound` |
-| Story & Charaktere | 20 % | (Story × 15 + Charaktere × 20) / 35 |
+| Kriterium | Gewicht | gespeichert in |
+|-----------|---------|----------------|
+| Nostalgie / Wiedersehenswert | 40 % | `emotion` |
+| Unterhaltung & Humor | 30 % | `unterhaltung` |
+| Intro & Musik | 30 % | `sound` |
 
-Früher waren es sechs (Story 15 %, Charaktere 20 %, Unterhaltung 20 %,
-Nostalgie 20 %, Animation & Optik 15 %, Intro & Musik 10 %).
-**Animation & Optik ist ersatzlos entfallen:** Ein gespeicherter Wert
-(Spalte `inszenierung`) bleibt in der Datenbank stehen, wird beim
-Bearbeiten unverändert mitgespeichert und exportiert, geht aber in
-keine Note mehr ein. Neue Bewertungen lassen die Spalte leer. Ein
+Davor waren es vier (Nostalgie 30 %, Unterhaltung & Humor 25 %, Intro &
+Musik 25 %, Story & Charaktere 20 %), ursprünglich sechs. **Story,
+Charaktere und Animation & Optik gehen in keine Note mehr ein.** Ein
 „Schauspiel" gibt es bei Kinderserien nicht — die Spalte bleibt leer.
 
-**Spiele** (vier):
+**Spiele** (zwei):
 
 | Kriterium | Gewicht | verrechnet aus den gespeicherten Feldern |
 |-----------|---------|------------------------------------------|
-| Story & Charaktere | 50 % | (Story × 25 + Charaktere × 15) / 40 |
-| Welt | 20 % | `welt` |
-| Gameplay & Wiederspielwert | 15 % | (Gameplay × 25 + Wiederspielwert × 5) / 30 |
-| Grafik | 15 % | `grafik` |
+| Story & Charaktere | 70 % | (Story × 25 + Charaktere × 15) / 40 |
+| Welt & Grafik | 30 % | (Welt × 20 + Grafik × 15) / 35 |
 
-Früher waren es sieben (Gameplay 25 %, Story 25 %, Charaktere 15 %,
-Welt 15 %, Grafik 10 %, Sound 5 %, Wiederspielwert 5 %). **Sound ist
-ersatzlos entfallen** — wie Animation & Optik bei Kinderserien: der
-gespeicherte Wert bleibt stehen, zählt aber nicht mehr.
+Davor waren es vier (Story & Charaktere 50 %, Welt 20 %, Gameplay &
+Wiederspielwert 15 %, Grafik 15 %), ursprünglich sieben. **Gameplay,
+Wiederspielwert und Sound gehen in keine Note mehr ein.**
 
-Wie bei Film/Serie/Anime wird nichts migriert: Die Kriterien-Note
-entsteht bei jeder Anzeige aus den gespeicherten Einzelwerten. Damit
-neue Bewertungen ohne die entfallenen Felder gespeichert werden können,
-akzeptiert der Server dort einen leeren Wert, und die Spalte
-`seasons.inszenierung` darf leer sein (`DROP NOT NULL`, rein
-strukturell — keine Zeile wird angefasst).
+**Entfallene Felder** (gilt für alle sechs Kategorien): Gespeicherte
+Werte bleiben in der Datenbank stehen, werden beim Bearbeiten
+unverändert mitgespeichert und exportiert, zählen aber nicht mehr. Bei
+einer neuen Bewertung bekommen sie den ungewichteten Mittelwert der
+Schieber (auf das Hundertstel) — reine Konsistenz, ohne Einfluss auf die
+Note. Ältere Kinderserien/Spiele, die das Feld leer gelassen hatten,
+bekommen ihn beim nächsten Speichern. Der Server akzeptiert für
+`inszenierung` (Kinderserien) und `sound` (Spiele) weiterhin auch einen
+leeren Wert, und die Spalte `seasons.inszenierung` darf leer sein
+(`DROP NOT NULL`, rein strukturell — keine Zeile wird angefasst).
 
 ### Welche Kategorien angezeigt werden (und in welcher Reihenfolge)
 
@@ -1945,22 +1946,18 @@ wäre schlicht falsch.
 Filme, Serien, Anime und Adult Animation:
 
 ```
-StoryCharaktere     = (Story×25 + Charaktere×20) / 45
-UnterhaltungWirkung = (Unterhaltung×15 + Emotion×15) / 30
-InszenierungSound   = (Inszenierung×10 + Sound×5) / 15
+StoryCharaktere          = (Story×25 + Charaktere×20) / 45
+SchauspielInszenierung   = (Schauspiel×10 + Inszenierung×10 + Sound×5) / 25
 
-Kriteriennote = StoryCharaktere×0.50 + UnterhaltungWirkung×0.20
-              + Schauspiel×0.20 + InszenierungSound×0.10
+Kriteriennote = StoryCharaktere×0.60 + SchauspielInszenierung×0.40
+(Unterhaltung und Emotion zählen nicht mehr)
 ```
 
 Kinderserien:
 
 ```
-StoryCharaktere = (Story×15 + Charaktere×20) / 35
-
-Kriteriennote = Nostalgie×0.30 + Humor×0.25 + Intro×0.25
-              + StoryCharaktere×0.20
-(Animation & Optik zählt nicht mehr)
+Kriteriennote = Nostalgie×0.40 + Humor×0.30 + Intro×0.30
+(Story, Charaktere und Animation & Optik zählen nicht mehr)
 ```
 
 Dokus:
@@ -1983,12 +1980,11 @@ Kriteriennote = Humor×0.25 + Ensemble×0.20 + Dialoge×0.15
 Spiele:
 
 ```
-StoryCharaktere         = (Story×25 + Charaktere×15) / 40
-GameplayWiederspielwert = (Gameplay×25 + Wiederspielwert×5) / 30
+StoryCharaktere = (Story×25 + Charaktere×15) / 40
+WeltGrafik      = (Welt×20 + Grafik×15) / 35
 
-Kriteriennote = StoryCharaktere×0.50 + Welt×0.20
-              + GameplayWiederspielwert×0.15 + Grafik×0.15
-(Sound zählt nicht mehr)
+Kriteriennote = StoryCharaktere×0.70 + WeltGrafik×0.30
+(Gameplay, Wiederspielwert und Sound zählen nicht mehr)
 ```
 
 Die Endnote entsteht in allen Kategorien gleich:
