@@ -239,6 +239,17 @@ test("Bedienung: 400 ms langer Druck, 8 px Toleranz, Pointer Events", () => {
   assert.match(QUELLE, /addEventListener\("touchmove", beiBewegung, \{ passive: false \}\)/);
 });
 
+test("Finger ueber Touch Events: ein pointercancel (Chrome auf Android) bricht den Druck nicht ab", () => {
+  // Touch-Pointer werden im Pointer-Weg uebergangen ...
+  assert.match(QUELLE, /props\.onPointerDown = \(e\) => \{\s*if \(e\.pointerType === "touch"\) return;/);
+  // ... der Finger laeuft ueber touchstart/touchmove/touchend, touchmove nicht passiv.
+  assert.match(QUELLE, /props\.onTouchStart = /);
+  assert.match(QUELLE, /addEventListener\("touchmove", stabil\.current\.fingerBewegen, \{ passive: false \}\)/);
+  assert.match(QUELLE, /addEventListener\("touchend", stabil\.current\.fingerLoslassen\)/);
+  // pointercancel wirkt nur auf einen Maus-/Stift-Druck.
+  assert.match(QUELLE, /if \(!d \|\| \(e && \(d\.art !== "pointer" \|\| e\.pointerId !== d\.pointerId\)\)\) return;/);
+});
+
 test("Teilen-Ansicht zeigt dieselbe Reihenfolge, je nach Anzeigeart", () => {
   const eintraege = [
     { id: "a", category: "movie", title: "A", values: { story: 8, charaktere: 8, schauspiel: 8, inszenierung: 8, sound: 8 }, personal: 8, seasons: [], reihenfolge: { zahl: { pos: 1, gruppe: 8 }, sterne: { pos: 0, gruppe: 4 } } },

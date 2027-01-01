@@ -2188,6 +2188,9 @@ function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
       bewegen: (e) => neueste.current.bewegen(e),
       loslassen: (e) => neueste.current.loslassen(e),
       abbrechen: (e) => neueste.current.abbrechen(e),
+      fingerBewegen: (e) => neueste.current.fingerBewegen(e),
+      fingerLoslassen: (e) => neueste.current.fingerLoslassen(e),
+      fingerAbbrechen: (e) => neueste.current.fingerAbbrechen(e),
       starten: () => neueste.current.starten(),
       randScrollen: () => neueste.current.randScrollen(),
     };
@@ -2201,6 +2204,9 @@ function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
     window.removeEventListener("pointermove", stabil.current.bewegen);
     window.removeEventListener("pointerup", stabil.current.loslassen);
     window.removeEventListener("pointercancel", stabil.current.abbrechen);
+    window.removeEventListener("touchmove", stabil.current.fingerBewegen);
+    window.removeEventListener("touchend", stabil.current.fingerLoslassen);
+    window.removeEventListener("touchcancel", stabil.current.fingerAbbrechen);
   }
 
   function nachfuehren(clientY) {
@@ -2280,21 +2286,58 @@ function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
     scrollSchleife.current = requestAnimationFrame(stabil.current.randScrollen);
   }
 
-  function bewegen(e) {
+  /* Gemeinsam fuer Maus und Finger: Bewegung an Stelle (x, y). */
+  function bewegenBei(x, y) {
     const d = druck.current;
-    if (!d || e.pointerId !== d.pointerId) return;
     if (!zugRef.current) {
       /* Noch kein Ziehen: wer vorher wandert, will scrollen. */
-      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > LANG_DRUECKEN_TOLERANZ) aufraeumen();
+      if (Math.hypot(x - d.x, y - d.y) > LANG_DRUECKEN_TOLERANZ) aufraeumen();
       return;
     }
-    letztesY.current = e.clientY;
-    nachfuehren(e.clientY);
+    letztesY.current = y;
+    nachfuehren(y);
+  }
+
+  function bewegen(e) {
+    const d = druck.current;
+    if (!d || d.art !== "pointer" || e.pointerId !== d.pointerId) return;
+    bewegenBei(e.clientX, e.clientY);
   }
 
   function loslassen(e) {
     const d = druck.current;
-    if (!d || e.pointerId !== d.pointerId) return;
+    if (!d || d.art !== "pointer" || e.pointerId !== d.pointerId) return;
+    beenden();
+  }
+
+  /* Finger: Touch Events statt Pointer Events. Chrome auf Android
+     bricht Pointer Events bei langem Druck ab (pointercancel), Touch
+     Events laufen weiter — und nur an ihnen laesst sich das Scrollen
+     per preventDefault aufhalten. */
+  function fingerVon(e) {
+    const d = druck.current;
+    if (!d || d.art !== "touch") return null;
+    return [...e.changedTouches].find((t) => t.identifier === d.pointerId) || null;
+  }
+
+  function fingerBewegen(e) {
+    const t = fingerVon(e);
+    if (!t) return;
+    if (zugRef.current && e.cancelable) e.preventDefault();
+    bewegenBei(t.clientX, t.clientY);
+  }
+
+  function fingerLoslassen(e) {
+    if (!fingerVon(e)) return;
+    beenden();
+  }
+
+  function fingerAbbrechen(e) {
+    if (!fingerVon(e)) return;
+    abbrechen();
+  }
+
+  function beenden() {
     const z = zugRef.current;
     aufraeumen();
     if (!z) return;
@@ -2312,7 +2355,7 @@ function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
 
   function abbrechen(e) {
     const d = druck.current;
-    if (!d || (e && e.pointerId !== d.pointerId)) return;
+    if (!d || (e && (d.art !== "pointer" || e.pointerId !== d.pointerId))) return;
     const war = !!zugRef.current;
     aufraeumen();
     if (war) {
@@ -2321,7 +2364,9 @@ function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
     }
   }
 
-  neueste.current = { bewegen, loslassen, abbrechen, starten, randScrollen };
+  neueste.current = {
+    bewegen, loslassen, abbrechen, fingerBewegen, fingerLoslassen, fingerAbbrechen, starten, randScrollen,
+  };
 
   /* Waehrend gezogen wird, darf die Seite nicht mitscrollen. Der
      Listener muss schon beim Aufsetzen des Fingers stehen und darf
@@ -2356,14 +2401,34 @@ function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
       },
     };
     if (!g) return { props, stil: null };
+    /* Maus und Stift ueber Pointer Events, der Finger ueber Touch
+       Events (siehe fingerBewegen). */
     props.onPointerDown = (e) => {
+      if (e.pointerType === "touch") return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
       if (druck.current || zugRef.current) return;
-      druck.current = { index, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer: null };
+      druck.current = { art: "pointer", index, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer: null };
       druck.current.timer = setTimeout(stabil.current.starten, LANG_DRUECKEN_MS);
       window.addEventListener("pointermove", stabil.current.bewegen);
       window.addEventListener("pointerup", stabil.current.loslassen);
       window.addEventListener("pointercancel", stabil.current.abbrechen);
+    };
+    props.onTouchStart = (e) => {
+      if (e.touches.length !== 1) {
+        /* Zweiter Finger (Zoomen): kein Ziehen. */
+        if (druck.current && druck.current.art === "touch") abbrechen();
+        return;
+      }
+      if (druck.current || zugRef.current) return;
+      const t = e.changedTouches[0];
+      druck.current = { art: "touch", index, pointerId: t.identifier, x: t.clientX, y: t.clientY, timer: null };
+      druck.current.timer = setTimeout(stabil.current.starten, LANG_DRUECKEN_MS);
+      window.addEventListener("touchmove", stabil.current.fingerBewegen, { passive: false });
+      window.addEventListener("touchend", stabil.current.fingerLoslassen);
+      window.addEventListener("touchcancel", stabil.current.fingerAbbrechen);
+    };
+    props.onContextMenu = (e) => {
+      if (druck.current || zugRef.current) e.preventDefault();
     };
     props.onClickCapture = (e) => {
       if (klickSperre.current) {
