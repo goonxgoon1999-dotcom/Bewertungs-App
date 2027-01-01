@@ -56,7 +56,7 @@ const CACHE = new Map(); // einfacher Cache pro laufender Funktion
  * schickt das Frontend als `v` mit; sie hochzuzaehlen entwertet beide
  * Caches auf einen Schlag.
  */
-export const ANGABEN_VERSION = 5;
+export const ANGABEN_VERSION = 6;
 
 const RESULT_LIMIT = 15; // 10–15 Kandidaten pro Quelle
 const MIN_SIMILARITY = 0.6; // darunter: lieber null
@@ -863,6 +863,34 @@ export function jahrAus(datum) {
  * Laufzeit — bei Filmen `runtime`, bei Serien Episodenlaenge und
  * Episodenanzahl je Staffel.
  */
+/* ----------------------------------------------------------------
+   Regienamen in lateinischer Schrift
+
+   TMDB fuehrt Personen mit `name` und `original_name`. Bei japanischen
+   (auch chinesischen, koreanischen) Namen steht mal die eine, mal die
+   andere Schreibweise in `name` — je nachdem, was bei TMDB hinterlegt
+   ist. Angezeigt wird die lateinische, wenn es eine gibt; die andere
+   geht als `nativ` mit, damit die App einen frueher so gespeicherten
+   Namen wiedererkennen kann. Gibt es keine lateinische, bleibt es beim
+   Namen, wie er ist.
+   ---------------------------------------------------------------- */
+const NICHT_LATEINISCH = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af\u0400-\u04ff\u0590-\u06ff\u0e00-\u0e7f]/;
+
+export function istLateinisch(name) {
+  return typeof name === "string" && name.trim() !== "" && !NICHT_LATEINISCH.test(name);
+}
+
+/** { name, nativ } — `nativ` nur, wenn es eine zweite, nicht lateinische Schreibweise gibt. */
+export function personenName(person) {
+  const haupt = typeof person.name === "string" ? person.name.trim() : "";
+  const original = typeof person.original_name === "string" ? person.original_name.trim() : "";
+  if (istLateinisch(haupt)) {
+    return { name: haupt, nativ: original && original !== haupt && !istLateinisch(original) ? original : null };
+  }
+  if (istLateinisch(original)) return { name: original, nativ: haupt || null };
+  return { name: haupt || original, nativ: null };
+}
+
 async function tmdbAngaben(kind, id) {
   const response = await getJson(
     "https://api.themoviedb.org/3/" +
@@ -878,15 +906,21 @@ async function tmdbAngaben(kind, id) {
   const crew = d.credits && Array.isArray(d.credits.crew) ? d.credits.crew : [];
 
   let regie = null;
+  let regieNativ = null;
   for (const person of crew) {
     if (person && (person.job === "Director" || person.job === "Series Director") && person.name) {
-      regie = person.name;
+      const n = personenName(person);
+      regie = n.name;
+      regieNativ = n.nativ;
       break;
     }
   }
   if (!regie && Array.isArray(d.created_by)) {
-    const namen = d.created_by.map((p) => p && p.name).filter(Boolean);
-    if (namen.length) regie = namen.join(", ");
+    const namen = d.created_by.filter((p) => p && p.name).map(personenName);
+    if (namen.length) {
+      regie = namen.map((n) => n.name).join(", ");
+      if (namen.some((n) => n.nativ)) regieNativ = namen.map((n) => n.nativ || n.name).join(", ");
+    }
   }
 
   /* Laufzeit. Bei Filmen steht sie direkt in den Details; bei Serien
@@ -908,6 +942,9 @@ async function tmdbAngaben(kind, id) {
   return {
     year: jahrAus(d.release_date || d.first_air_date),
     director: regie,
+    // Die Schreibweise in Originalschrift, wenn TMDB sie neben der
+    // lateinischen fuehrt — nur zum Wiedererkennen alter Eintraege.
+    directorNativ: regieNativ,
     runtime: istTv ? null : positiveZahl(d.runtime),
     episodeRuntime,
     episodeCount: positiveZahl(ausStaffeln) || positiveZahl(d.number_of_episodes),
@@ -1202,6 +1239,7 @@ export default async function handler(req, res) {
   // Kategorie-Quelle beisteuert, zuletzt die IMDb-Note.
   let year = null;
   let director = null;
+  let directorNativ = null;
   let imdbRating = null;
   let genres = [];
   let collection = null;
@@ -1226,6 +1264,7 @@ export default async function handler(req, res) {
       (eigenTreffer && eigenTreffer.year) ||
       null;
     director = (tmdbInfo && tmdbInfo.director) || null;
+    directorNativ = (tmdbInfo && tmdbInfo.directorNativ) || null;
 
     // Regie bzw. Ersteller bei der Kategorie-Quelle nachfragen, wenn
     // TMDB keinen nennt — bei Serien und Anime ist das die Regel. Der
@@ -1290,6 +1329,10 @@ export default async function handler(req, res) {
     backdrop,
     year,
     director,
+    // Die Regie in Originalschrift, wenn `director` die lateinische ist
+    // (siehe personenName). Nur zum Ersetzen alter, automatisch
+    // gespeicherter Namen — angezeigt wird es nirgends.
+    directorNativ,
     imdbRating,
     // Zusatzdaten fuer Filter und Empfehlungen. Ohne Treffer bleibt die
     // Liste leer und die beiden Felder null.

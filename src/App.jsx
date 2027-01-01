@@ -616,6 +616,10 @@ const PODEST_ZAHL = {
   3: { fontSize: 20, color: "#C9B0F5", textShadow: "0 0 8px rgba(150, 110, 220, 0.30)" },
 };
 
+/* Jahr und Regie auf den Podest-Plaetzen: heller als das uebliche
+   #77746c, das auf der Flaeche zu schwach wurde. */
+const PODEST_ANGABEN_FARBE = "#B9B5AC";
+
 function podestSchmuck(platz) {
   const zahl = PODEST_ZAHL[platz];
   if (!zahl) return null;
@@ -2959,6 +2963,32 @@ function merkeOhneKennung(id) {
  * am Eintrag bekannt und weicht das des Treffers um mehr als ein Jahr
  * ab, ist es ein anderes Werk — dann bleibt alles leer.
  */
+/* ------------------------------------------------------------
+   Regienamen in lateinischer Schrift
+
+   Neue Eintraege bekommen die lateinische Schreibweise schon vom
+   Server (siehe personenName in api/poster.js). Fuer schon
+   gespeicherte Namen in Originalschrift gilt: ersetzt wird nur, wenn
+   der gespeicherte Name GENAU die Originalschreibweise ist, die die
+   Quelle liefert — dann stammt er nachweislich von dort. Alles andere,
+   insbesondere ein von Hand eingetragener Name, bleibt stehen.
+   ------------------------------------------------------------ */
+const NICHT_LATEINISCHE_SCHRIFT = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af\u0400-\u04ff\u0590-\u06ff\u0e00-\u0e7f]/;
+
+function regieNichtLateinisch(name) {
+  return typeof name === "string" && NICHT_LATEINISCHE_SCHRIFT.test(name);
+}
+
+/** Der lateinische Name, der den gespeicherten ersetzen darf — oder null. */
+function lateinischeRegie(entry, gefunden) {
+  if (!entry || !gefunden || !regieNichtLateinisch(entry.director)) return null;
+  const neu = typeof gefunden.director === "string" ? gefunden.director.trim() : "";
+  const nativ = typeof gefunden.directorNativ === "string" ? gefunden.directorNativ : "";
+  if (!neu || regieNichtLateinisch(neu) || !nativ) return null;
+  const glatt = (x) => x.replace(/\s+/g, "");
+  return glatt(entry.director) === glatt(nativ) ? neu : null;
+}
+
 function kennungenZumEintrag(entry, gefunden) {
   const raus = {};
   if (!entry || !gefunden) return raus;
@@ -3696,7 +3726,7 @@ function zeilenMeta(eintrag) {
 /* Fassung der Angaben, muss zu ANGABEN_VERSION in api/poster.js passen.
    Sie haengt an jeder Anfrage, damit eine aeltere Antwort aus dem CDN
    nicht faelschlich als "nichts gefunden" durchgeht. */
-const ANGABEN_VERSION = 5;
+const ANGABEN_VERSION = 6;
 
 /** Wechselabstand der Kopfbilder. */
 const BACKDROP_INTERVAL = 8000;
@@ -4851,7 +4881,7 @@ const ZIEH_TEMPO_FRISCH_MS = 120;
    aufgehoben: der Bereich fasst weiter, verschiebt aber nichts. */
 const ZIEH_GRIFF_LUFT_PX = 12;
 
-function BottomSheet({ title, onClose, children }) {
+function BottomSheet({ title, onClose, children, fuss }) {
   const reducedMotion = usePrefersReducedMotion();
   const [geht, setGeht] = useState(false);
   /* Wird das Blatt weggezogen, laeuft die Aus-Bewegung aus der
@@ -4963,6 +4993,9 @@ function BottomSheet({ title, onClose, children }) {
           background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: "14px 14px 0 0",
           padding: 22, width: "100%", maxWidth: 520, boxSizing: "border-box",
           maxHeight: "85vh", overflowY: "auto", WebkitOverflowScrolling: "touch",
+          /* Mit festem Fuss (Filter): Kopf und Fuss stehen, nur die
+             Mitte rollt — siehe unten. */
+          ...(fuss ? { display: "flex", flexDirection: "column", overflowY: "hidden" } : {}),
         }}
       >
         {/* Griffleiste und Titel bilden zusammen den Ziehbereich.
@@ -4983,7 +5016,25 @@ function BottomSheet({ title, onClose, children }) {
           <div style={{ width: 36, height: 4, background: "#33333a", borderRadius: 2, margin: "0 auto 16px" }} />
           {title && <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 16px" }}>{title}</h3>}
         </div>
-        {typeof children === "function" ? children(schliessen) : children}
+        {fuss ? (
+          <>
+            <div
+              style={{
+                flex: "1 1 auto", minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+                margin: "0 -22px", padding: "0 22px",
+              }}
+            >
+              {typeof children === "function" ? children(schliessen) : children}
+            </div>
+            <div style={{ flexShrink: 0, paddingTop: 14, borderTop: "1px solid #2A2A2E" }}>
+              {typeof fuss === "function" ? fuss(schliessen) : fuss}
+            </div>
+          </>
+        ) : typeof children === "function" ? (
+          children(schliessen)
+        ) : (
+          children
+        )}
       </div>
     </div>
   );
@@ -5721,7 +5772,14 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
         </div>
       )}
 
-      <div style={{ fontSize: 13, color: "#9A968C", marginBottom: 18, textAlign: "center" }}>
+      </>
+  );
+
+  /* Zaehler und die beiden Knoepfe: im Blatt ein fester Fuss (nur
+     die Mitte rollt), in der Seitenleiste einfach darunter. */
+  const fussInhalt = (schliessen) => (
+      <>
+      <div style={{ fontSize: 13, color: "#9A968C", marginBottom: 14, textAlign: "center" }}>
         <strong style={{ color: "#EDEAE3" }}>{previewCount}</strong> von {totalCount} Einträgen
       </div>
 
@@ -5750,12 +5808,13 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
     return (
       <div className="filter-seitenleiste">
         {inhalt((fn) => { if (fn) fn(); })}
+        <div style={{ marginTop: 4 }}>{fussInhalt((fn) => { if (fn) fn(); })}</div>
       </div>
     );
   }
 
   return (
-    <BottomSheet title="Filter" onClose={onClose}>
+    <BottomSheet title="Filter" onClose={onClose} fuss={fussInhalt}>
       {inhalt}
     </BottomSheet>
   );
@@ -6092,12 +6151,14 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
         )}
         {/* Eigene Reihe unter dem Titel, rechtsbuendig — Groesse und
             Stil der Knoepfe bleiben unveraendert. */}
-        {/* flexWrap zusammen mit nowrap in den Knoepfen: wird es ganz
+        {/* Bei 390 px stehen alle drei Knoepfe in einer Reihe (Abstand
+            und Innenabstand dafuer knapp gehalten).
+            flexWrap zusammen mit nowrap in den Knoepfen: wird es ganz
             eng (320 px im eingerueckten "eigener Titel"-Kasten),
             rutscht der zweite Knopf in die naechste Reihe, statt dass
             die Beschriftung "+ Watchlist" mitten im Wort umbricht.
             Groesse und Stil der Knoepfe bleiben unveraendert. */}
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
           {vorgemerkt ? (
             <span style={{ fontSize: 12.5, color: "#77746c", opacity: langsam ? 0.5 : 1 }}>
               ✓ vorgemerkt
@@ -6134,7 +6195,7 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
                 <button
                   onClick={onAbgebrochen}
                   style={{
-                    padding: "8px 6px", borderRadius: 6, fontSize: 12, cursor: "pointer",
+                    padding: "8px 3px", borderRadius: 6, fontSize: 12, cursor: "pointer",
                     background: "transparent", color: "#77746c", border: "none",
                     whiteSpace: "nowrap",
                   }}
@@ -6145,7 +6206,7 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
               <button
                 onClick={onWatchlist}
                 style={{
-                  padding: "8px 10px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
+                  padding: "8px 8px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
                   background: "transparent", color: "var(--accent, #C9A227)",
                   border: "1px solid var(--accent, #C9A227)", fontWeight: 600,
                   whiteSpace: "nowrap",
@@ -6549,7 +6610,7 @@ const ZEILEN_META = {
 
 /* Die Knopfreihe ganz unten: der breite Knopf nimmt den uebrigen
    Platz, die Symbolknoepfe behalten ihre Kantenlaenge. */
-const ZEILEN_KNOPFREIHE = { display: "flex", alignItems: "center", gap: 8, marginTop: 10 };
+const ZEILEN_KNOPFREIHE = { display: "flex", alignItems: "center", flexWrap: "nowrap", gap: 8, marginTop: 10 };
 
 /* Mindest-Antippflaeche eines reinen Symbolknopfs. */
 const SYMBOL_KNOPF_GROESSE = 44;
@@ -6577,6 +6638,12 @@ function bewertenKnopfStil(busy) {
   return {
     flex: "1 1 auto",
     minWidth: 0,
+    /* "✓ Ansehen" bleibt eine Zeile; wird es zu eng, wird gekuerzt
+       statt umbrochen — so behalten alle Knoepfe der Reihe dieselbe
+       Hoehe. */
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
     minHeight: SYMBOL_KNOPF_GROESSE,
     padding: "8px 12px",
     borderRadius: 6,
@@ -7061,11 +7128,13 @@ function AbbrechenKnopf({ titel, busy, onClick }) {
       style={{
         flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "0 4px",
         background: "transparent", border: "none", color: "#55524c",
-        fontSize: 11.5, fontFamily: "inherit",
+        fontSize: 11.5, fontFamily: "inherit", whiteSpace: "nowrap",
         cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
       }}
     >
-      Abbrechen
+      {/* Heisst wie die Liste, in die der Titel wandert — "Abbrechen"
+          las sich wie "Vorgang abbrechen". */}
+      Abgebrochen
     </button>
   );
 }
@@ -8705,7 +8774,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
    unterhalb der Schwelle steht sie auf display: none und nimmt keinen
    Punkt ein. Die Rangliste in der Statistik setzt das Kennzeichen
    nicht und bleibt dadurch in jeder Breite unveraendert. */
-function AngabenZeile({ eintrag, mitImdb }) {
+function AngabenZeile({ eintrag, mitImdb, farbe }) {
   if (!unterstuetztAngaben(eintrag.category)) return null;
 
   const teile = [];
@@ -8725,7 +8794,8 @@ function AngabenZeile({ eintrag, mitImdb }) {
       style={{
         fontFamily: "'JetBrains Mono', monospace",
         fontSize: 11,
-        color: "#77746c",
+        // Heller nur auf den Podest-Plaetzen (siehe Rangliste).
+        color: farbe || "#77746c",
         marginTop: 2,
         whiteSpace: "nowrap",
         overflow: "hidden",
@@ -10176,17 +10246,22 @@ function statsZeitText(sehzeit) {
 /* Eine Zeile der Rangliste — dasselbe Format wie ueberall:
    Rang, Poster, Titel, Endnote. */
 function RanglistenZeile({ platz, eintrag }) {
+  /* Derselbe Abstand zur Note wie in der Rangliste (gap 10): lange
+     Titel und Regienamen werden davor gekuerzt, statt an die
+     Noten-Pille zu stossen. */
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #232326" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 0", borderBottom: "1px solid #232326" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
         <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#55524c", width: 18, flexShrink: 0 }}>{platz}</span>
         <Poster url={eintrag.poster} title={eintrag.title} size={28} />
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 13.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{eintrag.title}</div>
           <AngabenZeile eintrag={eintrag} />
         </div>
       </div>
-      <ScoreBadge score={eintrag.score} />
+      <span style={{ flexShrink: 0, display: "flex" }}>
+        <ScoreBadge score={eintrag.score} />
+      </span>
     </div>
   );
 }
@@ -14426,6 +14501,7 @@ export default function App() {
   const genreAttempted = useRef(new Set());
   const laufzeitAttempted = useRef(new Set());
   const kennungAttempted = useRef(new Set());
+  const regieAttempted = useRef(new Set());
   const nachladeZaehler = useRef(0);
   const zusatzZaehler = useRef(0);
 
@@ -14491,8 +14567,15 @@ export default function App() {
               !entry.quellId &&
               !kennungAttempted.current.has(entry.id) &&
               !ohneKennung.has(entry.id);
-            if (!posterFehlt && !angabenFehlen && !zusatzFehlt && !laufzeitOffen && !kennungOffen) continue;
-            liste.push({ catKey, entry, posterFehlt, angabenFehlen, zusatzFehlt, laufzeitOffen, kennungOffen });
+            /* Regie in Originalschrift (etwa japanisch): einmal je
+               Besuch nachsehen, ob die Quelle eine lateinische
+               Schreibweise hat (siehe lateinischeRegie). */
+            const regieOffen =
+              unterstuetztAngaben(catKey) &&
+              regieNichtLateinisch(entry.director) &&
+              !regieAttempted.current.has(entry.id);
+            if (!posterFehlt && !angabenFehlen && !zusatzFehlt && !laufzeitOffen && !kennungOffen && !regieOffen) continue;
+            liste.push({ catKey, entry, posterFehlt, angabenFehlen, zusatzFehlt, laufzeitOffen, kennungOffen, regieOffen });
           }
           return liste;
         });
@@ -14550,17 +14633,24 @@ export default function App() {
           if (job.zusatzFehlt) genreAttempted.current.add(job.entry.id);
           if (job.laufzeitOffen) laufzeitAttempted.current.add(job.entry.id);
           if (job.kennungOffen) kennungAttempted.current.add(job.entry.id);
+          if (job.regieOffen) regieAttempted.current.add(job.entry.id);
 
           // Ein Aufruf deckt beides ab — Poster und Angaben stammen aus
           // demselben Treffer und koennen so nicht auseinanderfallen.
           // Fehlen NUR die Kennungen, bleibt OMDb aussen vor.
           const nurKennung =
-            job.kennungOffen && !job.posterFehlt && !job.angabenFehlen && !job.zusatzFehlt && !job.laufzeitOffen;
+            (job.kennungOffen || job.regieOffen) &&
+            !job.posterFehlt && !job.angabenFehlen && !job.zusatzFehlt && !job.laufzeitOffen;
           const gefunden =
             (await api.findMedia(job.entry.title, job.catKey, nurKennung, medienartVon(job.catKey, job.entry))) || {};
           if (nachladeEnde.current) return;
 
           const aenderung = {};
+
+          if (job.regieOffen) {
+            const latein = lateinischeRegie(job.entry, gefunden);
+            if (latein) aenderung.director = latein;
+          }
 
           if (job.posterFehlt) {
             // Leere Felder sind "", die Suche liefert aber null. Ohne
@@ -17851,7 +17941,10 @@ export default function App() {
                           <span style={{ fontSize: 15, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.title}</span>
                           {neueStaffelIds.has(f.id) && <NeueStaffelBadge />}
                         </div>
-                        <AngabenZeile eintrag={f} mitImdb />
+                        {/* Platz 1-3: Jahr und Regie etwas heller, damit sie
+                            auf der bewegten Podest-Flaeche lesbar bleiben.
+                            Die Flaeche selbst bleibt, wie sie ist. */}
+                        <AngabenZeile eintrag={f} mitImdb farbe={rang.klasse ? PODEST_ANGABEN_FARBE : undefined} />
                       </div>
                     </div>
                     {/* Auffaellige Bewertung: das Zeichen steht als

@@ -278,15 +278,15 @@ test("Suche: dritte, dezente Option 'Abgebrochen' neben '+ Watchlist' und 'Bewer
   assert.ok(abgelegt.includes("✓ abgebrochen") && !abgelegt.includes("+ Watchlist"));
 });
 
-test("Watchlist- und Am-Schauen-Zeile: 'Abbrechen' nur an vorgemerkten Eintraegen", () => {
+test("Watchlist- und Am-Schauen-Zeile: 'Abgebrochen' nur an vorgemerkten Eintraegen", () => {
   const vorgemerkt = { id: "a", category: "series", title: "X", watchlist: true, amSchauen: true, seasons: [] };
   const bewertet = { ...vorgemerkt, watchlist: false, personal: 8 };
   const wl = html(createElement(app.WatchlistZeile, { eintrag: vorgemerkt, merkliste: "Watchlist", amSchauenLabelText: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(wl.includes(">Abbrechen<"));
+  assert.ok(wl.includes(">Abgebrochen<"));
   const schauenVorgemerkt = html(createElement(app.AmSchauenZeile, { eintrag: vorgemerkt, akzent: "#fff", ausLabel: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(schauenVorgemerkt.includes(">Abbrechen<"));
+  assert.ok(schauenVorgemerkt.includes(">Abgebrochen<"));
   const schauenBewertet = html(createElement(app.AmSchauenZeile, { eintrag: bewertet, akzent: "#fff", ausLabel: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(!schauenBewertet.includes(">Abbrechen<"), "ein bewerteter Rewatch wandert nicht nach Abgebrochen");
+  assert.ok(!schauenBewertet.includes(">Abgebrochen<"), "ein bewerteter Rewatch wandert nicht nach Abgebrochen");
 });
 
 test("Liste: leerer Zustand und gruppierte, gedaempfte Zeilen mit beiden Aktionen", () => {

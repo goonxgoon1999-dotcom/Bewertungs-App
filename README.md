@@ -535,6 +535,15 @@ Poster ermittelt (`api/poster.js`), drei weitere Angaben mit:
 | Regie | TMDB-Credits; bei Serien ersatzweise die Schöpfer (`created_by`), sonst TVMaze `/crew` (Creator) bzw. Jikan `/staff` (Director) |
 | IMDb-Note | OMDb, über die IMDb-Kennung aus TMDB oder aus TVMaze (`externals.imdb`) |
 
+**Regienamen in lateinischer Schrift.** TMDB führt Personen mit zwei
+Schreibweisen (`name`, `original_name`); bei japanischen, chinesischen
+oder koreanischen Namen steht mal die eine, mal die andere vorn.
+Übernommen wird die lateinische, wenn es eine gibt. Schon gespeicherte
+Namen in Originalschrift werden nur ersetzt, wenn sie **genau** der
+Originalschreibweise der Quelle entsprechen — dann stammen sie
+nachweislich von dort. Von Hand eingetragene Namen bleiben immer stehen
+(die Nachlade-Schleife füllt die Regie ohnehin nur, wenn sie leer ist).
+
 Serien und Anime hängen damit nicht mehr an TMDB: TVMaze und Jikan
 bringen Jahr und Ersteller selbst mit, TVMaze sogar die IMDb-Kennung.
 Auch ohne `TMDB_API_KEY` sind die Angaben dort vollständig.
