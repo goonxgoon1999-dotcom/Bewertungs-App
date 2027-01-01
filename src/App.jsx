@@ -2033,6 +2033,373 @@ function sortiereListe(liste, sort) {
   return sortiert;
 }
 
+/* ------------------------------------------------------------
+   Manuelle Reihenfolge bei Gleichstand
+
+   Titel mit gleicher Note lassen sich in der Rangliste untereinander
+   umsortieren. Es ist ein zusaetzliches Sortierkriterium und sonst
+   nichts — Endnote, Sterne, Elo und alles Gespeicherte bleiben, wie
+   sie sind.
+
+   Was "gleich" ist, entscheidet die Anzeige:
+     - Zahlenmodus: dieselbe Endnote auf zwei Nachkommastellen, genau
+       wie ScoreBadge sie zeigt (begrenzt auf 0–10).
+     - Sternemodus: derselbe Sternewert aus sterneAusNote — dieselbe
+       Rundung auf halbe Sterne wie bei der Anzeige.
+
+   Beide Werte steigen mit der Note nie ab. In einer nach Note
+   sortierten Liste stehen gleiche Werte deshalb immer am Stueck, und
+   ein Verschieben innerhalb eines solchen Stuecks kann nie einen Titel
+   ueber einen mit hoeherem Wert heben.
+   ------------------------------------------------------------ */
+
+/** Der Vergleichswert eines Titels fuer die Gruppe — oder null (unbewertet). */
+function gleichstandsWert(score, sterne) {
+  if (typeof score !== "number" || Number.isNaN(score)) return null;
+  return sterne ? sterneAusNote(score) : Number(anzeigeNote(score).toFixed(2));
+}
+
+/* Gruppenwerte werden als Text verglichen, nicht als Kommazahl: 8.55
+   aus der Datenbank und 8.55 aus der Rechnung sollen sicher dasselbe
+   sein. */
+function gleichstandsSchluessel(wert) {
+  return typeof wert === "number" && Number.isFinite(wert) ? wert.toFixed(2) : null;
+}
+
+/** "zahl" oder "sterne" — unter diesem Namen steht die Position am Eintrag. */
+function reihenfolgeModus(sterne) {
+  return sterne ? "sterne" : "zahl";
+}
+
+/**
+ * Die Gleichstands-Gruppen einer nach Note sortierten Liste: je
+ * Gruppe mit mindestens zwei Titeln { start, ende, wert } (ende
+ * einschliesslich). Unbewertete bilden keine Gruppe.
+ */
+function gleichstandsGruppen(liste, sterne) {
+  const gruppen = [];
+  let i = 0;
+  while (i < liste.length) {
+    const wert = gleichstandsWert(liste[i].score, sterne);
+    const schluessel = gleichstandsSchluessel(wert);
+    let j = i + 1;
+    if (schluessel !== null) {
+      while (j < liste.length && gleichstandsSchluessel(gleichstandsWert(liste[j].score, sterne)) === schluessel) j++;
+    }
+    if (schluessel !== null && j - i >= 2) gruppen.push({ start: i, ende: j - 1, wert });
+    i = j;
+  }
+  return gruppen;
+}
+
+/**
+ * Die nach Note sortierte Liste um die manuelle Reihenfolge ergaenzen.
+ *
+ * Reihenfolge: 1. Note bzw. Sterne (so, wie die Liste hereinkommt),
+ * 2. gespeicherte Position, 3. die bisherige Reihenfolge. Eine Position
+ * zaehlt nur, wenn ihr Gruppenwert zur aktuellen Gruppe passt — hat
+ * sich die Note eines Titels seither geaendert, gilt sie nicht, und er
+ * steht hinter den Titeln mit gueltiger Position. Ohne gespeicherte
+ * Position bleibt die Liste exakt, wie sie war.
+ */
+function manuelleReihenfolge(liste, sterne) {
+  const modus = reihenfolgeModus(sterne);
+  const aus = [...liste];
+  for (const g of gleichstandsGruppen(liste, sterne)) {
+    const schluessel = gleichstandsSchluessel(g.wert);
+    const teil = liste.slice(g.start, g.ende + 1).map((f, idx) => {
+      const r = f.reihenfolge && f.reihenfolge[modus];
+      const gueltig = r && typeof r.pos === "number" && gleichstandsSchluessel(r.gruppe) === schluessel;
+      return { f, idx, pos: gueltig ? r.pos : null };
+    });
+    teil.sort((a, b) => {
+      if (a.pos === null && b.pos === null) return a.idx - b.idx;
+      if (a.pos === null) return 1;
+      if (b.pos === null) return -1;
+      return a.pos - b.pos || a.idx - b.idx;
+    });
+    teil.forEach((t, k) => { aus[g.start + k] = t.f; });
+  }
+  return aus;
+}
+
+/** { zahl, sterne } mit je { pos, gruppe } oder null. */
+function reihenfolgeNormalisiert(r) {
+  const eine = (x) =>
+    x && typeof x.pos === "number" && Number.isFinite(x.pos) && typeof x.gruppe === "number" && Number.isFinite(x.gruppe)
+      ? { pos: x.pos, gruppe: x.gruppe }
+      : null;
+  return { zahl: eine(r && r.zahl), sterne: eine(r && r.sterne) };
+}
+
+/** Die Gruppe nach dem Verschieben: `ids` mit dem Titel von `von` an `nach`. */
+function verschobeneIds(ids, von, nach) {
+  const neu = [...ids];
+  const [id] = neu.splice(von, 1);
+  neu.splice(nach, 0, id);
+  return neu;
+}
+
+/* Bedienung: so lange gedrueckt halten, bis das Ziehen beginnt, und so
+   weit darf der Finger vorher wandern, ohne dass es als Scrollen gilt. */
+const LANG_DRUECKEN_MS = 400;
+const LANG_DRUECKEN_TOLERANZ = 8;
+/* Am Fensterrand scrollt die Liste beim Ziehen mit. */
+const ZIEHEN_RAND = 60;
+const ZIEHEN_SCROLL_MAX = 14;
+
+/**
+ * Ziehen innerhalb einer Gleichstands-Gruppe — per langem Druck, mit
+ * Finger wie mit Maus (Pointer Events).
+ *
+ * `liste` ist die angezeigte Liste, `aktiv` sagt, ob gezogen werden
+ * darf (Standard-Sortierung, keine Suche, kein Filter). Liefert
+ * `zeile(index)` mit den Props fuer die Zeile. Solange nicht gezogen
+ * wird, aendern diese Props nichts am Aussehen: keine Griffe, keine
+ * Rahmen, kein Stil ausser dem Unterdruecken des Kontextmenues beim
+ * langen Druck.
+ */
+function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
+  const gruppen = useMemo(() => (aktiv ? gleichstandsGruppen(liste, sterne) : []), [liste, sterne, aktiv]);
+  const gruppeBei = useMemo(() => {
+    const m = new Map();
+    for (const g of gruppen) for (let k = g.start; k <= g.ende; k++) m.set(k, g);
+    return m;
+  }, [gruppen]);
+
+  const elemente = useRef(new Map());
+  const druck = useRef(null);
+  const zugRef = useRef(null);
+  const letztesY = useRef(0);
+  const scrollSchleife = useRef(0);
+  const klickSperre = useRef(false);
+  const [zug, setZug] = useState(null);
+  const speichernRef = useRef(onSpeichern);
+  speichernRef.current = onSpeichern;
+
+  /* Die Fenster-Listener muessen ueber alle Renderdurchgaenge dieselben
+     Funktionen sein — sonst liessen sie sich nicht wieder entfernen.
+     Sie reichen an die Fassung des letzten Durchgangs weiter, die die
+     aktuelle Liste kennt. */
+  const neueste = useRef(null);
+  const stabil = useRef(null);
+  if (!stabil.current) {
+    stabil.current = {
+      bewegen: (e) => neueste.current.bewegen(e),
+      loslassen: (e) => neueste.current.loslassen(e),
+      abbrechen: (e) => neueste.current.abbrechen(e),
+      starten: () => neueste.current.starten(),
+      randScrollen: () => neueste.current.randScrollen(),
+    };
+  }
+
+  function aufraeumen() {
+    if (druck.current && druck.current.timer) clearTimeout(druck.current.timer);
+    druck.current = null;
+    zugRef.current = null;
+    cancelAnimationFrame(scrollSchleife.current);
+    window.removeEventListener("pointermove", stabil.current.bewegen);
+    window.removeEventListener("pointerup", stabil.current.loslassen);
+    window.removeEventListener("pointercancel", stabil.current.abbrechen);
+  }
+
+  function nachfuehren(clientY) {
+    const z = zugRef.current;
+    if (!z) return;
+    const von = z.von - z.start;
+    const letzte = z.tops.length - 1;
+    const roh = clientY + window.scrollY - z.startY;
+    const min = z.tops[0] - z.tops[von];
+    const max = z.tops[letzte] + z.hoehen[letzte] - (z.tops[von] + z.hoehen[von]);
+    const dy = Math.max(min, Math.min(max, roh));
+    const mitte = z.tops[von] + z.hoehen[von] / 2 + dy;
+    /* Neuer Platz = Zahl der anderen Zeilen, deren Mitte ueberholt ist.
+       Steht die Mitte genau auf der einer anderen Zeile (am Anschlag
+       der Gruppe), gilt sie als ueberholt — oben wie unten, sonst
+       liesse sich der letzte Platz nie erreichen. */
+    let ziel = 0;
+    for (let k = 0; k <= letzte; k++) {
+      const andere = z.tops[k] + z.hoehen[k] / 2;
+      if (k < von && andere < mitte) ziel++;
+      if (k > von && andere <= mitte) ziel++;
+    }
+    const neu = { ...z, dy, ziel: z.start + ziel };
+    zugRef.current = neu;
+    setZug(neu);
+  }
+
+  function randScrollen() {
+    const z = zugRef.current;
+    if (!z) return;
+    const y = letztesY.current;
+    let schritt = 0;
+    /* Erst mitscrollen, wenn wirklich gezogen wird — ein langer Druck
+       auf eine Zeile am Rand soll die Seite nicht sofort bewegen. */
+    if (!z.bewegt) {
+      if (Math.abs(y - z.startClientY) <= LANG_DRUECKEN_TOLERANZ) {
+        scrollSchleife.current = requestAnimationFrame(stabil.current.randScrollen);
+        return;
+      }
+      zugRef.current = { ...z, bewegt: true };
+    }
+    if (y < ZIEHEN_RAND) schritt = -Math.ceil(((ZIEHEN_RAND - y) / ZIEHEN_RAND) * ZIEHEN_SCROLL_MAX);
+    else if (y > window.innerHeight - ZIEHEN_RAND) {
+      schritt = Math.ceil(((y - (window.innerHeight - ZIEHEN_RAND)) / ZIEHEN_RAND) * ZIEHEN_SCROLL_MAX);
+    }
+    if (schritt) {
+      window.scrollBy(0, schritt);
+      nachfuehren(y);
+    }
+    scrollSchleife.current = requestAnimationFrame(stabil.current.randScrollen);
+  }
+
+  function starten() {
+    const d = druck.current;
+    if (!d) return;
+    d.timer = null;
+    const g = gruppeBei.get(d.index);
+    if (!g) return aufraeumen();
+    const tops = [];
+    const hoehen = [];
+    for (let k = g.start; k <= g.ende; k++) {
+      const el = elemente.current.get(liste[k].id);
+      if (!el) return aufraeumen();
+      const r = el.getBoundingClientRect();
+      tops.push(r.top + window.scrollY);
+      hoehen.push(r.height);
+    }
+    const z = {
+      id: liste[d.index].id, start: g.start, ende: g.ende, wert: g.wert,
+      von: d.index, ziel: d.index, dy: 0, startY: d.y + window.scrollY, startClientY: d.y, bewegt: false, tops, hoehen,
+    };
+    zugRef.current = z;
+    letztesY.current = d.y;
+    setZug(z);
+    klickSperre.current = true;
+    try { if (navigator.vibrate) navigator.vibrate(15); } catch (e) { /* optional */ }
+    scrollSchleife.current = requestAnimationFrame(stabil.current.randScrollen);
+  }
+
+  function bewegen(e) {
+    const d = druck.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    if (!zugRef.current) {
+      /* Noch kein Ziehen: wer vorher wandert, will scrollen. */
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > LANG_DRUECKEN_TOLERANZ) aufraeumen();
+      return;
+    }
+    letztesY.current = e.clientY;
+    nachfuehren(e.clientY);
+  }
+
+  function loslassen(e) {
+    const d = druck.current;
+    if (!d || e.pointerId !== d.pointerId) return;
+    const z = zugRef.current;
+    aufraeumen();
+    if (!z) return;
+    setZug(null);
+    /* Der Klick nach dem Loslassen oeffnet sonst die Detailansicht. */
+    setTimeout(() => { klickSperre.current = false; }, 400);
+    if (z.ziel === z.von) return;
+    const ids = liste.slice(z.start, z.ende + 1).map((f) => f.id);
+    speichernRef.current({
+      modus: reihenfolgeModus(sterne),
+      gruppe: z.wert,
+      ids: verschobeneIds(ids, z.von - z.start, z.ziel - z.start),
+    });
+  }
+
+  function abbrechen(e) {
+    const d = druck.current;
+    if (!d || (e && e.pointerId !== d.pointerId)) return;
+    const war = !!zugRef.current;
+    aufraeumen();
+    if (war) {
+      setZug(null);
+      setTimeout(() => { klickSperre.current = false; }, 400);
+    }
+  }
+
+  neueste.current = { bewegen, loslassen, abbrechen, starten, randScrollen };
+
+  /* Waehrend gezogen wird, darf die Seite nicht mitscrollen. Der
+     Listener muss schon beim Aufsetzen des Fingers stehen und darf
+     nicht passiv sein — sonst laesst sich das Scrollen nicht mehr
+     aufhalten. Er greift ausschliesslich, solange ein Zug laeuft. */
+  useEffect(() => {
+    if (!aktiv) return undefined;
+    const beiBewegung = (e) => { if (zugRef.current && e.cancelable) e.preventDefault(); };
+    const beiKontext = (e) => { if (druck.current || zugRef.current) e.preventDefault(); };
+    window.addEventListener("touchmove", beiBewegung, { passive: false });
+    window.addEventListener("contextmenu", beiKontext);
+    return () => {
+      window.removeEventListener("touchmove", beiBewegung);
+      window.removeEventListener("contextmenu", beiKontext);
+    };
+  }, [aktiv]);
+
+  /* Aendert sich die Liste unter einem laufenden Zug (oder wird das
+     Ziehen abgeschaltet), endet er ohne zu speichern. */
+  useEffect(() => () => aufraeumen(), []);
+  useEffect(() => {
+    if (!aktiv && (druck.current || zugRef.current)) { aufraeumen(); setZug(null); }
+  }, [aktiv]);
+
+  function zeile(index) {
+    const f = liste[index];
+    const g = gruppeBei.get(index);
+    const props = {
+      ref: (el) => {
+        if (el) elemente.current.set(f.id, el);
+        else elemente.current.delete(f.id);
+      },
+    };
+    if (!g) return { props, stil: null };
+    props.onPointerDown = (e) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      if (druck.current || zugRef.current) return;
+      druck.current = { index, pointerId: e.pointerId, x: e.clientX, y: e.clientY, timer: null };
+      druck.current.timer = setTimeout(stabil.current.starten, LANG_DRUECKEN_MS);
+      window.addEventListener("pointermove", stabil.current.bewegen);
+      window.addEventListener("pointerup", stabil.current.loslassen);
+      window.addEventListener("pointercancel", stabil.current.abbrechen);
+    };
+    props.onClickCapture = (e) => {
+      if (klickSperre.current) {
+        e.stopPropagation();
+        e.preventDefault();
+        klickSperre.current = false;
+      }
+    };
+    /* Unsichtbar: kein Kontextmenue und keine Textauswahl beim langen
+       Druck. Am Aussehen der Zeile aendert das nichts. */
+    const stil = { WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" };
+    if (!zug || index < zug.start || index > zug.ende) return { props, stil };
+    if (index === zug.von) {
+      return {
+        props,
+        stil: {
+          ...stil,
+          transform: `translateY(${zug.dy}px) scale(1.02)`,
+          transition: "box-shadow 150ms ease-out",
+          zIndex: 5,
+          background: "#1D1D21",
+          boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
+          touchAction: "none",
+        },
+      };
+    }
+    const h = zug.hoehen[zug.von - zug.start];
+    let versatz = 0;
+    if (zug.von < zug.ziel && index > zug.von && index <= zug.ziel) versatz = -h;
+    if (zug.ziel < zug.von && index >= zug.ziel && index < zug.von) versatz = h;
+    return { props, stil: { ...stil, transform: `translateY(${versatz}px)`, transition: "transform 150ms ease-out" } };
+  }
+
+  return { zeile, ziehtGerade: !!zug };
+}
+
 /* Der Filterzustand. Sortierung und Notenbereich waren schon da; die
    vier leeren Zeichenketten sind die zusaetzlichen Filter — leer heisst
    immer "alle". */
@@ -3602,6 +3969,17 @@ const api = {
     return res.json();
   },
   /* Gespielte Duelle je Kategorie — der Zaehler des Minispiels. */
+  /* Manuelle Reihenfolge einer Gleichstands-Gruppe speichern. Nur die
+     Positionen — keine Note, kein Bauchgefuehl, kein Elo. */
+  async reihenfolgeSpeichern({ modus, gruppe, ids }) {
+    const res = await fetch("/api/items", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reihenfolge: { modus, gruppe, ids } }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Reihenfolge nicht gespeichert");
+    return res.json();
+  },
   async loadDuelCounts() {
     const res = await fetch("/api/duels");
     if (!res.ok) throw new Error("Duelle konnten nicht geladen werden (" + res.status + ")");
@@ -13135,6 +13513,10 @@ export default function App() {
          auf das Bewertungsdatum zurueckfallen. */
       firstWatchedAt:
         typeof e.firstWatchedAt === "number" && e.firstWatchedAt > 0 ? e.firstWatchedAt : null,
+      /* Manuelle Reihenfolge bei Gleichstand, je Anzeigeart. Fehlt sie
+         (aeltere Server-Antwort, Backup), gibt es keine — die Liste
+         sortiert dann wie bisher. */
+      reihenfolge: reihenfolgeNormalisiert(e.reihenfolge),
     };
   }
 
@@ -13811,11 +14193,56 @@ export default function App() {
     // laesst alles durch.
     list = list.filter((f) => passtZuFiltern(f, filterState, category));
 
-    return sortiereListe(list, filterState.sort);
-  }, [anzeigeListe, search, filterState, category]);
+    const sortiert = sortiereListe(list, filterState.sort);
+    /* Bei der Standard-Sortierung (beste zuerst) entscheidet bei
+       Gleichstand die manuelle Reihenfolge — je Anzeigeart eine
+       eigene. Ohne gespeicherte Position bleibt alles wie bisher. */
+    return filterState.sort === DEFAULT_FILTER.sort ? manuelleReihenfolge(sortiert, sterneAnzeige) : sortiert;
+  }, [anzeigeListe, search, filterState, category, sterneAnzeige]);
 
   const isFilterActive = filterAktiv(filterState);
   const isSortActive = filterState.sort !== DEFAULT_FILTER.sort;
+
+  /* Gleichstand umsortieren: nur in der echten Rangliste mit
+     Standard-Sortierung, ohne Suche und ohne Filter — sonst sagt die
+     Position nichts. Der Cache ist reine Anzeige und bleibt aussen
+     vor. */
+  const ziehenMoeglich =
+    loaded && !zeigtCache && !search.trim() && !isFilterActive && !isSortActive;
+
+  async function reihenfolgeSpeichern({ modus, gruppe, ids }) {
+    const vorher = items[category] || [];
+    const position = new Map(ids.map((id, k) => [id, k]));
+    const setzen = (liste) =>
+      liste.map((f) =>
+        position.has(f.id)
+          ? { ...f, reihenfolge: { ...(f.reihenfolge || {}), [modus]: { pos: position.get(f.id), gruppe } } }
+          : f
+      );
+    /* Sofort anzeigen, dann speichern. Scheitert das Speichern, kehrt
+       die alte Reihenfolge dieser Titel zurueck. */
+    setItems((prev) => ({ ...prev, [category]: setzen(prev[category] || []) }));
+    try {
+      await api.reihenfolgeSpeichern({ modus, gruppe, ids });
+      setSaveError("");
+    } catch (e) {
+      const alt = new Map(vorher.map((f) => [f.id, f.reihenfolge]));
+      setItems((prev) => ({
+        ...prev,
+        [category]: (prev[category] || []).map((f) =>
+          position.has(f.id) ? { ...f, reihenfolge: alt.get(f.id) || { zahl: null, sterne: null } } : f
+        ),
+      }));
+      setSaveError("Reihenfolge nicht gespeichert: " + e.message);
+    }
+  }
+
+  const gleichstandZiehen = useGleichstandZiehen({
+    liste: filtered,
+    sterne: sterneAnzeige,
+    aktiv: ziehenMoeglich,
+    onSpeichern: reihenfolgeSpeichern,
+  });
 
   const selectedEntry = useMemo(() => {
     if (!selectedId) return null;
@@ -16259,15 +16686,19 @@ export default function App() {
                 {!loaded && !zeigtCache && <SkelettListe />}
                 {(loaded || zeigtCache) && filtered.map((f, i) => {
                   const rang = zeilenSchmuck(i + 1, accent);
+                  /* Ziehen bei Gleichstand: im Normalzustand ohne
+                     jede sichtbare Aenderung, siehe useGleichstandZiehen. */
+                  const ziehen = gleichstandZiehen.zeile(i);
                   return (
                   <div
                     key={f.id}
+                    {...ziehen.props}
                     /* Gecachte Zeilen fuehren bewusst nirgendwohin — der
                        Cache ist reine Anzeige und darf nie Ausgangspunkt
                        eines Schreibvorgangs werden. */
                     onClick={zeigtCache ? undefined : () => { setSelectedId(f.id); setMode("list"); }}
                     className="listen-eintrag"
-                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid #232326", gap: 10, cursor: zeigtCache ? "default" : "pointer", position: "relative", animationDelay: listenVersatz(i) }}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid #232326", gap: 10, cursor: zeigtCache ? "default" : "pointer", position: "relative", animationDelay: listenVersatz(i), ...ziehen.stil }}
                   >
                     {/* Der Verlauf gehoert an den Bildschirmrand, nicht an
                         den Innenabstand der Liste: die Zeile sitzt mittig
@@ -16563,12 +16994,15 @@ function teilenSterneAnzeige(suche) {
 }
 
 /** Die drei Unter-Reiter einer Kategorie, aus den geteilten Daten. */
-function teilenListen(eintraege) {
+function teilenListen(eintraege, sterne = false) {
   const alle = Array.isArray(eintraege) ? eintraege : [];
-  const bewertet = alle
+  const nachNote = alle
     .filter(inReiterBewertet)
     .map((f) => ({ ...f, score: entryScore(f, f.category) }));
-  bewertet.sort((a, b) => sortWert(b.score) - sortWert(a.score));
+  nachNote.sort((a, b) => sortWert(b.score) - sortWert(a.score));
+  /* Dieselbe manuelle Reihenfolge bei Gleichstand wie in der App —
+     hier nur gelesen, nie gesetzt. */
+  const bewertet = manuelleReihenfolge(nachNote, sterne);
   const amSchauen = alle.filter(inReiterAmSchauen).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const watchlist = alle.filter(inReiterWatchlist).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   return { bewertet, amSchauen, watchlist };
@@ -16688,7 +17122,7 @@ function TeilenSeite({ laden, anfangsDaten = null }) {
   }, []);
 
   const akzent = accentFor(kategorie);
-  const listen = useMemo(() => teilenListen(daten ? daten[kategorie] : []), [daten, kategorie]);
+  const listen = useMemo(() => teilenListen(daten ? daten[kategorie] : [], sterne), [daten, kategorie, sterne]);
   const aktuelleListe = listen[reiter];
 
   const leerText = {
