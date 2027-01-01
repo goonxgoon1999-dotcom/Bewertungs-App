@@ -3334,6 +3334,113 @@ function fortschrittWeiter(stand) {
   return null;
 }
 
+/* ------------------------------------------------------------
+   IN STREMIO OEFFNEN
+
+   Ein normaler Verweis mit dem Schema stremio:// — ist die App
+   installiert, oeffnet das System sie; sonst passiert nichts, und ein
+   kurzer Hinweis erklaert das (siehe StremioKnopf). Adressen:
+
+     Film          stremio:///detail/movie/{imdb}/{imdb}
+     Serienseite   stremio:///detail/series/{imdb}
+     Folge         stremio:///detail/series/{imdb}/{imdb}:{staffel}:{folge}
+     ohne IMDb     stremio:///search?search={Titel}
+
+   Die Folge gibt es nur in "Am Schauen" und nur bei Serien,
+   Kinderserien, Cartoons und Comedy-Serien: dort ist folgeNr die
+   zuletzt gesehene Folge (0 = noch keine), verlinkt wird also die
+   naechste — am Staffelende Folge 1 der naechsten Staffel, genau wie
+   "+1" (fortschrittWeiter). Ist die Serie durch oder der Stand
+   unbekannt, geht es auf die Serienseite. Anime immer nur auf die
+   Serienseite: Stremio zaehlt dort Staffeln oft anders als die Quellen.
+   Spiele haben keinen Knopf.
+   ------------------------------------------------------------ */
+const STREMIO_FOLGE_KATEGORIEN = ["series", "kids", "adultanim", "comedy"];
+
+/** 'movie' | 'series' | null — wie Stremio den Eintrag fuehrt. */
+function stremioArt(entry, category) {
+  if (category === "game") return null;
+  if (category === "movie") return "movie";
+  if (category === "doku" || category === "comedy") {
+    const art = medienartVon(category, entry);
+    if (art === "movie") return "movie";
+    if (art === "tv") return "series";
+    // Unbekannt: Wer Staffeln hat, ist eine Serie; sonst offen.
+    return Array.isArray(entry.episodesPerSeason) && entry.episodesPerSeason.length ? "series" : null;
+  }
+  return "series";
+}
+
+/** { href, label } oder null (Spiele). `mitFolge`: in "Am Schauen". */
+function stremioZiel(entry, category, mitFolge = false) {
+  if (!entry || category === "game") return null;
+  const imdb = typeof entry.imdbId === "string" && /^tt\d+$/.test(entry.imdbId) ? entry.imdbId : null;
+  const art = stremioArt(entry, category);
+  const basis = "In Stremio öffnen";
+  if (!imdb || !art) {
+    return { href: "stremio:///search?search=" + encodeURIComponent(entry.title || ""), label: basis };
+  }
+  if (art === "movie") return { href: "stremio:///detail/movie/" + imdb + "/" + imdb, label: basis };
+  if (mitFolge && STREMIO_FOLGE_KATEGORIEN.includes(category)) {
+    const naechste = fortschrittWeiter(fortschrittStand(entry));
+    if (naechste) {
+      return {
+        href: "stremio:///detail/series/" + imdb + "/" + imdb + ":" + naechste.staffelNr + ":" + naechste.folgeNr,
+        label: "Stremio · S" + naechste.staffelNr + " F" + naechste.folgeNr,
+      };
+    }
+  }
+  return { href: "stremio:///detail/series/" + imdb, label: basis };
+}
+
+/* Der Knopf. Ein echter Verweis (kein window.open), damit das System
+   das Schema an die App gibt. Bleibt die Seite danach sichtbar, war
+   vermutlich keine App da — dann ein kurzer Hinweis. Sicher erkennen
+   laesst sich das im Browser nicht, deshalb ist er vorsichtig
+   formuliert. */
+function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
+  const ziel = stremioZiel(entry, category, mitFolge);
+  const [hinweis, setHinweis] = useState(false);
+  const zeitRef = useRef(null);
+  useEffect(() => () => clearTimeout(zeitRef.current), []);
+  if (!ziel) return null;
+  function geklickt() {
+    clearTimeout(zeitRef.current);
+    setHinweis(false);
+    const vorher = Date.now();
+    zeitRef.current = setTimeout(() => {
+      // Hat die App uebernommen, war die Seite zwischendurch verdeckt.
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && Date.now() - vorher < 4000) {
+        setHinweis(true);
+        zeitRef.current = setTimeout(() => setHinweis(false), 6000);
+      }
+    }, 1800);
+  }
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: klein ? "flex-start" : "stretch", gap: 4, minWidth: 0 }}>
+      <a
+        href={ziel.href}
+        onClick={geklickt}
+        style={{
+          display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+          padding: klein ? "4px 9px" : "12px 14px", borderRadius: klein ? 6 : 8,
+          border: "1px solid #33333a", color: "#9A968C", background: "transparent",
+          fontSize: klein ? 11.5 : 14, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap",
+          fontFamily: klein ? "'JetBrains Mono', monospace" : "inherit",
+        }}
+      >
+        <span aria-hidden="true" style={{ fontSize: klein ? 9 : 11 }}>▶</span>
+        {ziel.label}
+      </a>
+      {hinweis && (
+        <span role="status" style={{ fontSize: 11, color: "#77746c", lineHeight: 1.4 }}>
+          Öffnet sich nichts? Dann ist die Stremio-App auf diesem Gerät wohl nicht installiert.
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** "S2 · 4/10" — der Stand in einer Zeile. */
 function fortschrittText(stand) {
   return "S" + stand.staffel + " · " + stand.folge + "/" + stand.gesamt;
@@ -6643,6 +6750,12 @@ function streamingStand(streaming, id, region) {
 /** Ist der gespeicherte Stand noch brauchbar? */
 function streamingFrisch(stand) {
   if (!stand) return false;
+  /* Listen aus der Zeit vor den verlinkten Kacheln tragen keinen
+     Verweis-Feld. Sie gelten einmal als veraltet und werden nachgefragt —
+     die TMDB-Kennung ist dann schon bekannt, es kostet einen Aufruf.
+     Neue Listen tragen das Feld immer (notfalls null), fragen also
+     nicht endlos nach. */
+  if (Array.isArray(stand.anbieter) && stand.anbieter.some((a) => a && !("link" in a))) return false;
   const frist = Array.isArray(stand.anbieter) ? STREAMING_TTL_MS : STREAMING_TTL_FEHLER_MS;
   return Date.now() - stand.zeit < frist;
 }
@@ -6743,10 +6856,16 @@ function streamingEinarbeiten(alt, region, treffer) {
 /* Ein Anbieter-Chip im vorhandenen Chip-Stil (vgl. FilterChip):
    abgerundet, gedaempfte Schrift, duenner Rahmen. Das Logo steht als
    kleines Quadrat davor; fehlt es, bleibt nur der Name. */
-function AnbieterChip({ anbieter, klein = false }) {
+function AnbieterChip({ anbieter, klein = false, verlinkt = false }) {
+  /* In der Detailansicht ist die Kachel ein Verweis — auf die Seite,
+     die TMDB fuer Titel und Region angibt (siehe api/streaming.js).
+     Ohne Verweis bleibt sie, was sie war. */
+  const link = verlinkt && typeof anbieter.link === "string" && /^https:\/\//.test(anbieter.link) ? anbieter.link : null;
+  const Tag = link ? "a" : "span";
   return (
-    <span
-      title={anbieter.name}
+    <Tag
+      {...(link ? { href: link, target: "_blank", rel: "noopener noreferrer" } : {})}
+      title={link ? anbieter.name + " — wo es läuft (TMDB/JustWatch)" : anbieter.name}
       style={{
         display: "inline-flex", alignItems: "center", gap: klein ? 4 : 6,
         padding: klein ? "3px 7px" : "6px 10px",
@@ -6756,6 +6875,8 @@ function AnbieterChip({ anbieter, klein = false }) {
         color: "#9A968C",
         border: "1px solid #33333a",
         maxWidth: "100%",
+        textDecoration: "none",
+        cursor: link ? "pointer" : "default",
       }}
     >
       {anbieter.logo && (
@@ -6772,7 +6893,7 @@ function AnbieterChip({ anbieter, klein = false }) {
       <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         {anbieter.name}
       </span>
-    </span>
+    </Tag>
   );
 }
 
@@ -6865,7 +6986,7 @@ function VerfuegbarKarte({ anbieter, region }) {
         {anbieter.length === 0 ? (
           <KeinAboChip />
         ) : (
-          anbieter.map((a) => <AnbieterChip key={a.id} anbieter={a} />)
+          anbieter.map((a) => <AnbieterChip key={a.id} anbieter={a} verlinkt />)
         )}
       </div>
     </div>
@@ -7155,7 +7276,7 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
    Zeilen, siehe kannBewerten), rechts "+1" und das Beenden-Kreuz als
    Symbolknoepfe.
    ============================================================ */
-function AmSchauenZeile({ eintrag, busy, akzent, onWeiter, onStand, onAus, onBewerten, onAbbrechen, ausLabel, bewertenLabel, reihe = 0, vorrang = false }) {
+function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, onAus, onBewerten, onAbbrechen, ausLabel, bewertenLabel, reihe = 0, vorrang = false }) {
   const stand = fortschrittStand(eintrag);
   /* Die Eingabe von Hand — gebraucht, wenn ein Titel mitten in einer
      Staffel aufgenommen wird. Sie oeffnet sich mit einem Druck auf den
@@ -7232,6 +7353,13 @@ function AmSchauenZeile({ eintrag, busy, akzent, onWeiter, onStand, onAus, onBew
             >
               {fortschrittText(stand)}
             </button>
+          </div>
+        )}
+        {/* Weiterschauen in Stremio — bei Serien gleich die naechste
+            Folge (siehe stremioZiel). */}
+        {!offen && category && category !== "game" && (
+          <div style={{ marginTop: 8 }}>
+            <StremioKnopf entry={eintrag} category={category} mitFolge klein />
           </div>
         )}
         {stand && offen && (
@@ -9314,6 +9442,11 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
           )}
         </div>
 
+        {category !== "game" && (
+          <div style={{ display: "flex", flexDirection: "column", marginBottom: 10 }}>
+            <StremioKnopf entry={entry} category={category} />
+          </div>
+        )}
         <div style={{ display: "flex", gap: 10 }}>
           <button
             onClick={onEdit}
@@ -17511,6 +17644,7 @@ export default function App() {
                   <AmSchauenZeile
                     key={f.id}
                     eintrag={f}
+                    category={category}
                     reihe={i}
                     vorrang={i < 10}
                     akzent={accent}

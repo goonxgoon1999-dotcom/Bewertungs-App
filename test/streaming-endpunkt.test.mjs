@@ -148,7 +148,7 @@ test("Nur Abo-Anbieter kommen durch — Leihen und Kaufen nicht", async () => {
 test("Die Anbieter bringen Kennung, Name und Logo mit", async () => {
   const { res } = await streaming({ region: "DE", eintraege: [FILM] }, ROUTEN);
   const erster = res.body.treffer.m1.anbieter[0];
-  assert.deepEqual(Object.keys(erster).sort(), ["id", "logo", "name"]);
+  assert.deepEqual(Object.keys(erster).sort(), ["id", "link", "logo", "name"]);
   assert.equal(erster.id, "30");
   assert.match(erster.logo, /^https:\/\/image\.tmdb\.org\/t\/p\/w92\/wow\.jpg$/);
 });
@@ -291,4 +291,16 @@ test("Ohne TMDB-Schluessel gibt es ein leeres Ergebnis, keinen Fehler", async ()
   } finally {
     process.env.TMDB_API_KEY = alt;
   }
+});
+
+test("Jeder Anbieter traegt den TMDB-Verweis der Region (nur https)", async () => {
+  const { res } = await streaming({ region: "DE", eintraege: [FILM] }, ROUTEN);
+  for (const a of res.body.treffer.m1.anbieter) assert.equal(a.link, "https://www.themoviedb.org/movie/27205/watch");
+  const { res: r2 } = await streaming(
+    { region: "DE", eintraege: [FILM] },
+    [["/search/movie", SUCHE_FILM], ["/watch/providers", { id: 1, results: { DE: { link: "javascript:alert(1)", flatrate: [
+      { provider_id: 8, provider_name: "Netflix" },
+    ] } } }]]
+  );
+  assert.equal(r2.body.treffer.m1.anbieter[0].link, null);
 });

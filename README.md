@@ -784,6 +784,14 @@ heißen „ohne weiteres Geld anschaltbar".
 
 Betroffen sind alle Kategorien **außer Spielen** — TMDB kennt sie nicht.
 
+**Kacheln verlinkt.** In der Detailansicht öffnet ein Tipp auf eine
+Anbieter-Kachel die Seite, die TMDB für Titel und Region selbst angibt
+(`results[region].link` — die „Wo läuft es"-Übersicht von JustWatch).
+Selbst gebaute Adressen zu Netflix & Co. gibt es bewusst nicht. Die
+kleinen Chips in den Listenzeilen bleiben ohne Verweis (die Zeile selbst
+öffnet ja schon den Eintrag). Zwischengespeicherte Listen aus der Zeit
+davor werden einmal nachgefragt.
+
 **Die Titelzuordnung ist keine neue.** Der Endpunkt nimmt
 `tmdbKennungFuer()` aus `api/poster.js`, also genau die Zuordnung, aus
 der auch Jahr, Regie und die IMDb-Kennung stammen — mit derselben
@@ -994,6 +1002,30 @@ weg. Nebeneinander in einer einzigen Zeile blieb bei 430 px Breite für
 den Titel zu wenig übrig.
 
 ---
+
+## In Stremio öffnen
+
+In der Detailansicht und in **Am Schauen** steht „In Stremio öffnen" —
+in allen Kategorien außer Spielen. Es ist ein normaler Verweis mit dem
+Schema `stremio://`; ist die App installiert, öffnet das System sie.
+Bleibt die Seite danach sichtbar, erscheint kurz der Hinweis, dass die
+App wohl nicht installiert ist (im Browser lässt sich das nicht sicher
+erkennen).
+
+| Fall | Adresse |
+|------|---------|
+| Film | `stremio:///detail/movie/{imdb}/{imdb}` |
+| Serienseite | `stremio:///detail/series/{imdb}` |
+| nächste Folge | `stremio:///detail/series/{imdb}/{imdb}:{staffel}:{folge}` |
+| ohne IMDb-Kennung | `stremio:///search?search={Titel}` |
+
+In „Am Schauen" verlinken Serien, Kinderserien, Cartoons und
+Comedy-Serien die **nächste** Folge und zeigen sie im Knopf
+(„Stremio · S3 F8"): Der gespeicherte Stand ist die zuletzt gesehene
+Folge, am Staffelende geht es auf Folge 1 der nächsten Staffel — wie
+bei „+1". Ist die Serie durch oder der Stand unbekannt, öffnet die
+Serienseite. Anime öffnen immer nur die Serienseite, Doku-Serien
+ebenso.
 
 ## Am Schauen
 

@@ -146,6 +146,12 @@ async function anbieterHolen(art, id, region) {
 
   const fuerRegion = (response.data.results && response.data.results[region]) || null;
   const flatrate = (fuerRegion && fuerRegion.flatrate) || [];
+  /* Der Verweis, den TMDB selbst je Titel und Region angibt (die
+     Uebersichtsseite "Wo laeuft es", von JustWatch). Die App verlinkt
+     die Kacheln genau dorthin — selbst gebaute Adressen zu den Diensten
+     gibt es bewusst nicht. Nur https, alles andere faellt weg. */
+  const link =
+    fuerRegion && typeof fuerRegion.link === "string" && /^https:\/\//.test(fuerRegion.link) ? fuerRegion.link : null;
 
   const raus = [];
   const gesehen = new Set();
@@ -163,6 +169,7 @@ async function anbieterHolen(art, id, region) {
       // Die Reihenfolge, die TMDB selbst vorschlaegt. Fehlt sie, zaehlt
       // der Name — irgendeine feste Ordnung braucht die Anzeige.
       rang: typeof a.display_priority === "number" ? a.display_priority : 999,
+      link,
     });
   }
   raus.sort((x, y) => x.rang - y.rang || x.name.localeCompare(y.name, "de"));
