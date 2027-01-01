@@ -323,7 +323,10 @@ const CATEGORIES = [
   { key: "series", label: "Serien", singular: "Serie" },
   { key: "anime", label: "Anime", singular: "Anime" },
   { key: "kids", label: "Kinderserien", singular: "Kinderserie" },
-  { key: "adultanim", label: "Adult Animation", singular: "Adult Animation" },
+  /* Angezeigt als "Cartoons" (frueher "Adult Animation"). Nur der Name
+     hat sich geaendert: Schluessel, Datenbank, Farbe und Kriterien
+     bleiben die von adultanim. */
+  { key: "adultanim", label: "Cartoons", singular: "Cartoon" },
   { key: "doku", label: "Dokus", singular: "Doku" },
   { key: "comedy", label: "Sitcoms/Comedy", singular: "Sitcom/Comedy" },
   { key: "game", label: "Spiele", singular: "Spiel" },
@@ -4034,6 +4037,38 @@ const api = {
     return res.json();
   },
   /* Gespielte Duelle je Kategorie — der Zaehler des Minispiels. */
+  /* Die Liste "Abgebrochen" — eigene Tabelle, ueber /api/items?liste=abgebrochen. */
+  async loadAbgebrochen() {
+    const res = await fetch("/api/items?liste=abgebrochen");
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Laden fehlgeschlagen (" + res.status + ")");
+    const d = await res.json();
+    return Array.isArray(d.eintraege) ? d.eintraege : [];
+  },
+  /* Neu anlegen ({ category, title, poster, abgebrochenAm? }) oder aus
+     der Sammlung verschieben ({ vonId }). */
+  async abgebrochenAnlegen(body) {
+    const res = await fetch("/api/items?liste=abgebrochen", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Nicht gespeichert");
+    return res.json();
+  },
+  async abgebrochenZurueck(id) {
+    const res = await fetch("/api/items?liste=abgebrochen&aktion=zurueck", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Nicht verschoben");
+    return res.json();
+  },
+  async abgebrochenLoeschen(id) {
+    const res = await fetch("/api/items?liste=abgebrochen&id=" + encodeURIComponent(id), { method: "DELETE" });
+    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Löschen fehlgeschlagen");
+    return res.json();
+  },
   /* Manuelle Reihenfolge einer Gleichstands-Gruppe speichern. Nur die
      Positionen — keine Note, kein Bauchgefuehl, kein Elo. */
   async reihenfolgeSpeichern({ modus, gruppe, ids }) {
@@ -5606,7 +5641,7 @@ function findeDuplikat(treffer, bekannt) {
  * Ein globales `busy` gibt es hier bewusst nicht mehr: ein laufender
  * Vorgang in einer Zeile darf die anderen nicht sperren.
  */
-function TrefferZeile({ treffer, vorgemerkt, langsam, fehler, onWatchlist, onBewerten }) {
+function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, onWatchlist, onBewerten, onAbgebrochen }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid #232326" }}>
       <Poster url={treffer.poster} title={treffer.title} size={40} />
@@ -5649,8 +5684,27 @@ function TrefferZeile({ treffer, vorgemerkt, langsam, fehler, onWatchlist, onBew
             <span style={{ fontSize: 12.5, color: "#77746c", opacity: langsam ? 0.5 : 1 }}>
               ✓ vorgemerkt
             </span>
+          ) : abgelegt ? (
+            <span style={{ fontSize: 12.5, color: "#55524c", opacity: langsam ? 0.5 : 1 }}>
+              ✓ abgebrochen
+            </span>
           ) : (
             <>
+              {/* Die dritte, dezente Option: gleich in "Abgebrochen"
+                  ablegen. Ohne Rahmen und in gedaempfter Schrift, damit
+                  sie neben den beiden Hauptknoepfen zuruecktritt. */}
+              {onAbgebrochen && (
+                <button
+                  onClick={onAbgebrochen}
+                  style={{
+                    padding: "8px 6px", borderRadius: 6, fontSize: 12, cursor: "pointer",
+                    background: "transparent", color: "#77746c", border: "none",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Abgebrochen
+                </button>
+              )}
               <button
                 onClick={onWatchlist}
                 style={{
@@ -5710,7 +5764,7 @@ function SkelettTrefferZeile() {
    Ladezustand. Darunter waere das Aufblitzen stoerender als hilfreich. */
 const ZEILEN_LADEN_AB_MS = 400;
 
-function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerten, onCancel }) {
+function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerten, onAbgebrochen, onCancel }) {
   const [text, setText] = useState("");
   const [treffer, setTreffer] = useState(null); // null = noch nicht gesucht
   const [gesuchtNach, setGesuchtNach] = useState("");
@@ -5721,6 +5775,9 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
   // Gemerkt wird der Kandidat selbst (Titel + Jahr), nicht seine Position:
   // eine zweite Suche stellt die Liste komplett neu zusammen.
   const [vorgemerkt, setVorgemerkt] = useState(() => new Set());
+  /* Was in diesem Durchgang gleich als abgebrochen abgelegt wurde —
+     gefuehrt wie `vorgemerkt`, nur mit anderem Haken. */
+  const [abgelegt, setAbgelegt] = useState(() => new Set());
   /* Zeilen, deren Antwort sich ueber 400 ms hinzieht, und Zeilen, bei
      denen etwas schiefging. Beides haengt an der einzelnen Zeile — es
      gibt keinen globalen Ladezustand und keine globale Meldung mehr. */
@@ -5810,7 +5867,32 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
 
   function ausfuehren(kandidat, aktion) {
     if (aktion === "watchlist") vormerken(kandidat);
+    else if (aktion === "abgebrochen") ablegen(kandidat);
     else onBewerten(kandidat);
+  }
+
+  /* Gleich als abgebrochen ablegen — optimistisch wie das Vormerken. */
+  async function ablegen(kandidat) {
+    const key = kandidatSchluessel(kandidat);
+    if (laufend.current.has(key)) return;
+    laufend.current.add(key);
+    setZeilenFehler((alt) => {
+      if (!(key in alt)) return alt;
+      const neu = { ...alt };
+      delete neu[key];
+      return neu;
+    });
+    setAbgelegt((alt) => new Set(alt).add(key));
+    const { ok, fehler: grund } = await onAbgebrochen(kandidat);
+    laufend.current.delete(key);
+    if (!ok) {
+      setAbgelegt((alt) => {
+        const neu = new Set(alt);
+        neu.delete(key);
+        return neu;
+      });
+      setZeilenFehler((alt) => ({ ...alt, [key]: grund || "Nicht abgelegt." }));
+    }
   }
 
   function trotzdem() {
@@ -5888,10 +5970,12 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
                 key={t.title + "::" + i}
                 treffer={t}
                 vorgemerkt={vorgemerkt.has(kandidatSchluessel(t))}
+                abgelegt={abgelegt.has(kandidatSchluessel(t))}
                 langsam={langsam.has(kandidatSchluessel(t))}
                 fehler={zeilenFehler[kandidatSchluessel(t)]}
                 onWatchlist={() => anstossen(t, "watchlist")}
                 onBewerten={() => anstossen(t, "bewerten")}
+                onAbgebrochen={onAbgebrochen ? () => anstossen(t, "abgebrochen") : undefined}
               />
             ))
           )}
@@ -5906,10 +5990,12 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
               <TrefferZeile
                 treffer={eigener}
                 vorgemerkt={vorgemerkt.has(kandidatSchluessel(eigener))}
+                abgelegt={abgelegt.has(kandidatSchluessel(eigener))}
                 langsam={langsam.has(kandidatSchluessel(eigener))}
                 fehler={zeilenFehler[kandidatSchluessel(eigener)]}
                 onWatchlist={() => anstossen(eigener, "watchlist")}
                 onBewerten={() => anstossen(eigener, "bewerten")}
+                onAbgebrochen={onAbgebrochen ? () => anstossen(eigener, "abgebrochen") : undefined}
               />
             </div>
           )}
@@ -5924,7 +6010,7 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
           cursor: "pointer", fontSize: 15,
         }}
       >
-        {vorgemerkt.size ? "Fertig" : "Abbrechen"}
+        {vorgemerkt.size || abgelegt.size ? "Fertig" : "Abbrechen"}
       </button>
 
       {/* Schon vorhanden? Dann erst fragen. Derselbe Dialog wie beim
@@ -5958,7 +6044,9 @@ function duplikatText(warnung, categoryLabel, category) {
      "am Schauen" vor vorgemerkt. Gelesen wird ausschliesslich das,
      was `bekannteEintraege` mitgibt; an der Erkennung des Treffers
      selbst (trefferSchluessel/findeDuplikat) aendert sich nichts. */
-  const wo = !warnung.treffer.watchlist
+  const wo = warnung.treffer.abgebrochen
+    ? "hast du bereits abgebrochen"
+    : !warnung.treffer.watchlist
     ? "ist bereits bewertet"
     : warnung.treffer.amSchauen
       ? "ist bereits " + amSchauenLabelKlein(category)
@@ -6474,9 +6562,165 @@ function RegionEinstellung({ wahl, erkannt, onAendern }) {
 }
 
 /* ============================================================
+   ABGEBROCHEN — nach kurzem Reinschauen abgebrochen
+
+   Keine Rangliste und keine Note, nur eine Liste. Sie liegt in einer
+   eigenen Tabelle (siehe api/items.js) und damit ausserhalb der
+   Sammlung: Ranglisten, Statistik, Minispiele, Rang-Punkte,
+   Jahresrueckblick und Teilen-Ansicht sehen sie nicht.
+   ============================================================ */
+
+/* Die kleine Aktion in den Zeilen von Watchlist und Am Schauen: reiner
+   Text in gedaempfter Schrift, ohne Rahmen — sie soll neben den
+   Hauptknoepfen nicht auffallen. */
+function AbbrechenKnopf({ titel, busy, onClick }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={busy}
+      title="Als abgebrochen ablegen"
+      aria-label={titel + ": abbrechen"}
+      style={{
+        flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "0 4px",
+        background: "transparent", border: "none", color: "#55524c",
+        fontSize: 11.5, fontFamily: "inherit",
+        cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
+      }}
+    >
+      Abbrechen
+    </button>
+  );
+}
+
+/** "Abgebrochen (3)" — die Zeile im Daten-Panel. */
+function abgebrochenTitel(anzahl) {
+  return "Abgebrochen (" + anzahl + ")";
+}
+
+/**
+ * Nach Kategorie gruppiert, neueste zuerst. Die Gruppen stehen in der
+ * Reihenfolge der Kategorien; leere Gruppen fallen weg.
+ */
+function abgebrochenGruppen(eintraege) {
+  const liste = Array.isArray(eintraege) ? eintraege : [];
+  return CATEGORIES.map((c) => ({
+    kategorie: c,
+    eintraege: liste
+      .filter((e) => e && e.category === c.key)
+      .sort((a, b) => (b.abgebrochenAm || 0) - (a.abgebrochenAm || 0)),
+  })).filter((g) => g.eintraege.length);
+}
+
+/**
+ * Die Liste "Abgebrochen" aus einem JSON-Backup — bereinigt. Aeltere
+ * Backups haben das Feld nicht: dann eine leere Liste, kein Fehler.
+ */
+function abgebrochenAusBackup(parsed) {
+  const roh = parsed && Array.isArray(parsed.abgebrochen) ? parsed.abgebrochen : [];
+  const raus = [];
+  for (const e of roh) {
+    if (!e || !CATEGORY_KEYS.includes(e.category)) continue;
+    if (typeof e.title !== "string" || !e.title.trim()) continue;
+    raus.push({
+      category: e.category,
+      title: e.title.trim(),
+      poster: typeof e.poster === "string" ? e.poster : "",
+      abgebrochenAm:
+        typeof e.abgebrochenAm === "number" && Number.isFinite(e.abgebrochenAm) && e.abgebrochenAm > 0
+          ? e.abgebrochenAm
+          : undefined,
+    });
+  }
+  return raus;
+}
+
+function AbgebrochenZeile({ eintrag, busy, onZurueck, onLoeschen }) {
+  const merkliste = merklisteLabel(eintrag.category);
+  return (
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326" }}>
+      {/* Gedaempft: abgedunkelt und entsaettigt. */}
+      <div style={{ filter: "grayscale(0.7) brightness(0.6)", flexShrink: 0 }}>
+        <Poster url={eintrag.poster} title={eintrag.title} size={34} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ ...ZEILEN_TITEL, color: "#77746c" }}>{eintrag.title}</div>
+        {eintrag.abgebrochenAm > 0 && (
+          <div style={{ ...ZEILEN_META, color: "#55524c" }}>abgebrochen {datumKurz(eintrag.abgebrochenAm)}</div>
+        )}
+        <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 6, flexWrap: "wrap" }}>
+          <button
+            onClick={onZurueck}
+            disabled={busy}
+            style={{
+              padding: "6px 0", background: "transparent", border: "none", color: "#9A968C",
+              fontSize: 12, fontFamily: "inherit", cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
+            }}
+          >
+            Zurück {merkliste === "Backlog" ? "in den Backlog" : "in die Watchlist"}
+          </button>
+          <button
+            onClick={onLoeschen}
+            disabled={busy}
+            style={{
+              padding: "6px 0", background: "transparent", border: "none", color: "#d9736a",
+              fontSize: 12, fontFamily: "inherit", cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
+            }}
+          >
+            Endgültig löschen
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AbgebrochenListe({ eintraege, busy, fehler, onZurueck, onLoeschen }) {
+  const gruppen = abgebrochenGruppen(eintraege);
+  return (
+    <div>
+      <div style={{ fontSize: 11, color: "#77746c", marginBottom: 12, lineHeight: 1.5 }}>
+        Titel, die du nach kurzem Reinschauen abgebrochen hast. Sie zählen
+        nirgends mit und werden nicht mehr vorgeschlagen.
+      </div>
+      {fehler && <div style={{ color: "#d9736a", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
+      {gruppen.length === 0 ? (
+        <div style={{ fontSize: 12.5, color: "#55524c", padding: "14px 0", lineHeight: 1.5 }}>
+          Noch nichts abgebrochen. In „Am Schauen", in der Watchlist und beim
+          Hinzufügen gibt es dafür die Aktion „Abbrechen".
+        </div>
+      ) : (
+        gruppen.map((g) => (
+          <div key={g.kategorie.key} style={{ marginBottom: 14 }}>
+            <div
+              style={{
+                display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 2,
+                fontSize: 11, letterSpacing: 1, color: "#9A968C",
+                fontFamily: "'JetBrains Mono', monospace",
+              }}
+            >
+              <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: accentFor(g.kategorie.key), opacity: 0.7 }} />
+              {g.kategorie.label.toUpperCase()} · {g.eintraege.length}
+            </div>
+            {g.eintraege.map((e) => (
+              <AbgebrochenZeile
+                key={e.id}
+                eintrag={e}
+                busy={busy}
+                onZurueck={() => onZurueck(e)}
+                onLoeschen={() => onLoeschen(e)}
+              />
+            ))}
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+/* ============================================================
    WATCHLIST — vorgemerkt, noch ohne Note
    ============================================================ */
-function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter = null, onAmSchauen, onBewerten, onEntfernen, reihe = 0, vorrang = false }) {
+function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter = null, onAmSchauen, onBewerten, onEntfernen, onAbbrechen, reihe = 0, vorrang = false }) {
   /* Jahr, Laufzeit und Vormerkdatum in einer Zeile. Was nicht bekannt
      ist — bei Spielen etwa die Laufzeit —, faellt samt Trennzeichen
      weg. */
@@ -6519,6 +6763,7 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
           >
             ▶
           </button>
+          {onAbbrechen && <AbbrechenKnopf titel={eintrag.title} busy={busy} onClick={onAbbrechen} />}
           <button
             onClick={onEntfernen}
             disabled={busy}
@@ -6551,7 +6796,7 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
    Zeilen, siehe kannBewerten), rechts "+1" und das Beenden-Kreuz als
    Symbolknoepfe.
    ============================================================ */
-function AmSchauenZeile({ eintrag, busy, akzent, onWeiter, onStand, onAus, onBewerten, ausLabel, bewertenLabel, reihe = 0, vorrang = false }) {
+function AmSchauenZeile({ eintrag, busy, akzent, onWeiter, onStand, onAus, onBewerten, onAbbrechen, ausLabel, bewertenLabel, reihe = 0, vorrang = false }) {
   const stand = fortschrittStand(eintrag);
   /* Die Eingabe von Hand — gebraucht, wenn ein Titel mitten in einer
      Staffel aufgenommen wird. Sie oeffnet sich mit einem Druck auf den
@@ -6704,6 +6949,12 @@ function AmSchauenZeile({ eintrag, busy, akzent, onWeiter, onStand, onAus, onBew
             >
               +1
             </button>
+          )}
+          {/* Nur an vorgemerkten Zeilen: ein bewerteter Eintrag beim
+              Rewatch behaelt seine Note und kann nicht in "Abgebrochen"
+              wandern (dort gibt es keine Noten). */}
+          {onAbbrechen && istVorgemerkt(eintrag) && !offen && (
+            <AbbrechenKnopf titel={eintrag.title} busy={busy} onClick={onAbbrechen} />
           )}
           <button
             onClick={onAus}
@@ -13445,6 +13696,12 @@ export default function App() {
   const [showFilter, setShowFilter] = useState(false);
   const [exportFormat, setExportFormat] = useState("json");
   const [importPreview, setImportPreview] = useState(null);
+  /* Die Liste "Abgebrochen" — eigene Tabelle, nicht Teil von `items`.
+     Dadurch zaehlt sie nirgends mit, wo `items` gelesen wird
+     (Ranglisten, Statistik, Minispiele, Rang-Punkte, Rueckblick). */
+  const [abgebrochen, setAbgebrochen] = useState([]);
+  const [abgebrochenFehler, setAbgebrochenFehler] = useState("");
+  const [abgebrochenLoeschFrage, setAbgebrochenLoeschFrage] = useState(null);
   const [importError, setImportError] = useState("");
   const [filterState, setFilterState] = useState({ ...DEFAULT_FILTER });
   /* Ab 960px stehen Filter und Sortieren als feste Spalte neben der
@@ -13584,6 +13841,17 @@ export default function App() {
       reihenfolge: reihenfolgeNormalisiert(e.reihenfolge),
     };
   }
+
+  /* ---- Abgebrochen laden ----
+     Eigener, unabhaengiger Abruf: schlaegt er fehl, bleibt die
+     Sammlung davon unberuehrt, nur die Liste im Daten-Panel sagt es. */
+  useEffect(() => {
+    let cancelled = false;
+    api.loadAbgebrochen()
+      .then((liste) => { if (!cancelled) { setAbgebrochen(liste); setAbgebrochenFehler(""); } })
+      .catch((e) => { if (!cancelled) setAbgebrochenFehler("Liste nicht geladen: " + e.message); });
+    return () => { cancelled = true; };
+  }, []);
 
   // ---- Laden aus der Datenbank ----
   useEffect(() => {
@@ -14337,8 +14605,14 @@ export default function App() {
   /* Alles, was in dieser Kategorie schon bekannt ist — bewertet wie
      vorgemerkt. Daran werden die Vorschlaege aussortiert. */
   const bekannteTitel = useMemo(
-    () => new Set((items[category] || []).map((f) => titelSchluessel(f.title))),
-    [items, category]
+    () =>
+      new Set([
+        ...(items[category] || []).map((f) => titelSchluessel(f.title)),
+        /* Abgebrochenes gilt ebenfalls als bekannt — es soll nicht
+           wieder vorgeschlagen werden. */
+        ...abgebrochen.filter((e) => e.category === category).map((e) => titelSchluessel(e.title)),
+      ]),
+    [items, category, abgebrochen]
   );
 
   /* Dieselbe Sammlung noch einmal, aber als Nachschlagewerk: Von der
@@ -14362,8 +14636,15 @@ export default function App() {
         });
       }
     }
+    /* Abgebrochene Titel kommen dazu — nach der Sammlung, damit ein
+       Titel, der dort auch steht, mit seinem Stand dort genannt wird. */
+    for (const e of abgebrochen) {
+      if (e.category !== category) continue;
+      const key = titelSchluessel(e.title);
+      if (key && !map.has(key)) map.set(key, { id: e.id, title: e.title, abgebrochen: true });
+    }
     return map;
-  }, [items, category]);
+  }, [items, category, abgebrochen]);
 
   // ---- CRUD ----
   async function addEntry({ title, poster, values, personal, seasons }) {
@@ -14418,6 +14699,66 @@ export default function App() {
       return { ok: true, fehler: "" };
     } catch (e) {
       return { ok: false, fehler: "Nicht vorgemerkt: " + e.message };
+    }
+  }
+
+  /* ---- Abgebrochen ----
+     Wie beim Vormerken aus der Suche liefert das Anlegen Erfolg und
+     Fehler zurueck, damit die Trefferzeile sie zeigen kann. */
+  async function abgebrochenAusSuche({ title, poster }) {
+    const name = (title || "").trim();
+    if (!name) return { ok: false, fehler: "Kein Titel." };
+    try {
+      const { eintrag } = await api.abgebrochenAnlegen({ category, title: name, poster: poster || "" });
+      setAbgebrochen((prev) => [eintrag, ...prev]);
+      return { ok: true, fehler: "" };
+    } catch (e) {
+      return { ok: false, fehler: "Nicht abgelegt: " + e.message };
+    }
+  }
+
+  /* Aus Watchlist bzw. Am Schauen: der Eintrag verlaesst die Sammlung.
+     Der Server nimmt nur vorgemerkte Eintraege an — ein bewerteter
+     kaeme hier ohnehin nicht vorbei (siehe AmSchauenZeile). */
+  async function abbrechenAusSammlung(f) {
+    if (!istVorgemerkt(f)) return;
+    setBusy(true);
+    try {
+      const { eintrag } = await api.abgebrochenAnlegen({ vonId: f.id });
+      setItems((prev) => ({ ...prev, [f.category]: (prev[f.category] || []).filter((x) => x.id !== f.id) }));
+      setAbgebrochen((prev) => [eintrag, ...prev]);
+      setSaveError("");
+    } catch (e) {
+      setSaveError("Abbrechen fehlgeschlagen: " + e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function abgebrochenZurueck(e) {
+    setBusy(true);
+    try {
+      const { eintrag } = await api.abgebrochenZurueck(e.id);
+      setAbgebrochen((prev) => prev.filter((x) => x.id !== e.id));
+      setItems((prev) => ({ ...prev, [e.category]: [normalizeEntry(eintrag), ...(prev[e.category] || [])] }));
+      setAbgebrochenFehler("");
+    } catch (err) {
+      setAbgebrochenFehler("Nicht verschoben: " + err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function abgebrochenLoeschen(e) {
+    setBusy(true);
+    try {
+      await api.abgebrochenLoeschen(e.id);
+      setAbgebrochen((prev) => prev.filter((x) => x.id !== e.id));
+      setAbgebrochenFehler("");
+    } catch (err) {
+      setAbgebrochenFehler("Löschen fehlgeschlagen: " + err.message);
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -15117,6 +15458,11 @@ export default function App() {
         scope: scopeName,
         data: exportData(),
         headerImages: headerImages.map((b) => b.url),
+        /* Die Liste "Abgebrochen". Aeltere Fassungen der App lesen das
+           Feld nicht und ueberspringen es. */
+        abgebrochen: abgebrochen.map((e) => ({
+          category: e.category, title: e.title, poster: e.poster || "", abgebrochenAm: e.abgebrochenAm,
+        })),
       };
       downloadFile(`bewertungen-${scopeName}-${Date.now()}.json`, JSON.stringify(payload, null, 2), "application/json");
     } else {
@@ -15234,12 +15580,15 @@ export default function App() {
           ? parsed.headerImages.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u.trim()))
           : [];
 
-        if (totalValid === 0 && !kopfbilder.length) {
+        /* "Abgebrochen" ist optional — aeltere Backups haben es nicht. */
+        const abgebrochenImport = abgebrochenAusBackup(parsed);
+
+        if (totalValid === 0 && !kopfbilder.length && !abgebrochenImport.length) {
           setImportError("Die Datei enthält keine gültigen Einträge. Import wurde abgebrochen.");
           setImportPreview(null);
         } else {
           setImportError("");
-          setImportPreview({ cleaned, count: totalValid, kopfbilder });
+          setImportPreview({ cleaned, count: totalValid, kopfbilder, abgebrochen: abgebrochenImport });
         }
       } catch (err) {
         setImportError("Diese Datei ist kein gültiges JSON-Backup und konnte nicht gelesen werden.");
@@ -15278,9 +15627,27 @@ export default function App() {
         }
       }
 
+      /* Abgebrochenes ergaenzen, ohne Doppelte (gleiche Kategorie,
+         gleicher Titel) anzulegen. */
+      let abgebrochenNeu = 0;
+      const schonDa = new Set(abgebrochen.map((e) => e.category + "::" + titelSchluessel(e.title)));
+      for (const e of importPreview.abgebrochen || []) {
+        const key = e.category + "::" + titelSchluessel(e.title);
+        if (schonDa.has(key)) continue;
+        try {
+          const { eintrag } = await api.abgebrochenAnlegen(e);
+          setAbgebrochen((prev) => [eintrag, ...prev]);
+          schonDa.add(key);
+          abgebrochenNeu++;
+        } catch (err) {
+          failed++;
+        }
+      }
+
       const meldungen = [];
       if (failed) meldungen.push(ok + " Einträge importiert, " + failed + " fehlgeschlagen.");
       if (bilderNeu) meldungen.push(bilderNeu + " Kopfbilder übernommen.");
+      if (abgebrochenNeu) meldungen.push(abgebrochenNeu + " abgebrochene Titel übernommen.");
       setSaveError(meldungen.join(" "));
     } finally {
       setBusy(false);
@@ -16221,6 +16588,21 @@ export default function App() {
             <TeilenLinkEinstellung sterne={sterneAnzeige} />
           </StatsAbschnitt>
 
+          {/* Abgebrochen: ein gemeinsamer Bereich fuer alle Kategorien. */}
+          <StatsAbschnitt
+            titel={abgebrochenTitel(abgebrochen.length)}
+            zusammenfassung="Nach kurzem Reinschauen abgebrochen"
+            {...panelKlapper("abgebrochen")}
+          >
+            <AbgebrochenListe
+              eintraege={abgebrochen}
+              busy={busy}
+              fehler={abgebrochenFehler}
+              onZurueck={abgebrochenZurueck}
+              onLoeschen={(e) => setAbgebrochenLoeschFrage(e)}
+            />
+          </StatsAbschnitt>
+
           <StatsAbschnitt
             titel="Export & Backup"
             zusammenfassung={einstellungExportText(exportFormat, headerImages.length)}
@@ -16473,6 +16855,7 @@ export default function App() {
               bekannt={bekannteEintraege}
               onWatchlist={(t) => watchlistHinzufuegen({ title: t.title, poster: t.poster, year: t.year })}
               onBewerten={(t) => { setGewaehlterTreffer(t); setMode("form"); }}
+              onAbgebrochen={(t) => abgebrochenAusSuche({ title: t.title, poster: t.poster })}
               onCancel={() => setMode("list")}
             />
           )}
@@ -16622,6 +17005,7 @@ export default function App() {
                     }}
                     onStand={(staffel, folge) => fortschrittSpeichern(f.id, staffel, folge)}
                     onAus={() => amSchauenSchalten(f.id, false)}
+                    onAbbrechen={() => abbrechenAusSammlung(f)}
                   />
                 ))
               )}
@@ -16677,6 +17061,7 @@ export default function App() {
                     onAmSchauen={() => amSchauenSchalten(f.id, true)}
                     onBewerten={() => { setBewerteVorgemerkt(f); setMode("watchlist-form"); }}
                     onEntfernen={() => watchlistEntfernen(f.id)}
+                    onAbbrechen={() => abbrechenAusSammlung(f)}
                   />
                 ))
               )}
@@ -16996,6 +17381,21 @@ export default function App() {
         />
       )}
 
+      {abgebrochenLoeschFrage && (
+        <ConfirmDialog
+          title="Endgültig löschen?"
+          text={"„" + abgebrochenLoeschFrage.title + "“ wird aus „Abgebrochen“ entfernt. Das lässt sich nicht rückgängig machen."}
+          confirmLabel="Löschen"
+          danger
+          onConfirm={() => {
+            const offen = abgebrochenLoeschFrage;
+            setAbgebrochenLoeschFrage(null);
+            abgebrochenLoeschen(offen);
+          }}
+          onCancel={() => setAbgebrochenLoeschFrage(null)}
+        />
+      )}
+
       {importPreview && (
         <ConfirmDialog
           title="Backup importieren?"
@@ -17003,6 +17403,9 @@ export default function App() {
             `${importPreview.count} gültige Einträge wurden in der Datei gefunden.` +
             (importPreview.kopfbilder && importPreview.kopfbilder.length
               ? ` Dazu ${importPreview.kopfbilder.length} Bilder für den Kopfbereich.`
+              : "") +
+            (importPreview.abgebrochen && importPreview.abgebrochen.length
+              ? ` Dazu ${importPreview.abgebrochen.length} abgebrochene Titel.`
               : "") +
             " Sie werden zu deinen bestehenden Bewertungen hinzugefügt, nichts wird überschrieben."
           }

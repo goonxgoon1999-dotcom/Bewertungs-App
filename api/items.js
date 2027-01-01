@@ -314,6 +314,10 @@ export default async function handler(req, res) {
   try {
     await ensureReady();
 
+    /* Die Liste "Abgebrochen" ist kein Teil der Sammlung und hat ihre
+       eigene Tabelle — sie laeuft nur ueber diesen Endpunkt mit. */
+    if (req.query && req.query.liste === "abgebrochen") return await abgebrochenHandler(req, res);
+
     if (req.method === "GET") return await list(req, res);
     if (req.method === "POST") return await create(req, res);
     /* Reihenfolge bei Gleichstand: ein eigener, schmaler Schreibweg.
@@ -587,4 +591,144 @@ async function remove(req, res) {
   const rows = await sql`DELETE FROM media_items WHERE id = ${id} RETURNING id`;
   if (!rows.length) return res.status(404).json({ error: "Eintrag nicht gefunden." });
   return res.status(200).json({ ok: true, id });
+}
+
+/* ----------------------------------------------------------------
+ * Abgebrochen — die Liste der Titel, die nach kurzem Reinschauen
+ * abgebrochen wurden. Erreichbar ueber /api/items?liste=abgebrochen
+ * (Weiche im handler oben): ein eigener Endpunkt waere eine Serverless-
+ * Funktion mehr, und davon gibt es schon fast so viele, wie Vercel im
+ * kostenlosen Tarif zulaesst.
+ *
+ *   GET    ?liste=abgebrochen
+ *            -> { eintraege: [{ id, category, title, poster, abgebrochenAm }] }
+ *   POST   ?liste=abgebrochen  { category, title, poster?, abgebrochenAm? }
+ *            -> { eintrag }                     neu (Suche, Backup)
+ *   POST   ?liste=abgebrochen  { vonId }
+ *            -> { eintrag, entfernt }           aus Watchlist/Am Schauen
+ *   POST   ?liste=abgebrochen&aktion=zurueck  { id }
+ *            -> { eintrag: <Watchlist-Eintrag>, entfernt }
+ *   DELETE ?liste=abgebrochen&id=...
+ *            -> { ok, id }                      endgueltig loeschen
+ *
+ * Verschoben wird jeweils in EINER Anweisung (DELETE ... RETURNING in
+ * einem INSERT), also ganz oder gar nicht: kein Titel steht danach an
+ * beiden Stellen oder an keiner.
+ *
+ * Aus der Sammlung verschoben werden ausschliesslich vorgemerkte
+ * Eintraege (watchlist = true) — auch die, die gerade am Schauen sind.
+ * Ein bewerteter Eintrag wird hier nie geloescht, selbst wenn eine
+ * Anfrage es versucht: Seine Note ginge sonst unwiederbringlich
+ * verloren.
+ */
+
+const MAX_TITEL = 300;
+const MAX_POSTER = 2000;
+
+/** Datenbankzeile -> Eintrag fuer das Frontend. */
+export function rowToAbgebrochen(r) {
+  return {
+    id: r.id,
+    category: r.category,
+    title: r.title,
+    poster: r.poster || "",
+    abgebrochenAm: Number(r.abgebrochen_am),
+  };
+}
+
+/** Pruefung eines neuen Eintrags; leer heisst gueltig. */
+export function abgebrochenFehler(body) {
+  if (!body || typeof body !== "object") return ["Ungültiger Datensatz."];
+  const fehler = [];
+  if (!CATEGORIES.includes(body.category)) fehler.push("Ungültige Kategorie.");
+  if (typeof body.title !== "string" || !body.title.trim()) fehler.push("Titel fehlt.");
+  else if (body.title.trim().length > MAX_TITEL) fehler.push("Titel zu lang.");
+  if (body.poster != null && (typeof body.poster !== "string" || body.poster.length > MAX_POSTER)) {
+    fehler.push("Ungültiges Poster.");
+  }
+  if (
+    body.abgebrochenAm != null &&
+    !(typeof body.abgebrochenAm === "number" && Number.isFinite(body.abgebrochenAm) && body.abgebrochenAm > 0)
+  ) {
+    fehler.push("Ungültiges Datum.");
+  }
+  return fehler;
+}
+
+function neueId(prefix) {
+  return prefix + "_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+}
+
+export async function abgebrochenHandler(req, res) {
+  if (req.method === "GET") {
+    const zeilen = await sql`SELECT * FROM abgebrochen ORDER BY abgebrochen_am DESC`;
+    return res.status(200).json({ eintraege: zeilen.map(rowToAbgebrochen) });
+  }
+
+  if (req.method === "POST" && req.query.aktion === "zurueck") {
+    const id = req.body && typeof req.body.id === "string" ? req.body.id : "";
+    if (!id) return res.status(400).json({ error: "id fehlt." });
+    const jetzt = Date.now();
+    /* Dieselbe ID-Form wie beim Anlegen (api/items.js): Kategorie,
+       Zeitpunkt, Zufall. */
+    const endung = jetzt + "_" + Math.random().toString(36).slice(2, 8);
+    /* Zurueck in die Watchlist: ein neuer, vorgemerkter Eintrag ohne
+       jede Bewertung — genau das, was "+ Watchlist" anlegt. Poster und
+       Angaben holt danach das uebliche Nachladen. */
+    const zeilen = await sql`
+      WITH weg AS (DELETE FROM abgebrochen WHERE id = ${id} RETURNING *)
+      INSERT INTO media_items (id, category, title, poster, poster_source, watchlist, created_at, updated_at)
+      SELECT weg.category || '_' || ${endung}, weg.category, weg.title, weg.poster,
+             CASE WHEN weg.poster <> '' THEN 'auto' ELSE NULL END, TRUE, ${jetzt}, ${jetzt}
+        FROM weg
+      RETURNING *
+    `;
+    if (!zeilen.length) return res.status(404).json({ error: "Eintrag nicht gefunden." });
+    const eintrag = rowToItem(zeilen[0]);
+    eintrag.seasons = [];
+    return res.status(201).json({ eintrag, entfernt: id });
+  }
+
+  if (req.method === "POST") {
+    const body = req.body || {};
+    const jetzt = Date.now();
+
+    if (typeof body.vonId === "string" && body.vonId) {
+      /* Aus Watchlist bzw. Am Schauen: nur vorgemerkte Eintraege. */
+      const zeilen = await sql`
+        WITH weg AS (
+          DELETE FROM media_items WHERE id = ${body.vonId} AND watchlist = TRUE
+          RETURNING category, title, poster
+        )
+        INSERT INTO abgebrochen (id, category, title, poster, abgebrochen_am)
+        SELECT ${neueId("ab")}, weg.category, weg.title, COALESCE(weg.poster, ''), ${jetzt} FROM weg
+        RETURNING *
+      `;
+      if (!zeilen.length) {
+        return res.status(404).json({ error: "Kein vorgemerkter Eintrag mit dieser ID." });
+      }
+      return res.status(201).json({ eintrag: rowToAbgebrochen(zeilen[0]), entfernt: body.vonId });
+    }
+
+    const fehler = abgebrochenFehler(body);
+    if (fehler.length) return res.status(400).json({ error: fehler.join(" ") });
+    const zeilen = await sql`
+      INSERT INTO abgebrochen (id, category, title, poster, abgebrochen_am)
+      VALUES (${neueId("ab")}, ${body.category}, ${body.title.trim()}, ${body.poster || ""},
+              ${Math.round(body.abgebrochenAm || jetzt)})
+      RETURNING *
+    `;
+    return res.status(201).json({ eintrag: rowToAbgebrochen(zeilen[0]) });
+  }
+
+  if (req.method === "DELETE") {
+    const id = typeof req.query.id === "string" ? req.query.id : "";
+    if (!id) return res.status(400).json({ error: "id fehlt." });
+    const zeilen = await sql`DELETE FROM abgebrochen WHERE id = ${id} RETURNING id`;
+    if (!zeilen.length) return res.status(404).json({ error: "Eintrag nicht gefunden." });
+    return res.status(200).json({ ok: true, id });
+  }
+
+  res.setHeader("Allow", "GET, POST, DELETE");
+  return res.status(405).json({ error: "Methode nicht erlaubt." });
 }
