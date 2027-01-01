@@ -554,7 +554,7 @@ function rangSchmuck(platz, akzent) {
   if (platz <= 3) {
     const farbe = MEDAILLEN[platz];
     return {
-      zahl: { fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 21, color: farbe, lineHeight: 1 },
+      zahl: { fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 21, color: farbe, lineHeight: 1 },
       verlauf: rangVerlauf(farbe, 0.13),
     };
   }
@@ -624,7 +624,7 @@ function podestSchmuck(platz) {
   const zahl = PODEST_ZAHL[platz];
   if (!zahl) return null;
   return {
-    zahl: { fontFamily: "'Playfair Display', serif", fontWeight: 800, lineHeight: 1, ...zahl },
+    zahl: { fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, lineHeight: 1, ...zahl },
     klasse: "podest podest" + platz,
     ebenen: PODEST_EBENEN[platz],
     verlauf: undefined,
@@ -2517,7 +2517,7 @@ function useGleichstandZiehen({ liste, sterne, aktiv, onSpeichern }) {
           transform: `translateY(${zug.dy}px) scale(1.02)`,
           transition: "box-shadow 150ms ease-out",
           zIndex: 5,
-          background: "#1D1D21",
+          background: "var(--surface, #1D1D21)",
           boxShadow: "0 8px 24px rgba(0,0,0,0.45)",
           touchAction: "none",
         },
@@ -3454,16 +3454,16 @@ function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
         style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
           padding: klein ? "4px 9px" : "12px 14px", borderRadius: klein ? 6 : 8,
-          border: "1px solid #33333a", color: "#9A968C", background: "transparent",
+          border: "1px solid var(--border-strong, #33333a)", color: "var(--text-dim, #9A968C)", background: "transparent",
           fontSize: klein ? 11.5 : 14, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap",
-          fontFamily: klein ? "'JetBrains Mono', monospace" : "inherit",
+          fontFamily: klein ? "var(--font-mono, 'JetBrains Mono', monospace)" : "inherit",
         }}
       >
         <span aria-hidden="true" style={{ fontSize: klein ? 9 : 11 }}>▶</span>
         {ziel.label}
       </a>
       {hinweis && (
-        <span role="status" style={{ fontSize: 11, color: "#77746c", lineHeight: 1.4 }}>
+        <span role="status" style={{ fontSize: 11, color: "var(--text-muted, #77746c)", lineHeight: 1.4 }}>
           Öffnet sich nichts? Dann ist die Stremio-App auf diesem Gerät wohl nicht installiert.
         </span>
       )}
@@ -3937,7 +3937,7 @@ function HeaderSlideshow({ urls }) {
           position: "absolute",
           inset: 0,
           background:
-            "linear-gradient(180deg, rgba(23,23,26,0.62) 0%, rgba(23,23,26,0.72) 45%, rgba(23,23,26,0.92) 82%, #17171A 100%)",
+            "var(--hero-fade, linear-gradient(180deg, rgba(23,23,26,0.62) 0%, rgba(23,23,26,0.72) 45%, rgba(23,23,26,0.92) 82%, #17171A 100%))",
         }}
       />
     </div>
@@ -4073,7 +4073,7 @@ function SterneNote({ score, size = "md", mitZahl = false, links = false }) {
     >
       <Sterne anzahl={sterne} groesse={big ? STERN_GROESSE_GROSS : STERN_GROESSE} />
       {mitZahl && (
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: big ? 12 : 10.5, color: "#9A968C", fontWeight: 400 }}>
+        <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: big ? 12 : 10.5, color: "var(--text-dim, #9A968C)", fontWeight: 400 }}>
           {gezeigt.toFixed(2)} / 10
         </span>
       )}
@@ -4096,11 +4096,11 @@ function ScoreBadge({ score, size = "md", mitZahl = false }) {
     <span
       title={unbewertet ? "Unbewertet — die Summe der Staffelgewichte ist 0" : undefined}
       style={{
-        background: unbewertet ? "#2A2A2E" : scoreToColor(gezeigt),
-        color: "#faf7f0",
+        background: unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
+        color: "var(--on-color, #faf7f0)",
         borderRadius: 4,
         padding: big ? "6px 14px" : "3px 9px",
-        fontFamily: "'JetBrains Mono', monospace",
+        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
         fontSize: big ? 20 : 13,
         fontWeight: 700,
         minWidth: big ? 72 : 48,
@@ -4425,7 +4425,7 @@ function Poster({ url, title, size = 44, vorrang = false }) {
   const h = Math.round(size * 1.42);
   const base = {
     width: size, height: h, borderRadius: 5, flexShrink: 0,
-    border: "1px solid #2A2A2E", boxSizing: "border-box",
+    border: "1px solid var(--border, #2A2A2E)", boxSizing: "border-box",
   };
 
   if (usable && !broken) {
@@ -4440,7 +4440,7 @@ function Poster({ url, title, size = 44, vorrang = false }) {
         onLoad={() => setGeladen(true)}
         onError={() => setBroken(true)}
         style={{
-          ...base, objectFit: "cover", backgroundColor: "#141416", display: "block",
+          ...base, objectFit: "cover", backgroundColor: "var(--surface-2, #141416)", display: "block",
           opacity: geladen ? 1 : 0,
           transition: "opacity var(--bewegung-rein)",
         }}
@@ -4455,7 +4455,7 @@ function Poster({ url, title, size = 44, vorrang = false }) {
         ...base,
         ...placeholderStyle(title),
         display: "flex", alignItems: "center", justifyContent: "center",
-        fontFamily: "'Playfair Display', serif",
+        fontFamily: "var(--font-display, 'Playfair Display', serif)",
         fontSize: Math.max(11, size * 0.34), fontWeight: 700, letterSpacing: 0.5,
       }}
     >
@@ -4471,16 +4471,16 @@ function Slider({ label, weightLabel, hint, value, onChange }) {
         <span style={{ fontWeight: 600, fontSize: 14.5 }}>
           {label}
           {weightLabel && (
-            <span style={{ color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, marginLeft: 8 }}>
+            <span style={{ color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, marginLeft: 8 }}>
               {weightLabel}
             </span>
           )}
         </span>
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 15, color: "var(--accent, #C9A227)", fontWeight: 700 }}>
+        <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 15, color: "var(--accent, var(--app-accent, #C9A227))", fontWeight: 700 }}>
           {typeof value === "number" ? value.toFixed(1) : "–"}
         </span>
       </div>
-      {hint && <div style={{ fontSize: 12, color: "#77746c", marginBottom: 8, marginTop: 2 }}>{hint}</div>}
+      {hint && <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", marginBottom: 8, marginTop: 2 }}>{hint}</div>}
       <input
         type="range"
         min="0"
@@ -4488,7 +4488,7 @@ function Slider({ label, weightLabel, hint, value, onChange }) {
         step="0.1"
         value={typeof value === "number" ? value : 5}
         onChange={(e) => onChange(parseFloat(e.target.value))}
-        style={{ width: "100%", height: 32, accentColor: "var(--accent, #C9A227)", touchAction: "pan-y" }}
+        style={{ width: "100%", height: 32, accentColor: "var(--accent, var(--app-accent, #C9A227))", touchAction: "pan-y" }}
       />
     </div>
   );
@@ -4532,13 +4532,13 @@ function GewichtungsEingabe({ prozent, onChange }) {
           onChange(fertig);
         }}
         style={{
-          width: 84, boxSizing: "border-box", background: "#141416",
-          border: "1px solid #33333a", borderRadius: 8, padding: "10px 12px",
-          color: "#EDEAE3", fontSize: 15, textAlign: "center",
-          fontFamily: "'JetBrains Mono', monospace",
+          width: 84, boxSizing: "border-box", background: "var(--surface-2, #141416)",
+          border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", padding: "10px 12px",
+          color: "var(--text, #EDEAE3)", fontSize: 15, textAlign: "center",
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
         }}
       />
-      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 14, color: "#9A968C" }}>%</span>
+      <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 14, color: "var(--text-dim, #9A968C)" }}>%</span>
     </div>
   );
 }
@@ -4565,17 +4565,17 @@ function HeaderBildFormular({ onAdd, busy }) {
         onChange={(e) => setWert(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") absenden(); }}
         style={{
-          flex: "1 1 auto", minWidth: 0, background: "#141416", border: "1px solid #33333a",
-          borderRadius: 8, padding: "11px 12px", color: "#EDEAE3", fontSize: 14, boxSizing: "border-box",
+          flex: "1 1 auto", minWidth: 0, background: "var(--surface-2, #141416)", border: "1px solid var(--border-strong, #33333a)",
+          borderRadius: "var(--r8, 8px)", padding: "11px 12px", color: "var(--text, #EDEAE3)", fontSize: 14, boxSizing: "border-box",
         }}
       />
       <button
         onClick={absenden}
         disabled={busy || !wert.trim()}
         style={{
-          flex: "0 0 auto", padding: "0 16px", borderRadius: 8, fontSize: 13.5, fontWeight: 700,
-          background: wert.trim() ? "var(--accent, #C9A227)" : "#2A2A2E",
-          color: wert.trim() ? "#17171A" : "#77746c",
+          flex: "0 0 auto", padding: "0 16px", borderRadius: "var(--r8, 8px)", fontSize: 13.5, fontWeight: 700,
+          background: wert.trim() ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)",
+          color: wert.trim() ? "var(--on-accent, #17171A)" : "var(--text-muted, #77746c)",
           border: "none", cursor: wert.trim() ? "pointer" : "default",
         }}
       >
@@ -4586,7 +4586,7 @@ function HeaderBildFormular({ onAdd, busy }) {
 }
 
 /* Linkstil im Quellenhinweis des Daten-Panels. */
-const quellenLink = { color: "var(--accent, #C9A227)", textDecoration: "none" };
+const quellenLink = { color: "var(--accent, var(--app-accent, #C9A227))", textDecoration: "none" };
 
 /* Symbole als reine Strichzeichnung. Sie erben mit currentColor die
    Farbe ihres Knopfes und bringen weder eigene Flaeche noch eigene
@@ -4684,10 +4684,10 @@ function IconButton({ title, label, active, onClick }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: active ? "var(--accent, #C9A227)" : "#1D1D21",
-        border: "1px solid " + (active ? "var(--accent, #C9A227)" : "#2A2A2E"),
-        borderRadius: 8,
-        color: active ? "#17171A" : "#9A968C",
+        background: active ? "var(--accent, var(--app-accent, #C9A227))" : "var(--surface, #1D1D21)",
+        border: "1px solid " + (active ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+        borderRadius: "var(--r8, 8px)",
+        color: active ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
         cursor: "pointer",
         fontSize: 16,
         lineHeight: 1,
@@ -4720,9 +4720,9 @@ function KopfIconButton({ title, active, onClick, children }) {
         alignItems: "center",
         justifyContent: "center",
         background: "rgba(23,23,26,0.62)",
-        border: "1px solid " + (active ? "var(--accent, #C9A227)" : "rgba(237,234,227,0.16)"),
-        borderRadius: 8,
-        color: active ? "var(--accent, #C9A227)" : "#9A968C",
+        border: "1px solid " + (active ? "var(--accent, var(--app-accent, #C9A227))" : "rgba(237,234,227,0.16)"),
+        borderRadius: "var(--r8, 8px)",
+        color: active ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
         cursor: "pointer",
         lineHeight: 1,
       }}
@@ -4820,7 +4820,7 @@ function SkelettListenZeile() {
       aria-hidden="true"
       style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "12px 4px", borderBottom: "1px solid #232326", gap: 10,
+        padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", gap: 10,
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1 }}>
@@ -4990,7 +4990,7 @@ function BottomSheet({ title, onClose, children, fuss }) {
         className={geht ? (ziehtRaus ? "" : "blatt-raus") : "blatt-rein"}
         style={{
           position: "relative",
-          background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: "14px 14px 0 0",
+          background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "14px 14px 0 0",
           padding: 22, width: "100%", maxWidth: 520, boxSizing: "border-box",
           maxHeight: "85vh", overflowY: "auto", WebkitOverflowScrolling: "touch",
           /* Mit festem Fuss (Filter): Kopf und Fuss stehen, nur die
@@ -5013,8 +5013,8 @@ function BottomSheet({ title, onClose, children, fuss }) {
             margin: `${-ZIEH_GRIFF_LUFT_PX}px 0`,
           }}
         >
-          <div style={{ width: 36, height: 4, background: "#33333a", borderRadius: 2, margin: "0 auto 16px" }} />
-          {title && <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 16px" }}>{title}</h3>}
+          <div style={{ width: 36, height: 4, background: "var(--border-strong, #33333a)", borderRadius: 2, margin: "0 auto 16px" }} />
+          {title && <h3 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: "0 0 16px" }}>{title}</h3>}
         </div>
         {fuss ? (
           <>
@@ -5026,7 +5026,7 @@ function BottomSheet({ title, onClose, children, fuss }) {
             >
               {typeof children === "function" ? children(schliessen) : children}
             </div>
-            <div style={{ flexShrink: 0, paddingTop: 14, borderTop: "1px solid #2A2A2E" }}>
+            <div style={{ flexShrink: 0, paddingTop: 14, borderTop: "1px solid var(--border, #2A2A2E)" }}>
               {typeof fuss === "function" ? fuss(schliessen) : fuss}
             </div>
           </>
@@ -5073,16 +5073,16 @@ function KategorieBlatt({ kategorien, aktuell, anzahlen, onWaehlen, onClose }) {
                 className="filter-eintrag"
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10,
-                  textAlign: "left", padding: "13px 14px", borderRadius: 8, fontSize: 14,
+                  textAlign: "left", padding: "13px 14px", borderRadius: "var(--r8, 8px)", fontSize: 14,
                   fontFamily: "inherit", cursor: "pointer",
-                  background: aktiv ? "var(--accent, #C9A227)" : "#141416",
-                  color: aktiv ? "#17171A" : "#EDEAE3",
-                  border: "1px solid " + (aktiv ? "var(--accent, #C9A227)" : "#2A2A2E"),
+                  background: aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "var(--surface-2, #141416)",
+                  color: aktiv ? "var(--on-accent, #17171A)" : "var(--text, #EDEAE3)",
+                  border: "1px solid " + (aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
                   fontWeight: aktiv ? 700 : 400,
                 }}
               >
                 <span>{c.label}</span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5, opacity: 0.75 }}>
+                <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12.5, opacity: 0.75 }}>
                   {anzahlen[c.key] || 0}
                 </span>
               </button>
@@ -5099,19 +5099,19 @@ function ConfirmDialog({ title, text, confirmLabel, cancelLabel = "Abbrechen", d
     <BottomSheet title={title} onClose={onCancel}>
       {(schliessen) => (
         <>
-          <p style={{ color: "#9A968C", fontSize: 14.5, lineHeight: 1.5, margin: "0 0 20px" }}>{text}</p>
+          <p style={{ color: "var(--text-dim, #9A968C)", fontSize: 14.5, lineHeight: 1.5, margin: "0 0 20px" }}>{text}</p>
           <div style={{ display: "flex", gap: 10 }}>
             <button
               onClick={() => schliessen(onCancel)}
-              style={{ flex: 1, padding: "14px", background: "transparent", color: "#9A968C", border: "1px solid #33333a", borderRadius: 8, fontSize: 15, cursor: "pointer" }}
+              style={{ flex: 1, padding: "14px", background: "transparent", color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", fontSize: 15, cursor: "pointer" }}
             >
               {cancelLabel}
             </button>
             <button
               onClick={() => schliessen(onConfirm)}
               style={{
-                flex: 1, padding: "14px", background: danger ? "#DC2626" : "var(--accent, #C9A227)",
-                color: danger ? "#faf7f0" : "#17171A", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: "pointer",
+                flex: 1, padding: "14px", background: danger ? "#DC2626" : "var(--accent, var(--app-accent, #C9A227))",
+                color: danger ? "var(--on-color, #faf7f0)" : "var(--on-accent, #17171A)", border: "none", borderRadius: "var(--r8, 8px)", fontWeight: 700, fontSize: 15, cursor: "pointer",
               }}
             >
               {confirmLabel}
@@ -5129,9 +5129,9 @@ function ConfirmDialog({ title, text, confirmLabel, cancelLabel = "Abbrechen", d
 function VerrechnenWeg({ weg, onWaehlen }) {
   const rahmen = {
     display: "block", width: "100%", boxSizing: "border-box", textAlign: "left",
-    background: "#141416", border: "1px solid " + (weg.moeglich ? "#33333a" : "#2A2A2E"),
-    borderRadius: 8, padding: "13px 14px", marginBottom: 10,
-    color: "#EDEAE3", fontFamily: "inherit", fontSize: 14,
+    background: "var(--surface-2, #141416)", border: "1px solid " + (weg.moeglich ? "var(--border-strong, #33333a)" : "var(--border, #2A2A2E)"),
+    borderRadius: "var(--r8, 8px)", padding: "13px 14px", marginBottom: 10,
+    color: "var(--text, #EDEAE3)", fontFamily: "inherit", fontSize: 14,
     cursor: weg.moeglich ? "pointer" : "default", opacity: weg.moeglich ? 1 : 0.6,
   };
   return (
@@ -5139,11 +5139,11 @@ function VerrechnenWeg({ weg, onWaehlen }) {
       <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>{verrechnungsWegLabel(weg.weg)}</div>
       {weg.moeglich ? (
         <>
-          <div style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5 }}>{weg.beschreibung}</div>
+          <div style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5 }}>{weg.beschreibung}</div>
           <div
             style={{
-              color: "var(--accent, #C9A227)", fontSize: 13,
-              fontFamily: "'JetBrains Mono', monospace", marginTop: 6,
+              color: "var(--accent, var(--app-accent, #C9A227))", fontSize: 13,
+              fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginTop: 6,
             }}
           >
             Endnote {notenText(weg.noteVorher)} → {notenText(weg.noteNachher)}
@@ -5151,14 +5151,14 @@ function VerrechnenWeg({ weg, onWaehlen }) {
           {/* Geht die Schrittweite nicht auf, steht die Abweichung hier
               — und zwar die, die wirklich entsteht. */}
           {weg.abweichung !== 0 && (
-            <div style={{ color: "#9A968C", fontSize: 12.5, marginTop: 4, lineHeight: 1.5 }}>
+            <div style={{ color: "var(--text-dim, #9A968C)", fontSize: 12.5, marginTop: 4, lineHeight: 1.5 }}>
               Endnote danach: {notenText(weg.noteNachher)} statt {notenText(weg.noteVorher)} —
               die Bewertungsfelder gehen nur in Schritten von {stufenText(BEWERTUNG_SCHRITT)}.
             </div>
           )}
         </>
       ) : (
-        <div style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5 }}>
+        <div style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5 }}>
           Nicht möglich: {weg.grund}
         </div>
       )}
@@ -5178,7 +5178,7 @@ function VerrechnenWeg({ weg, onWaehlen }) {
 function VerrechnenDialog({ entry, category, onVerrechnen, onSelbstVerteilen, onCancel }) {
   const wege = verrechnungsWege(entry, category);
   const keinerMoeglich = wege.every((w) => !w.moeglich);
-  const absatz = { color: "#9A968C", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 16px" };
+  const absatz = { color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 16px" };
 
   return (
     <BottomSheet title="Duell-Zuschlag verrechnen" onClose={onCancel}>
@@ -5206,13 +5206,13 @@ function VerrechnenDialog({ entry, category, onVerrechnen, onSelbstVerteilen, on
             onClick={() => schliessen(onSelbstVerteilen)}
             style={{
               display: "block", width: "100%", boxSizing: "border-box", textAlign: "left",
-              background: "#141416", border: "1px solid #33333a", borderRadius: 8,
-              padding: "13px 14px", marginBottom: 16, color: "#EDEAE3",
+              background: "var(--surface-2, #141416)", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
+              padding: "13px 14px", marginBottom: 16, color: "var(--text, #EDEAE3)",
               fontFamily: "inherit", fontSize: 14, cursor: "pointer",
             }}
           >
             <div style={{ fontWeight: 700, fontSize: 14.5, marginBottom: 4 }}>Selbst verteilen</div>
-            <div style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5 }}>
+            <div style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5 }}>
               Öffnet das Bewertungsformular mit der Zielnote {notenText(entryScore(entry, category))} als Hinweis.
             </div>
           </button>
@@ -5226,8 +5226,8 @@ function VerrechnenDialog({ entry, category, onVerrechnen, onSelbstVerteilen, on
             type="button"
             onClick={() => schliessen(onCancel)}
             style={{
-              width: "100%", padding: "14px", background: "transparent", color: "#9A968C",
-              border: "1px solid #33333a", borderRadius: 8, fontSize: 15,
+              width: "100%", padding: "14px", background: "transparent", color: "var(--text-dim, #9A968C)",
+              border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", fontSize: 15,
               fontFamily: "inherit", cursor: "pointer",
             }}
           >
@@ -5249,11 +5249,11 @@ function VerrechnenDialog({ entry, category, onVerrechnen, onSelbstVerteilen, on
  * und warum — und erst darunter der Knopf, der es wirklich tut.
  */
 function SammelVerrechnen({ plan, busy, ergebnis, onVorschau, onVerrechnen, onAbbrechen }) {
-  const hinweis = { fontSize: 11, color: "#77746c", marginTop: 8, lineHeight: 1.5 };
+  const hinweis = { fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 8, lineHeight: 1.5 };
   const knopf = {
-    width: "100%", padding: "12px", borderRadius: 8, fontSize: 14,
-    background: "transparent", color: "var(--accent, #C9A227)",
-    border: "1px solid var(--accent, #C9A227)", cursor: "pointer", fontWeight: 600,
+    width: "100%", padding: "12px", borderRadius: "var(--r8, 8px)", fontSize: 14,
+    background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+    border: "1px solid var(--accent, var(--app-accent, #C9A227))", cursor: "pointer", fontWeight: 600,
     opacity: busy ? 0.5 : 1,
   };
 
@@ -5271,7 +5271,7 @@ function SammelVerrechnen({ plan, busy, ergebnis, onVorschau, onVerrechnen, onAb
           nach deiner Bestätigung.
         </div>
         {ergebnis && (
-          <div style={{ ...hinweis, color: "#9A968C", marginTop: 10 }}>{ergebnis}</div>
+          <div style={{ ...hinweis, color: "var(--text-dim, #9A968C)", marginTop: 10 }}>{ergebnis}</div>
         )}
       </div>
     );
@@ -5279,20 +5279,20 @@ function SammelVerrechnen({ plan, busy, ergebnis, onVorschau, onVerrechnen, onAb
 
   return (
     <div>
-      <div style={{ fontSize: 13, color: "#EDEAE3", lineHeight: 1.5 }}>
+      <div style={{ fontSize: 13, color: "var(--text, #EDEAE3)", lineHeight: 1.5 }}>
         {sammelVorschauText(plan)}
       </div>
 
       {plan.uebersprungen.length > 0 && (
         <ul style={{ margin: "10px 0 0", padding: 0, listStyle: "none" }}>
           {plan.uebersprungen.map((v) => (
-            <li key={v.category + ":" + v.id} style={{ fontSize: 12, color: "#9A968C", lineHeight: 1.5, marginBottom: 6 }}>
-              <span style={{ color: "#EDEAE3" }}>{v.titel}</span>
-              <span style={{ color: "#55524c" }}>
+            <li key={v.category + ":" + v.id} style={{ fontSize: 12, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 6 }}>
+              <span style={{ color: "var(--text, #EDEAE3)" }}>{v.titel}</span>
+              <span style={{ color: "var(--text-faint, #55524c)" }}>
                 {" · "}
                 {(CATEGORIES.find((c) => c.key === v.category) || {}).singular || v.category}
               </span>
-              <div style={{ fontSize: 11.5, color: "#77746c" }}>{v.grund}</div>
+              <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)" }}>{v.grund}</div>
             </li>
           ))}
         </ul>
@@ -5313,9 +5313,9 @@ function SammelVerrechnen({ plan, busy, ergebnis, onVorschau, onVerrechnen, onAb
           disabled={busy || !plan.verrechenbar.length}
           style={{
             ...knopf, flex: 1,
-            background: plan.verrechenbar.length ? "var(--accent, #C9A227)" : "transparent",
-            color: plan.verrechenbar.length ? "#17171A" : "#55524c",
-            border: "1px solid " + (plan.verrechenbar.length ? "var(--accent, #C9A227)" : "#33333a"),
+            background: plan.verrechenbar.length ? "var(--accent, var(--app-accent, #C9A227))" : "transparent",
+            color: plan.verrechenbar.length ? "var(--on-accent, #17171A)" : "var(--text-faint, #55524c)",
+            border: "1px solid " + (plan.verrechenbar.length ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
             cursor: plan.verrechenbar.length ? "pointer" : "default",
             opacity: busy ? 0.5 : 1,
           }}
@@ -5329,8 +5329,8 @@ function SammelVerrechnen({ plan, busy, ergebnis, onVorschau, onVerrechnen, onAb
           onClick={onAbbrechen}
           disabled={busy}
           style={{
-            flex: 1, padding: "12px", borderRadius: 8, fontSize: 14,
-            background: "transparent", color: "#9A968C", border: "1px solid #33333a",
+            flex: 1, padding: "12px", borderRadius: "var(--r8, 8px)", fontSize: 14,
+            background: "transparent", color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
             cursor: "pointer", opacity: busy ? 0.5 : 1,
           }}
         >
@@ -5365,11 +5365,11 @@ function KategorieSchalter({ an, gesperrt, label, onClick }) {
       onClick={onClick}
       title={gesperrt ? "Mindestens eine Kategorie muss sichtbar bleiben." : undefined}
       style={{
-        width: 26, height: 26, flexShrink: 0, borderRadius: 6,
+        width: 26, height: 26, flexShrink: 0, borderRadius: "var(--r6, 6px)",
         display: "flex", alignItems: "center", justifyContent: "center",
-        background: an ? "var(--accent, #C9A227)" : "transparent",
-        border: "1px solid " + (an ? "var(--accent, #C9A227)" : "#33333a"),
-        color: an ? "#17171A" : "#55524c",
+        background: an ? "var(--accent, var(--app-accent, #C9A227))" : "transparent",
+        border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
+        color: an ? "var(--on-accent, #17171A)" : "var(--text-faint, #55524c)",
         fontSize: 15, lineHeight: 1, fontWeight: 700,
         cursor: gesperrt ? "default" : "pointer",
         opacity: gesperrt ? 0.5 : 1,
@@ -5392,9 +5392,9 @@ function KategoriePfeil({ richtung, gesperrt, label, onClick }) {
       disabled={gesperrt}
       onClick={onClick}
       style={{
-        width: 34, height: 34, flexShrink: 0, borderRadius: 6,
-        background: "transparent", border: "1px solid #33333a",
-        color: gesperrt ? "#3a3a3f" : "#9A968C",
+        width: 34, height: 34, flexShrink: 0, borderRadius: "var(--r6, 6px)",
+        background: "transparent", border: "1px solid var(--border-strong, #33333a)",
+        color: gesperrt ? "var(--off-2, #3a3a3f)" : "var(--text-dim, #9A968C)",
         fontSize: 13, lineHeight: 1,
         cursor: gesperrt ? "default" : "pointer",
       }}
@@ -5412,7 +5412,7 @@ function KategorieAnsichtEinstellung({ ansicht, onAendern }) {
 
   return (
     <div>
-      <div style={{ fontSize: 11, color: "#77746c", marginBottom: 12, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginBottom: 12, lineHeight: 1.5 }}>
         Welche Kategorien angezeigt werden und in welcher Reihenfolge. Die
         Einstellung gilt nur auf diesem Gerät und ändert nichts an der
         Sammlung: Ausgeblendete Einträge bleiben gespeichert und sind
@@ -5428,7 +5428,7 @@ function KategorieAnsichtEinstellung({ ansicht, onAendern }) {
             key={c.key}
             style={{
               display: "flex", alignItems: "center", gap: 10,
-              padding: "8px 0", borderBottom: "1px solid #232326",
+              padding: "8px 0", borderBottom: "1px solid var(--line, #232326)",
             }}
           >
             <KategorieSchalter
@@ -5440,7 +5440,7 @@ function KategorieAnsichtEinstellung({ ansicht, onAendern }) {
             <span
               style={{
                 flex: 1, minWidth: 0, fontSize: 14,
-                color: an ? "#EDEAE3" : "#55524c",
+                color: an ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
                 whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
               }}
             >
@@ -5462,7 +5462,7 @@ function KategorieAnsichtEinstellung({ ansicht, onAendern }) {
         );
       })}
 
-      <div style={{ fontSize: 11, color: "#77746c", marginTop: 10, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 10, lineHeight: 1.5 }}>
         {sichtbar <= 1
           ? "Mindestens eine Kategorie muss sichtbar bleiben — die letzte lässt sich deshalb nicht abwählen."
           : sichtbar + " von " + zeilen.length + " Kategorien sichtbar."}
@@ -5473,9 +5473,9 @@ function KategorieAnsichtEinstellung({ ansicht, onAendern }) {
           type="button"
           onClick={() => onAendern({ reihenfolge: rein.reihenfolge, versteckt: [] })}
           style={{
-            width: "100%", marginTop: 12, padding: "10px", borderRadius: 8, fontSize: 13,
-            background: "transparent", color: "var(--accent, #C9A227)",
-            border: "1px solid var(--accent, #C9A227)", cursor: "pointer", fontWeight: 600,
+            width: "100%", marginTop: 12, padding: "10px", borderRadius: "var(--r8, 8px)", fontSize: 13,
+            background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+            border: "1px solid var(--accent, var(--app-accent, #C9A227))", cursor: "pointer", fontWeight: 600,
           }}
         >
           Alle wieder einblenden
@@ -5520,8 +5520,8 @@ function Seite({ offen, children }) {
 /* Beschriftung eines Abschnitts im Filter-Sheet — derselbe Stil wie
    die bereits vorhandene Ueberschrift "BEWERTUNGSBEREICH". */
 const filterAbschnitt = {
-  fontSize: 12, letterSpacing: 1, color: "#9A968C",
-  fontFamily: "'JetBrains Mono', monospace", marginBottom: 10,
+  fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)",
+  fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 10,
 };
 
 /* Ein Auswahlknopf im Filter-Sheet — dieselbe Form wie die
@@ -5533,10 +5533,10 @@ function FilterChip({ label, active, onClick }) {
       aria-pressed={active}
       className="filter-eintrag"
       style={{
-        padding: "8px 12px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
-        background: active ? "var(--accent, #C9A227)" : "transparent",
-        color: active ? "#17171A" : "#9A968C",
-        border: "1px solid " + (active ? "var(--accent, #C9A227)" : "#33333a"),
+        padding: "8px 12px", borderRadius: "var(--r6, 6px)", fontSize: 12.5, cursor: "pointer",
+        background: active ? "var(--accent, var(--app-accent, #C9A227))" : "transparent",
+        color: active ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
+        border: "1px solid " + (active ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
         fontWeight: active ? 700 : 400,
       }}
     >
@@ -5556,9 +5556,9 @@ function FilterAuswahl({ label, wert, optionen, alleLabel, onChange }) {
         value={wert}
         onChange={(e) => onChange(e.target.value)}
         style={{
-          width: "100%", boxSizing: "border-box", background: "#141416",
-          border: "1px solid " + (wert ? "var(--accent, #C9A227)" : "#33333a"),
-          borderRadius: 8, padding: "12px", color: "#EDEAE3", fontSize: 14.5,
+          width: "100%", boxSizing: "border-box", background: "var(--surface-2, #141416)",
+          border: "1px solid " + (wert ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
+          borderRadius: "var(--r8, 8px)", padding: "12px", color: "var(--text, #EDEAE3)", fontSize: 14.5,
           cursor: "pointer",
         }}
       >
@@ -5649,10 +5649,10 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
             aria-pressed={sort === o.key}
             className="filter-eintrag"
             style={{
-              textAlign: "left", padding: "13px 14px", borderRadius: 8, fontSize: 14, cursor: "pointer",
-              background: sort === o.key ? "var(--accent, #C9A227)" : "#141416",
-              color: sort === o.key ? "#17171A" : "#EDEAE3",
-              border: "1px solid " + (sort === o.key ? "var(--accent, #C9A227)" : "#2A2A2E"),
+              textAlign: "left", padding: "13px 14px", borderRadius: "var(--r8, 8px)", fontSize: 14, cursor: "pointer",
+              background: sort === o.key ? "var(--accent, var(--app-accent, #C9A227))" : "var(--surface-2, #141416)",
+              color: sort === o.key ? "var(--on-accent, #17171A)" : "var(--text, #EDEAE3)",
+              border: "1px solid " + (sort === o.key ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
               fontWeight: sort === o.key ? 700 : 400,
             }}
           >
@@ -5675,19 +5675,19 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
 
       <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
         <div style={{ flex: 1 }}>
-          <label style={{ fontSize: 11.5, color: "#9A968C" }}>Mindestnote</label>
+          <label style={{ fontSize: 11.5, color: "var(--text-dim, #9A968C)" }}>Mindestnote</label>
           <input
             type="number" min="0" max="10" step="0.1" value={min}
             onChange={(e) => setMin(Math.max(0, Math.min(10, parseFloat(e.target.value) || 0)))}
-            style={{ width: "100%", boxSizing: "border-box", background: "#141416", border: "1px solid #33333a", borderRadius: 8, padding: "12px", color: "#EDEAE3", fontSize: 15, marginTop: 4 }}
+            style={{ width: "100%", boxSizing: "border-box", background: "var(--surface-2, #141416)", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", padding: "12px", color: "var(--text, #EDEAE3)", fontSize: 15, marginTop: 4 }}
           />
         </div>
         <div style={{ flex: 1 }}>
-          <label style={{ fontSize: 11.5, color: "#9A968C" }}>Höchstnote</label>
+          <label style={{ fontSize: 11.5, color: "var(--text-dim, #9A968C)" }}>Höchstnote</label>
           <input
             type="number" min="0" max="10" step="0.1" value={max}
             onChange={(e) => setMax(Math.max(0, Math.min(10, parseFloat(e.target.value) || 0)))}
-            style={{ width: "100%", boxSizing: "border-box", background: "#141416", border: "1px solid #33333a", borderRadius: 8, padding: "12px", color: "#EDEAE3", fontSize: 15, marginTop: 4 }}
+            style={{ width: "100%", boxSizing: "border-box", background: "var(--surface-2, #141416)", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", padding: "12px", color: "var(--text, #EDEAE3)", fontSize: 15, marginTop: 4 }}
           />
         </div>
       </div>
@@ -5724,7 +5724,7 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
               />
             ))}
           </div>
-          <div style={{ fontSize: 11, color: "#77746c", lineHeight: 1.5, marginBottom: 16 }}>
+          <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginBottom: 16 }}>
             Aus Laufzeit und Genre zusammen. Einträge, deren Laufzeit noch
             nicht bekannt ist, erscheinen in keiner der beiden Auswahlen.
           </div>
@@ -5764,7 +5764,7 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
       />
 
       {category === "movie" && optionen.reihen.length > 0 && (
-        <div style={{ fontSize: 11, color: "#77746c", lineHeight: 1.5, marginTop: -8, marginBottom: 16 }}>
+        <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginTop: -8, marginBottom: 16 }}>
           Reihen stammen aus der Filmreihe bei TMDB. Übergreifende
           Franchises ohne eigene Reihe (etwa das MCU) stehen ersatzweise
           über ihr Studio zur Wahl — das ist eine Näherung, kein exakter
@@ -5779,20 +5779,20 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
      die Mitte rollt), in der Seitenleiste einfach darunter. */
   const fussInhalt = (schliessen) => (
       <>
-      <div style={{ fontSize: 13, color: "#9A968C", marginBottom: 14, textAlign: "center" }}>
-        <strong style={{ color: "#EDEAE3" }}>{previewCount}</strong> von {totalCount} Einträgen
+      <div style={{ fontSize: 13, color: "var(--text-dim, #9A968C)", marginBottom: 14, textAlign: "center" }}>
+        <strong style={{ color: "var(--text, #EDEAE3)" }}>{previewCount}</strong> von {totalCount} Einträgen
       </div>
 
       <div style={{ display: "flex", gap: 10 }}>
         <button
           onClick={() => schliessen(handleReset)}
-          style={{ flex: 1, padding: "14px", background: "transparent", color: "#9A968C", border: "1px solid #33333a", borderRadius: 8, fontSize: 15, cursor: "pointer" }}
+          style={{ flex: 1, padding: "14px", background: "transparent", color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", fontSize: 15, cursor: "pointer" }}
         >
           Filter zurücksetzen
         </button>
         <button
           onClick={() => schliessen(handleApply)}
-          style={{ flex: 1, padding: "14px", background: "var(--accent, #C9A227)", color: "#17171A", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: "pointer" }}
+          style={{ flex: 1, padding: "14px", background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)", border: "none", borderRadius: "var(--r8, 8px)", fontWeight: 700, fontSize: 15, cursor: "pointer" }}
         >
           Anwenden
         </button>
@@ -6117,7 +6117,7 @@ function bestandStatusText(ref, category, sterne) {
  */
 function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, vorhanden, vorhandenText, onOeffnen, artLabel, onWatchlist, onBewerten, onAbgebrochen }) {
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid #232326" }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--line, #232326)" }}>
       <Poster url={treffer.poster} title={treffer.title} size={40} />
       <div style={{ flex: 1, minWidth: 0 }}>
         {/* Der Titel bekommt die volle Zeilenbreite und darf ueber zwei
@@ -6138,7 +6138,7 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
           {treffer.title}
         </div>
         {(treffer.year || artLabel) && (
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#77746c", marginTop: 2 }}>
+          <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 2 }}>
             {treffer.year}
             {/* In Dokus und Comedy: klein, ob es ein Film oder eine Serie ist. */}
             {treffer.year && artLabel ? " · " : ""}
@@ -6147,7 +6147,7 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
         )}
         {/* Fehlermeldung an der Zeile, nicht oben am Bildschirmrand. */}
         {fehler && (
-          <div style={{ color: "#d9736a", fontSize: 11.5, marginTop: 2, lineHeight: 1.4 }}>{fehler}</div>
+          <div style={{ color: "var(--danger, #d9736a)", fontSize: 11.5, marginTop: 2, lineHeight: 1.4 }}>{fehler}</div>
         )}
         {/* Eigene Reihe unter dem Titel, rechtsbuendig — Groesse und
             Stil der Knoepfe bleiben unveraendert. */}
@@ -6160,7 +6160,7 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
             Groesse und Stil der Knoepfe bleiben unveraendert. */}
         <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
           {vorgemerkt ? (
-            <span style={{ fontSize: 12.5, color: "#77746c", opacity: langsam ? 0.5 : 1 }}>
+            <span style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", opacity: langsam ? 0.5 : 1 }}>
               ✓ vorgemerkt
             </span>
           ) : vorhanden ? (
@@ -6172,18 +6172,18 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
                 onClick={onOeffnen}
                 style={{
                   padding: "8px 4px", fontSize: 12.5, cursor: "pointer", background: "transparent",
-                  border: "none", color: "var(--accent, #C9A227)", whiteSpace: "nowrap",
+                  border: "none", color: "var(--accent, var(--app-accent, #C9A227))", whiteSpace: "nowrap",
                 }}
               >
                 {vorhandenText}
               </button>
             ) : (
-              <span style={{ padding: "8px 4px", fontSize: 12.5, color: "#77746c", whiteSpace: "nowrap" }}>
+              <span style={{ padding: "8px 4px", fontSize: 12.5, color: "var(--text-muted, #77746c)", whiteSpace: "nowrap" }}>
                 {vorhandenText}
               </span>
             )
           ) : abgelegt ? (
-            <span style={{ fontSize: 12.5, color: "#55524c", opacity: langsam ? 0.5 : 1 }}>
+            <span style={{ fontSize: 12.5, color: "var(--text-faint, #55524c)", opacity: langsam ? 0.5 : 1 }}>
               ✓ abgebrochen
             </span>
           ) : (
@@ -6195,8 +6195,8 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
                 <button
                   onClick={onAbgebrochen}
                   style={{
-                    padding: "8px 3px", borderRadius: 6, fontSize: 12, cursor: "pointer",
-                    background: "transparent", color: "#77746c", border: "none",
+                    padding: "8px 3px", borderRadius: "var(--r6, 6px)", fontSize: 12, cursor: "pointer",
+                    background: "transparent", color: "var(--text-muted, #77746c)", border: "none",
                     whiteSpace: "nowrap",
                   }}
                 >
@@ -6206,9 +6206,9 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
               <button
                 onClick={onWatchlist}
                 style={{
-                  padding: "8px 8px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
-                  background: "transparent", color: "var(--accent, #C9A227)",
-                  border: "1px solid var(--accent, #C9A227)", fontWeight: 600,
+                  padding: "8px 8px", borderRadius: "var(--r6, 6px)", fontSize: 12.5, cursor: "pointer",
+                  background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+                  border: "1px solid var(--accent, var(--app-accent, #C9A227))", fontWeight: 600,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -6217,9 +6217,9 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
               <button
                 onClick={onBewerten}
                 style={{
-                  padding: "8px 12px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
-                  background: "var(--accent, #C9A227)", color: "#17171A",
-                  border: "1px solid var(--accent, #C9A227)", fontWeight: 700,
+                  padding: "8px 12px", borderRadius: "var(--r6, 6px)", fontSize: 12.5, cursor: "pointer",
+                  background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
+                  border: "1px solid var(--accent, var(--app-accent, #C9A227))", fontWeight: 700,
                   whiteSpace: "nowrap",
                 }}
               >
@@ -6243,7 +6243,7 @@ function SkelettTrefferZeile() {
   return (
     <div
       aria-hidden="true"
-      style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid #232326" }}
+      style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--line, #232326)" }}
     >
       <SkelettFlaeche breite={40} hoehe={57} style={{ flexShrink: 0 }} />
       <div style={{ flex: 1, minWidth: 0 }}>
@@ -6404,12 +6404,12 @@ function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = fals
   const eigener = { title: text.trim(), year: null, poster: "" };
 
   return (
-    <div style={{ background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 12, padding: 20, marginBottom: 28 }}>
-      <div style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace", marginBottom: 14 }}>
+    <div style={{ background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r12, 12px)", padding: 20, marginBottom: 28 }}>
+      <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 14 }}>
         {categoryLabel.toUpperCase()} · HINZUFÜGEN
       </div>
 
-      <label style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
+      <label style={{ fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
         TITEL SUCHEN
       </label>
       <div style={{ display: "flex", gap: 8, marginTop: 6, marginBottom: 14 }}>
@@ -6421,9 +6421,9 @@ function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = fals
           onKeyDown={(e) => { if (e.key === "Enter") suchen(); }}
           placeholder="Titel eingeben"
           style={{
-            flex: "1 1 auto", minWidth: 0, boxSizing: "border-box", background: "#141416",
-            border: "1px solid #33333a", borderRadius: 8, padding: "14px 12px",
-            color: "#EDEAE3", fontSize: 16,
+            flex: "1 1 auto", minWidth: 0, boxSizing: "border-box", background: "var(--surface-2, #141416)",
+            border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", padding: "14px 12px",
+            color: "var(--text, #EDEAE3)", fontSize: 16,
           }}
         />
         <button
@@ -6431,9 +6431,9 @@ function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = fals
           disabled={!text.trim() || laeuft}
           aria-busy={laeuft}
           style={{
-            flex: "0 0 auto", padding: "0 18px", borderRadius: 8, fontSize: 14, fontWeight: 700,
-            background: text.trim() ? "var(--accent, #C9A227)" : "#2A2A2E",
-            color: text.trim() ? "#17171A" : "#77746c",
+            flex: "0 0 auto", padding: "0 18px", borderRadius: "var(--r8, 8px)", fontSize: 14, fontWeight: 700,
+            background: text.trim() ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)",
+            color: text.trim() ? "var(--on-accent, #17171A)" : "var(--text-muted, #77746c)",
             border: "none", cursor: text.trim() && !laeuft ? "pointer" : "default",
             // Waehrend der Abfrage gesperrt und gedimmt — dieselbe
             // Ladedarstellung wie ueberall sonst in der App.
@@ -6455,12 +6455,12 @@ function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = fals
           ))}
         </div>
       )}
-      {fehler && <div style={{ color: "#d9736a", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
+      {fehler && <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
 
       {treffer && !laeuft && (
         <>
           {treffer.length === 0 ? (
-            <div style={{ fontSize: 12.5, color: "#77746c", lineHeight: 1.5, marginBottom: 6 }}>
+            <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginBottom: 6 }}>
               Keine Treffer für „{gesuchtNach}". Du kannst den Titel trotzdem
               unten von Hand übernehmen.
             </div>
@@ -6489,8 +6489,8 @@ function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = fals
 
           {/* Eigener Titel: fuer alles, was keine Quelle kennt. */}
           {eigener.title && (
-            <div style={{ border: "1px dashed #33333a", borderRadius: 8, padding: 12, marginTop: 14 }}>
-              <div style={{ fontSize: 11.5, color: "#77746c", marginBottom: 8, lineHeight: 1.5 }}>
+            <div style={{ border: "1px dashed var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", padding: 12, marginTop: 14 }}>
+              <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", marginBottom: 8, lineHeight: 1.5 }}>
                 Nicht dabei? Mit dem eingegebenen Titel anlegen — Poster und
                 Angaben werden wie gewohnt automatisch nachgeladen.
               </div>
@@ -6513,7 +6513,7 @@ function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = fals
         onClick={onCancel}
         style={{
           width: "100%", marginTop: 18, padding: "13px", background: "transparent",
-          color: "#9A968C", border: "1px solid #33333a", borderRadius: 8,
+          color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
           cursor: "pointer", fontSize: 15,
         }}
       >
@@ -6602,9 +6602,9 @@ const ZEILEN_TITEL = {
 
 /* Die Meta-Zeile darunter — dieselbe gedaempfte Schrift wie bisher. */
 const ZEILEN_META = {
-  fontFamily: "'JetBrains Mono', monospace",
+  fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
   fontSize: 11,
-  color: "#77746c",
+  color: "var(--text-muted, #77746c)",
   marginTop: 3,
 };
 
@@ -6646,13 +6646,13 @@ function bewertenKnopfStil(busy) {
     textOverflow: "ellipsis",
     minHeight: SYMBOL_KNOPF_GROESSE,
     padding: "8px 12px",
-    borderRadius: 6,
+    borderRadius: "var(--r6, 6px)",
     fontSize: 12.5,
     fontFamily: "inherit",
     cursor: busy ? "default" : "pointer",
     background: "transparent",
-    color: "var(--accent, #C9A227)",
-    border: "1px solid var(--accent, #C9A227)",
+    color: "var(--accent, var(--app-accent, #C9A227))",
+    border: "1px solid var(--accent, var(--app-accent, #C9A227))",
     fontWeight: 600,
     opacity: busy ? 0.5 : 1,
   };
@@ -6936,11 +6936,11 @@ function AnbieterChip({ anbieter, klein = false, verlinkt = false }) {
       style={{
         display: "inline-flex", alignItems: "center", gap: klein ? 4 : 6,
         padding: klein ? "3px 7px" : "6px 10px",
-        borderRadius: 6,
+        borderRadius: "var(--r6, 6px)",
         fontSize: klein ? 10.5 : 12.5,
         background: "transparent",
-        color: "#9A968C",
-        border: "1px solid #33333a",
+        color: "var(--text-dim, #9A968C)",
+        border: "1px solid var(--border-strong, #33333a)",
         maxWidth: "100%",
         textDecoration: "none",
         cursor: link ? "pointer" : "default",
@@ -6973,11 +6973,11 @@ function KeinAboChip({ klein = false }) {
       style={{
         display: "inline-flex", alignItems: "center",
         padding: klein ? "3px 7px" : "6px 10px",
-        borderRadius: 6,
+        borderRadius: "var(--r6, 6px)",
         fontSize: klein ? 10.5 : 12.5,
         background: "transparent",
-        color: "#55524c",
-        border: "1px dashed #2A2A2E",
+        color: "var(--text-faint, #55524c)",
+        border: "1px dashed var(--border, #2A2A2E)",
       }}
     >
       nicht im Abo
@@ -7011,8 +7011,8 @@ function AnbieterZeile({ anbieter }) {
         <span
           title={anbieter.slice(ANBIETER_IN_ZEILE).map((a) => a.name).join(", ")}
           style={{
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize: 10.5, color: "#77746c", padding: "3px 2px",
+            fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+            fontSize: 10.5, color: "var(--text-muted, #77746c)", padding: "3px 2px",
           }}
         >
           +{rest}
@@ -7036,18 +7036,18 @@ function VerfuegbarKarte({ anbieter, region }) {
   return (
     <div
       style={{
-        background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 12,
+        background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r12, 12px)",
         padding: 16, marginBottom: 20,
       }}
     >
       <div
         style={{
-          fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)",
-          fontFamily: "'JetBrains Mono', monospace", marginBottom: 10,
+          fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))",
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 10,
         }}
       >
         JETZT VERFÜGBAR{" "}
-        <span style={{ color: "#77746c" }}>{region}</span>
+        <span style={{ color: "var(--text-muted, #77746c)" }}>{region}</span>
       </div>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {anbieter.length === 0 ? (
@@ -7066,7 +7066,7 @@ function VerfuegbarKarte({ anbieter, region }) {
 function RegionEinstellung({ wahl, erkannt, onAendern }) {
   return (
     <div>
-      <div style={{ fontSize: 11, color: "#77746c", marginBottom: 12, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginBottom: 12, lineHeight: 1.5 }}>
         Für welches Land die Streaming-Verfügbarkeit gilt. Angezeigt werden
         nur Abo-Anbieter, nicht Leihen oder Kaufen. Die Einstellung gilt
         nur auf diesem Gerät und ändert nichts an der Sammlung.
@@ -7082,11 +7082,11 @@ function RegionEinstellung({ wahl, erkannt, onAendern }) {
               aria-pressed={aktiv}
               onClick={() => onAendern(w.key)}
               style={{
-                flex: "1 1 90px", padding: "10px", borderRadius: 6, fontSize: 13,
+                flex: "1 1 90px", padding: "10px", borderRadius: "var(--r6, 6px)", fontSize: 13,
                 cursor: "pointer", fontWeight: aktiv ? 700 : 400,
-                background: aktiv ? "var(--accent, #C9A227)" : "transparent",
-                color: aktiv ? "#17171A" : "#9A968C",
-                border: "1px solid " + (aktiv ? "var(--accent, #C9A227)" : "#33333a"),
+                background: aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "transparent",
+                color: aktiv ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
+                border: "1px solid " + (aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
               }}
             >
               {w.label}
@@ -7095,7 +7095,7 @@ function RegionEinstellung({ wahl, erkannt, onAendern }) {
         })}
       </div>
 
-      <div style={{ fontSize: 11, color: "#77746c", marginTop: 10, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 10, lineHeight: 1.5 }}>
         {wahl === "auto"
           ? "Aus Spracheinstellung bzw. Zeitzone dieses Geräts erkannt: " + erkannt +
             ". Wird weder DE noch IT erkannt, gilt Deutschland."
@@ -7127,7 +7127,7 @@ function AbbrechenKnopf({ titel, busy, onClick }) {
       aria-label={titel + ": abbrechen"}
       style={{
         flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "0 4px",
-        background: "transparent", border: "none", color: "#55524c",
+        background: "transparent", border: "none", color: "var(--text-faint, #55524c)",
         fontSize: 11.5, fontFamily: "inherit", whiteSpace: "nowrap",
         cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
       }}
@@ -7186,22 +7186,22 @@ function abgebrochenAusBackup(parsed) {
 function AbgebrochenZeile({ eintrag, busy, onZurueck, onLoeschen }) {
   const merkliste = merklisteLabel(eintrag.category);
   return (
-    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326" }}>
+    <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)" }}>
       {/* Gedaempft: abgedunkelt und entsaettigt. */}
       <div style={{ filter: "grayscale(0.7) brightness(0.6)", flexShrink: 0 }}>
         <Poster url={eintrag.poster} title={eintrag.title} size={34} />
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ ...ZEILEN_TITEL, color: "#77746c" }}>{eintrag.title}</div>
+        <div style={{ ...ZEILEN_TITEL, color: "var(--text-muted, #77746c)" }}>{eintrag.title}</div>
         {eintrag.abgebrochenAm > 0 && (
-          <div style={{ ...ZEILEN_META, color: "#55524c" }}>abgebrochen {datumKurz(eintrag.abgebrochenAm)}</div>
+          <div style={{ ...ZEILEN_META, color: "var(--text-faint, #55524c)" }}>abgebrochen {datumKurz(eintrag.abgebrochenAm)}</div>
         )}
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 6, flexWrap: "wrap" }}>
           <button
             onClick={onZurueck}
             disabled={busy}
             style={{
-              padding: "6px 0", background: "transparent", border: "none", color: "#9A968C",
+              padding: "6px 0", background: "transparent", border: "none", color: "var(--text-dim, #9A968C)",
               fontSize: 12, fontFamily: "inherit", cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
             }}
           >
@@ -7211,7 +7211,7 @@ function AbgebrochenZeile({ eintrag, busy, onZurueck, onLoeschen }) {
             onClick={onLoeschen}
             disabled={busy}
             style={{
-              padding: "6px 0", background: "transparent", border: "none", color: "#d9736a",
+              padding: "6px 0", background: "transparent", border: "none", color: "var(--danger, #d9736a)",
               fontSize: 12, fontFamily: "inherit", cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
             }}
           >
@@ -7227,13 +7227,13 @@ function AbgebrochenListe({ eintraege, busy, fehler, onZurueck, onLoeschen }) {
   const gruppen = abgebrochenGruppen(eintraege);
   return (
     <div>
-      <div style={{ fontSize: 11, color: "#77746c", marginBottom: 12, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginBottom: 12, lineHeight: 1.5 }}>
         Titel, die du nach kurzem Reinschauen abgebrochen hast. Sie zählen
         nirgends mit und werden nicht mehr vorgeschlagen.
       </div>
-      {fehler && <div style={{ color: "#d9736a", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
+      {fehler && <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
       {gruppen.length === 0 ? (
-        <div style={{ fontSize: 12.5, color: "#55524c", padding: "14px 0", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-faint, #55524c)", padding: "14px 0", lineHeight: 1.5 }}>
           Noch nichts abgebrochen. In „Am Schauen", in der Watchlist und beim
           Hinzufügen gibt es dafür die Aktion „Abbrechen".
         </div>
@@ -7243,8 +7243,8 @@ function AbgebrochenListe({ eintraege, busy, fehler, onZurueck, onLoeschen }) {
             <div
               style={{
                 display: "flex", alignItems: "center", gap: 8, marginTop: 6, marginBottom: 2,
-                fontSize: 11, letterSpacing: 1, color: "#9A968C",
-                fontFamily: "'JetBrains Mono', monospace",
+                fontSize: 11, letterSpacing: 1, color: "var(--text-dim, #9A968C)",
+                fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
               }}
             >
               <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: accentFor(g.kategorie.key), opacity: 0.7 }} />
@@ -7276,7 +7276,7 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
   const meta = zeilenMeta(eintrag);
   const entfernenText = "Aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen";
   return (
-    <div className="listen-eintrag" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326", animationDelay: listenVersatz(reihe) }}>
+    <div className="listen-eintrag" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", animationDelay: listenVersatz(reihe) }}>
       <Poster url={eintrag.poster} title={eintrag.title} size={34} vorrang={vorrang} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={ZEILEN_TITEL}>{eintrag.title}</div>
@@ -7305,8 +7305,8 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
             aria-label={eintrag.title + ": " + amSchauenLabelText + " beginnen"}
             style={{
               ...SYMBOL_KNOPF,
-              borderRadius: 6, fontSize: 12,
-              color: "#9A968C", border: "1px solid #33333a",
+              borderRadius: "var(--r6, 6px)", fontSize: 12,
+              color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
               cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
             }}
           >
@@ -7320,7 +7320,7 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
             aria-label={eintrag.title + " aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen"}
             style={{
               ...SYMBOL_KNOPF,
-              border: "none", color: "#d9736a", fontSize: 18,
+              border: "none", color: "var(--danger, #d9736a)", fontSize: 18,
               cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
             }}
           >
@@ -7385,13 +7385,13 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
   const kannBewerten = !!onBewerten && istVorgemerkt(eintrag);
 
   const zahlenfeld = {
-    width: 54, boxSizing: "border-box", background: "#141416",
-    border: "1px solid #33333a", borderRadius: 6, padding: "6px 8px",
-    color: "#EDEAE3", fontSize: 14, fontFamily: "'JetBrains Mono', monospace",
+    width: 54, boxSizing: "border-box", background: "var(--surface-2, #141416)",
+    border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r6, 6px)", padding: "6px 8px",
+    color: "var(--text, #EDEAE3)", fontSize: 14, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
   };
 
   return (
-    <div className="listen-eintrag" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326", animationDelay: listenVersatz(reihe) }}>
+    <div className="listen-eintrag" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", animationDelay: listenVersatz(reihe) }}>
       <Poster url={eintrag.poster} title={eintrag.title} size={34} vorrang={vorrang} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={ZEILEN_TITEL}>{eintrag.title}</div>
@@ -7402,7 +7402,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
              daneben. */
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             <div
-              style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "#2A2A2E", overflow: "hidden" }}
+              style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "var(--border, #2A2A2E)", overflow: "hidden" }}
               role="progressbar"
               aria-valuenow={stand.folge}
               aria-valuemin={0}
@@ -7416,7 +7416,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
               title="Staffel und Folge von Hand setzen"
               style={{
                 flexShrink: 0, background: "transparent", border: "none", padding: 0,
-                color: "#9A968C", fontFamily: "'JetBrains Mono', monospace", fontSize: 11,
+                color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11,
                 cursor: "pointer", whiteSpace: "nowrap",
               }}
             >
@@ -7433,7 +7433,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
         )}
         {stand && offen && (
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
-            <label style={{ fontSize: 11, color: "#77746c", fontFamily: "'JetBrains Mono', monospace" }}>
+            <label style={{ fontSize: 11, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
               S
               <input
                 type="number"
@@ -7444,7 +7444,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
                 style={{ ...zahlenfeld, marginLeft: 4 }}
               />
             </label>
-            <label style={{ fontSize: 11, color: "#77746c", fontFamily: "'JetBrains Mono', monospace" }}>
+            <label style={{ fontSize: 11, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
               F
               <input
                 type="number"
@@ -7459,7 +7459,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
               onClick={uebernehmen}
               disabled={busy}
               style={{
-                padding: "6px 10px", borderRadius: 6, fontSize: 12, cursor: busy ? "default" : "pointer",
+                padding: "6px 10px", borderRadius: "var(--r6, 6px)", fontSize: 12, cursor: busy ? "default" : "pointer",
                 background: "transparent", color: akzent, border: "1px solid " + akzent,
                 fontWeight: 600, opacity: busy ? 0.5 : 1,
               }}
@@ -7469,8 +7469,8 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
             <button
               onClick={() => setOffen(false)}
               style={{
-                padding: "6px 10px", borderRadius: 6, fontSize: 12, cursor: "pointer",
-                background: "transparent", color: "#9A968C", border: "1px solid #33333a",
+                padding: "6px 10px", borderRadius: "var(--r6, 6px)", fontSize: 12, cursor: "pointer",
+                background: "transparent", color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
               }}
             >
               Abbrechen
@@ -7497,9 +7497,9 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
               aria-label={eintrag.title + ": eine Folge weiter"}
               style={{
                 ...SYMBOL_KNOPF,
-                borderRadius: 6, fontSize: 13, fontWeight: 700,
-                color: weiterMoeglich ? akzent : "#3a3a40",
-                border: "1px solid " + (weiterMoeglich ? akzent : "#232326"),
+                borderRadius: "var(--r6, 6px)", fontSize: 13, fontWeight: 700,
+                color: weiterMoeglich ? akzent : "var(--off, #3a3a40)",
+                border: "1px solid " + (weiterMoeglich ? akzent : "var(--line, #232326)"),
                 cursor: weiterMoeglich ? "pointer" : "default",
               }}
             >
@@ -7519,7 +7519,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
             aria-label={eintrag.title + ": " + ausLabel + " beenden"}
             style={{
               ...SYMBOL_KNOPF,
-              border: "none", color: "#9A968C", fontSize: 18,
+              border: "none", color: "var(--text-dim, #9A968C)", fontSize: 18,
               cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
             }}
           >
@@ -7892,7 +7892,7 @@ function sichtbareVorschlaege(vorschlaege, bekannt, vorgemerkt, grenze, bestand,
 
 function EmpfehlungsZeile({ vorschlag, busy, vorgemerkt, onWatchlist }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid #232326" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderBottom: "1px solid var(--line, #232326)" }}>
       <Poster url={vorschlag.poster} title={vorschlag.title} size={34} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: 14.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
@@ -7902,7 +7902,7 @@ function EmpfehlungsZeile({ vorschlag, busy, vorgemerkt, onWatchlist }) {
             die uebrigen Meta-Angaben in den Listen. Die Begruendung darf
             umbrechen — sie ist der Grund, warum der Titel hier steht. */}
         {(vorschlag.year || vorschlag.begruendung) && (
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#77746c", marginTop: 2, lineHeight: 1.45 }}>
+          <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 2, lineHeight: 1.45 }}>
             {vorschlag.year ? String(vorschlag.year) : ""}
             {vorschlag.year && vorschlag.begruendung ? " · " : ""}
             {vorschlag.begruendung || ""}
@@ -7910,15 +7910,15 @@ function EmpfehlungsZeile({ vorschlag, busy, vorgemerkt, onWatchlist }) {
         )}
       </div>
       {vorgemerkt ? (
-        <span style={{ fontSize: 12.5, color: "#77746c", flexShrink: 0 }}>✓ vorgemerkt</span>
+        <span style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", flexShrink: 0 }}>✓ vorgemerkt</span>
       ) : (
         <button
           onClick={onWatchlist}
           disabled={busy}
           style={{
-            flexShrink: 0, padding: "8px 10px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
-            background: "transparent", color: "var(--accent, #C9A227)",
-            border: "1px solid var(--accent, #C9A227)", fontWeight: 600, opacity: busy ? 0.5 : 1,
+            flexShrink: 0, padding: "8px 10px", borderRadius: "var(--r6, 6px)", fontSize: 12.5, cursor: "pointer",
+            background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+            border: "1px solid var(--accent, var(--app-accent, #C9A227))", fontWeight: 600, opacity: busy ? 0.5 : 1,
           }}
         >
           + Watchlist
@@ -8008,7 +8008,7 @@ function Empfehlungen({ category, profil, bekannt, bestand, busy, onWatchlist })
   if (!hatProfil && !zustand.laeuft) {
     return (
       <EmpfehlungsRahmen>
-        <div style={{ fontSize: 12.5, color: "#77746c", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5 }}>
           Sobald ein paar Titel bewertet sind, entsteht daraus ein
           Geschmacksprofil — und hier stehen dazu passende Vorschläge.
         </div>
@@ -8019,16 +8019,16 @@ function Empfehlungen({ category, profil, bekannt, bestand, busy, onWatchlist })
   return (
     <EmpfehlungsRahmen>
       {zustand.laeuft && (
-        <div style={{ fontSize: 13, color: "#9A968C" }}>Vorschläge werden geholt…</div>
+        <div style={{ fontSize: 13, color: "var(--text-dim, #9A968C)" }}>Vorschläge werden geholt…</div>
       )}
       {!zustand.laeuft && zustand.fehler && (
-        <div style={{ color: "#d9736a", fontSize: 12.5 }}>{zustand.fehler}</div>
+        <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5 }}>{zustand.fehler}</div>
       )}
       {!zustand.laeuft && !zustand.fehler && zustand.hinweis && (
-        <div style={{ fontSize: 12.5, color: "#77746c", lineHeight: 1.5 }}>{zustand.hinweis}</div>
+        <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5 }}>{zustand.hinweis}</div>
       )}
       {!zustand.laeuft && !zustand.fehler && !zustand.hinweis && sichtbar.length === 0 && (
-        <div style={{ fontSize: 12.5, color: "#77746c", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5 }}>
           Gerade nichts Neues — was zum Profil passt, hast du schon
           bewertet oder vorgemerkt.
         </div>
@@ -8053,11 +8053,11 @@ function Empfehlungen({ category, profil, bekannt, bestand, busy, onWatchlist })
 /* Gemeinsamer Rahmen — dieselbe Karte wie beim Hinzufuegen-Block. */
 function EmpfehlungsRahmen({ children }) {
   return (
-    <div style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid #232326" }}>
-      <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>
+    <div style={{ marginTop: 28, paddingTop: 20, borderTop: "1px solid var(--line, #232326)" }}>
+      <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 6 }}>
         EMPFEHLUNGEN FÜR DICH
       </div>
-      <div style={{ fontSize: 11.5, color: "#77746c", lineHeight: 1.5, marginBottom: 12 }}>
+      <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginBottom: 12 }}>
         Aus dem, was du am besten bewertest: Genres, Regie und Jahrzehnte.
       </div>
       {children}
@@ -8268,8 +8268,8 @@ function NeueStaffelBadge() {
   return (
     <span
       style={{
-        fontFamily: "'JetBrains Mono', monospace", fontSize: 9.5, letterSpacing: 0.5,
-        color: "var(--accent, #C9A227)", border: "1px solid var(--accent, #C9A227)",
+        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 9.5, letterSpacing: 0.5,
+        color: "var(--accent, var(--app-accent, #C9A227))", border: "1px solid var(--accent, var(--app-accent, #C9A227))",
         borderRadius: 4, padding: "1px 5px", flexShrink: 0, whiteSpace: "nowrap",
       }}
       title="Die Quelle führt mehr Staffeln, als hier erfasst sind."
@@ -8345,10 +8345,10 @@ function SterneEingabe({ wert, onAendern }) {
         aria-pressed={wert === 0}
         onClick={() => onAendern(0)}
         style={{
-          padding: "4px 10px", borderRadius: 6, fontSize: 12.5, fontFamily: "'JetBrains Mono', monospace",
-          background: wert === 0 ? "var(--accent, #C9A227)" : "transparent",
-          color: wert === 0 ? "#17171A" : "#9A968C",
-          border: "1px solid " + (wert === 0 ? "var(--accent, #C9A227)" : "#33333a"), cursor: "pointer",
+          padding: "4px 10px", borderRadius: "var(--r6, 6px)", fontSize: 12.5, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+          background: wert === 0 ? "var(--accent, var(--app-accent, #C9A227))" : "transparent",
+          color: wert === 0 ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
+          border: "1px solid " + (wert === 0 ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"), cursor: "pointer",
         }}
       >
         0
@@ -8366,10 +8366,10 @@ function BewertungsArtReiter({ schnell, onAendern }) {
       aria-selected={aktiv}
       onClick={() => onAendern(wert)}
       style={{
-        flex: 1, padding: "9px 10px", borderRadius: 6, fontSize: 13, fontFamily: "inherit", cursor: "pointer",
-        background: aktiv ? "var(--accent, #C9A227)" : "transparent",
-        color: aktiv ? "#17171A" : "#9A968C",
-        border: "1px solid " + (aktiv ? "var(--accent, #C9A227)" : "#33333a"),
+        flex: 1, padding: "9px 10px", borderRadius: "var(--r6, 6px)", fontSize: 13, fontFamily: "inherit", cursor: "pointer",
+        background: aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "transparent",
+        color: aktiv ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
+        border: "1px solid " + (aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
         fontWeight: aktiv ? 700 : 400,
       }}
     >
@@ -8500,8 +8500,8 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
   }
 
   return (
-    <div style={{ background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 12, padding: 20, marginBottom: 28 }}>
-      <div style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace", marginBottom: 14 }}>
+    <div style={{ background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r12, 12px)", padding: 20, marginBottom: 28 }}>
+      <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 14 }}>
         {categoryLabel.toUpperCase()} · BEWERTUNGSFORMULAR
       </div>
 
@@ -8511,8 +8511,8 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
       {hinweis && (
         <div
           style={{
-            background: "#141416", border: "1px dashed var(--accent, #C9A227)", borderRadius: 8,
-            padding: 12, marginBottom: 16, fontSize: 12.5, color: "#9A968C", lineHeight: 1.5,
+            background: "var(--surface-2, #141416)", border: "1px dashed var(--accent, var(--app-accent, #C9A227))", borderRadius: "var(--r8, 8px)",
+            padding: 12, marginBottom: 16, fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5,
           }}
         >
           {hinweis}
@@ -8521,7 +8521,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
 
       {schnellAngeboten && <BewertungsArtReiter schnell={schnell} onAendern={setSchnellGewaehlt} />}
 
-      <label style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
+      <label style={{ fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
         TITEL
       </label>
       <input
@@ -8530,12 +8530,12 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
         onChange={(e) => setTitle(e.target.value)}
         placeholder="Titel eingeben"
         style={{
-          width: "100%", boxSizing: "border-box", background: "#141416", border: "1px solid #33333a",
-          borderRadius: 8, padding: "14px 12px", color: "#EDEAE3", fontSize: 16, marginTop: 6, marginBottom: 18,
+          width: "100%", boxSizing: "border-box", background: "var(--surface-2, #141416)", border: "1px solid var(--border-strong, #33333a)",
+          borderRadius: "var(--r8, 8px)", padding: "14px 12px", color: "var(--text, #EDEAE3)", fontSize: 16, marginTop: 6, marginBottom: 18,
         }}
       />
 
-      <label style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
+      <label style={{ fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
         POSTER-URL (OPTIONAL)
       </label>
       <div style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 6, marginBottom: 22 }}>
@@ -8545,22 +8545,22 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
           onChange={(e) => setPoster(e.target.value)}
           placeholder="https://..."
           style={{
-            flex: 1, boxSizing: "border-box", background: "#141416", border: "1px solid #33333a",
-            borderRadius: 8, padding: "14px 12px", color: "#EDEAE3", fontSize: 14,
+            flex: 1, boxSizing: "border-box", background: "var(--surface-2, #141416)", border: "1px solid var(--border-strong, #33333a)",
+            borderRadius: "var(--r8, 8px)", padding: "14px 12px", color: "var(--text, #EDEAE3)", fontSize: 14,
           }}
         />
         {poster.trim() && <Poster url={poster.trim()} title={title} size={44} />}
       </div>
 
       {schnell && (
-        <div style={{ marginBottom: 8, padding: "16px 14px", background: "#141416", border: "1px dashed var(--accent, #C9A227)", borderRadius: 8 }}>
+        <div style={{ marginBottom: 8, padding: "16px 14px", background: "var(--surface-2, #141416)", border: "1px dashed var(--accent, var(--app-accent, #C9A227))", borderRadius: "var(--r8, 8px)" }}>
           <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>Deine Bewertung</div>
-          <div style={{ fontSize: 12, color: "#77746c", marginBottom: 12 }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", marginBottom: 12 }}>
             Nur die Endnote: links auf einen Stern tippen für einen halben, rechts für einen ganzen.
             Alle Kriterien und das Bauchgefühl bekommen denselben Wert — ausführlich nachbessern geht jederzeit.
           </div>
           <SterneEingabe wert={schnellSterne} onAendern={sterneVergeben} />
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5, color: "#9A968C", marginTop: 10 }}>
+          <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 10 }}>
             {schnellSterne === null
               ? "Noch keine Sterne vergeben"
               : sterneText(schnellSterne) + " von 5 Sternen = Endnote " + (schnellSterne * 2).toFixed(2)}
@@ -8581,7 +8581,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
             />
           ))}
 
-          <div style={{ marginTop: 6, marginBottom: 4, padding: "16px 14px", background: "#141416", border: "1px dashed var(--accent, #C9A227)", borderRadius: 8 }}>
+          <div style={{ marginTop: 6, marginBottom: 4, padding: "16px 14px", background: "var(--surface-2, #141416)", border: "1px dashed var(--accent, var(--app-accent, #C9A227))", borderRadius: "var(--r8, 8px)" }}>
             <Slider
               label="Bauchgefühl (rein subjektiv)"
               weightLabel="25%"
@@ -8596,15 +8596,15 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
       {staffelnMoeglich && !schnell && (
         <div style={{ marginTop: 18, marginBottom: 4 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-            <span style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
+            <span style={{ fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
               STAFFELN (OPTIONAL)
             </span>
             <button
               onClick={staffelHinzufuegen}
               style={{
-                padding: "8px 12px", borderRadius: 6, fontSize: 13, cursor: "pointer",
-                background: "transparent", color: "var(--accent, #C9A227)",
-                border: "1px solid var(--accent, #C9A227)", fontWeight: 600,
+                padding: "8px 12px", borderRadius: "var(--r6, 6px)", fontSize: 13, cursor: "pointer",
+                background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+                border: "1px solid var(--accent, var(--app-accent, #C9A227))", fontWeight: 600,
               }}
             >
               + Staffel
@@ -8612,14 +8612,14 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
           </div>
 
           {!mitStaffeln ? (
-            <div style={{ fontSize: 11.5, color: "#77746c", lineHeight: 1.5 }}>
+            <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5 }}>
               Ohne Staffeln bleibt es bei der Einzelbewertung oben. Die erste
               Staffel übernimmt die dortigen Werte, die Endnote ändert sich
               dadurch nicht.
             </div>
           ) : (
             <>
-              <div style={{ fontSize: 11.5, color: "#77746c", lineHeight: 1.5, marginBottom: 12 }}>
+              <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginBottom: 12 }}>
                 Die Endnote ist der nach der Gewichtung gemittelte
                 Durchschnitt aller Staffelnoten. Wird die letzte Staffel
                 gelöscht, gilt wieder die Einzelbewertung.
@@ -8628,15 +8628,15 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
                 const fertig = isValuesComplete(sn.values, category) && typeof sn.personal === "number";
                 const aufgeklappt = offen === i;
                 return (
-                  <div key={i} style={{ border: "1px solid #2A2A2E", borderRadius: 8, marginBottom: 10, overflow: "hidden" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "#141416" }}>
+                  <div key={i} style={{ border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r8, 8px)", marginBottom: 10, overflow: "hidden" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: "var(--surface-2, #141416)" }}>
                       <button
                         onClick={() => setOffen(aufgeklappt ? null : i)}
-                        style={{ flex: 1, textAlign: "left", background: "transparent", border: "none", color: "#EDEAE3", fontSize: 14.5, fontWeight: 600, cursor: "pointer", padding: 0 }}
+                        style={{ flex: 1, textAlign: "left", background: "transparent", border: "none", color: "var(--text, #EDEAE3)", fontSize: 14.5, fontWeight: 600, cursor: "pointer", padding: 0 }}
                       >
                         {aufgeklappt ? "▾" : "▸"} Staffel {i + 1}
                         {seasonPercent(sn) !== SEASON_PERCENT_DEFAULT && (
-                          <span style={{ color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, marginLeft: 8 }}>
+                          <span style={{ color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, marginLeft: 8 }}>
                             {seasonPercent(sn)} %
                           </span>
                         )}
@@ -8644,13 +8644,13 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
                       {fertig ? (
                         <ScoreBadge score={seasonScore(sn, category)} />
                       ) : (
-                        <span style={{ fontSize: 12, color: "#d9736a" }}>unvollständig</span>
+                        <span style={{ fontSize: 12, color: "var(--danger, #d9736a)" }}>unvollständig</span>
                       )}
                       <button
                         onClick={() => staffelLoeschen(i)}
                         title={"Staffel " + (i + 1) + " löschen"}
                         aria-label={"Staffel " + (i + 1) + " löschen"}
-                        style={{ background: "transparent", border: "none", color: "#d9736a", fontSize: 18, cursor: "pointer", padding: "0 4px", lineHeight: 1 }}
+                        style={{ background: "transparent", border: "none", color: "var(--danger, #d9736a)", fontSize: 18, cursor: "pointer", padding: "0 4px", lineHeight: 1 }}
                       >
                         ×
                       </button>
@@ -8670,7 +8670,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
                             }
                           />
                         ))}
-                        <div style={{ padding: "16px 14px", background: "#141416", border: "1px dashed var(--accent, #C9A227)", borderRadius: 8 }}>
+                        <div style={{ padding: "16px 14px", background: "var(--surface-2, #141416)", border: "1px dashed var(--accent, var(--app-accent, #C9A227))", borderRadius: "var(--r8, 8px)" }}>
                           <Slider
                             label="Bauchgefühl (rein subjektiv)"
                             weightLabel="25%"
@@ -8685,7 +8685,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
                         <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 14 }}>
                           <label style={{ fontSize: 13.5, fontWeight: 600, flex: 1 }}>
                             Gewichtung
-                            <span style={{ display: "block", fontSize: 11.5, color: "#77746c", fontWeight: 400, marginTop: 2 }}>
+                            <span style={{ display: "block", fontSize: 11.5, color: "var(--text-muted, #77746c)", fontWeight: 400, marginTop: 2 }}>
                               Anteil an der Endnote · 100 % = normal, 0 % = zählt nicht,
                               200 % = doppelt
                             </span>
@@ -8705,15 +8705,15 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
         </div>
       )}
 
-      <div style={{ fontSize: 13.5, color: "#9A968C", marginTop: 12, lineHeight: 1.8 }}>
+      <div style={{ fontSize: 13.5, color: "var(--text-dim, #9A968C)", marginTop: 12, lineHeight: 1.8 }}>
         Kriterien-Note:{" "}
-        <strong style={{ color: "#EDEAE3" }}>
+        <strong style={{ color: "var(--text, #EDEAE3)" }}>
           {typeof criteriaScore === "number" ? criteriaScore.toFixed(2) : "–"}
         </strong>
         {complete && (
           <>
             {" "}· Endnote (live):{" "}
-            <strong style={{ color: "var(--accent, #C9A227)", fontSize: 16 }}>
+            <strong style={{ color: "var(--accent, var(--app-accent, #C9A227))", fontSize: 16 }}>
               {typeof finalScore === "number" ? finalScore.toFixed(2) : "unbewertet"}
             </strong>
           </>
@@ -8721,7 +8721,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
       </div>
 
       {touched && !complete && (
-        <div style={{ color: "#d9736a", fontSize: 13, marginTop: 10 }}>
+        <div style={{ color: "var(--danger, #d9736a)", fontSize: 13, marginTop: 10 }}>
           {schnell
             ? "Bitte Titel eingeben und Sterne vergeben."
             : mitStaffeln
@@ -8734,8 +8734,8 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
         <button
           onClick={handleSave}
           style={{
-            flex: 1, padding: "15px", background: complete ? "var(--accent, #C9A227)" : "#3a3a3f",
-            color: complete ? "#17171A" : "#77746c", border: "none", borderRadius: 8,
+            flex: 1, padding: "15px", background: complete ? "var(--accent, var(--app-accent, #C9A227))" : "var(--off-2, #3a3a3f)",
+            color: complete ? "var(--on-accent, #17171A)" : "var(--text-muted, #77746c)", border: "none", borderRadius: "var(--r8, 8px)",
             fontWeight: 700, fontSize: 15.5, cursor: "pointer",
           }}
         >
@@ -8744,8 +8744,8 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
         <button
           onClick={onCancel}
           style={{
-            padding: "15px 18px", background: "transparent", color: "#9A968C",
-            border: "1px solid #33333a", borderRadius: 8, cursor: "pointer", fontSize: 15,
+            padding: "15px 18px", background: "transparent", color: "var(--text-dim, #9A968C)",
+            border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", cursor: "pointer", fontSize: 15,
           }}
         >
           Abbrechen
@@ -8792,10 +8792,10 @@ function AngabenZeile({ eintrag, mitImdb, farbe }) {
     <div
       className={nurImdb ? "nur-desktop-block" : undefined}
       style={{
-        fontFamily: "'JetBrains Mono', monospace",
+        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
         fontSize: 11,
         // Heller nur auf den Podest-Plaetzen (siehe Rangliste).
-        color: farbe || "#77746c",
+        color: farbe || "var(--text-muted, #77746c)",
         marginTop: 2,
         whiteSpace: "nowrap",
         overflow: "hidden",
@@ -8820,7 +8820,7 @@ function StiftKnopf({ title, onClick }) {
       title={title}
       aria-label={title}
       style={{
-        background: "transparent", border: "none", color: "#77746c",
+        background: "transparent", border: "none", color: "var(--text-muted, #77746c)",
         fontSize: 13, cursor: "pointer", padding: "0 4px", lineHeight: 1,
       }}
     >
@@ -8831,14 +8831,14 @@ function StiftKnopf({ title, onClick }) {
 
 /* Beschriftung im Eingabeblock — derselbe Stil wie im Bewertungsformular. */
 const angabenLabel = {
-  fontSize: 12, letterSpacing: 1, color: "#9A968C",
-  fontFamily: "'JetBrains Mono', monospace",
+  fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)",
+  fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
 };
 
 const angabenFeld = {
-  width: "100%", boxSizing: "border-box", background: "#141416",
-  border: "1px solid #33333a", borderRadius: 8, padding: "12px",
-  color: "#EDEAE3", fontSize: 15, marginTop: 6,
+  width: "100%", boxSizing: "border-box", background: "var(--surface-2, #141416)",
+  border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", padding: "12px",
+  color: "var(--text, #EDEAE3)", fontSize: 15, marginTop: 6,
 };
 
 /* ------------------------------------------------------------
@@ -8866,7 +8866,7 @@ function AngabenEditor({ entry, regieLabel, busy, onSave, onCancel }) {
   }
 
   return (
-    <div style={{ background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 12, padding: 16, marginBottom: 20 }}>
+    <div style={{ background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r12, 12px)", padding: 16, marginBottom: 20 }}>
       <div style={{ ...angabenLabel, marginBottom: 12 }}>ANGABEN BEARBEITEN</div>
 
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 14 }}>
@@ -8879,7 +8879,7 @@ function AngabenEditor({ entry, regieLabel, busy, onSave, onCancel }) {
             placeholder="z. B. 1999"
             value={jahr}
             onChange={(e) => setJahr(e.target.value)}
-            style={{ ...angabenFeld, fontFamily: "'JetBrains Mono', monospace" }}
+            style={{ ...angabenFeld, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}
           />
         </div>
         <div style={{ flex: "1 1 110px", minWidth: 0 }}>
@@ -8894,7 +8894,7 @@ function AngabenEditor({ entry, regieLabel, busy, onSave, onCancel }) {
             placeholder="0–10"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            style={{ ...angabenFeld, fontFamily: "'JetBrains Mono', monospace" }}
+            style={{ ...angabenFeld, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}
           />
         </div>
       </div>
@@ -8909,7 +8909,7 @@ function AngabenEditor({ entry, regieLabel, busy, onSave, onCancel }) {
         style={{ ...angabenFeld, marginBottom: 4 }}
       />
 
-      <div style={{ fontSize: 11.5, color: "#77746c", lineHeight: 1.5, marginTop: 10 }}>
+      <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginTop: 10 }}>
         Leere Felder löschen den jeweiligen Wert. Von Hand eingetragene
         Angaben werden von der automatischen Suche nicht überschrieben.
       </div>
@@ -8919,8 +8919,8 @@ function AngabenEditor({ entry, regieLabel, busy, onSave, onCancel }) {
           onClick={speichern}
           disabled={busy}
           style={{
-            flex: 1, padding: "13px", background: "var(--accent, #C9A227)", color: "#17171A",
-            border: "none", borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: "pointer",
+            flex: 1, padding: "13px", background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
+            border: "none", borderRadius: "var(--r8, 8px)", fontWeight: 700, fontSize: 15, cursor: "pointer",
             opacity: busy ? 0.5 : 1,
           }}
         >
@@ -8929,8 +8929,8 @@ function AngabenEditor({ entry, regieLabel, busy, onSave, onCancel }) {
         <button
           onClick={onCancel}
           style={{
-            padding: "13px 18px", background: "transparent", color: "#9A968C",
-            border: "1px solid #33333a", borderRadius: 8, cursor: "pointer", fontSize: 15,
+            padding: "13px 18px", background: "transparent", color: "var(--text-dim, #9A968C)",
+            border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", cursor: "pointer", fontSize: 15,
           }}
         >
           Abbrechen
@@ -8968,7 +8968,7 @@ function ErstsichtungKarte({ zeit, eigen, category, onBearbeiten }) {
       }
       style={{
         display: "inline-flex", alignItems: "baseline", gap: 8, flexWrap: "wrap",
-        background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 8,
+        background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r8, 8px)",
         padding: "6px 12px", maxWidth: "100%",
       }}
     >
@@ -8977,8 +8977,8 @@ function ErstsichtungKarte({ zeit, eigen, category, onBearbeiten }) {
           "ERSTMALS / GESCHAUT" liest sich schlechter. */}
       <span
         style={{
-          fontSize: 11, letterSpacing: 1, color: "#9A968C",
-          fontFamily: "'JetBrains Mono', monospace", whiteSpace: "nowrap",
+          fontSize: 11, letterSpacing: 1, color: "var(--text-dim, #9A968C)",
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", whiteSpace: "nowrap",
         }}
       >
         {erstsichtungLabel(category)}
@@ -8987,18 +8987,18 @@ function ErstsichtungKarte({ zeit, eigen, category, onBearbeiten }) {
         <>
           <span
             style={{
-              fontFamily: "'JetBrains Mono', monospace", fontSize: 14, fontWeight: 700,
-              color: eigen ? "#EDEAE3" : "#77746c",
+              fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 14, fontWeight: 700,
+              color: eigen ? "var(--text, #EDEAE3)" : "var(--text-muted, #77746c)",
             }}
           >
             {datumKurz(zeit)}
           </span>
           {!eigen && (
-            <span style={{ fontSize: 10.5, color: "#77746c" }}>(Bewertungsdatum)</span>
+            <span style={{ fontSize: 10.5, color: "var(--text-muted, #77746c)" }}>(Bewertungsdatum)</span>
           )}
         </>
       ) : (
-        <span style={{ fontSize: 12.5, color: "#77746c" }}>eintragen</span>
+        <span style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)" }}>eintragen</span>
       )}
       <StiftKnopf title="Erstsichtung bearbeiten" onClick={onBearbeiten} />
     </span>
@@ -9021,7 +9021,7 @@ function ErstsichtungEditor({ zeit, eigen, category, busy, onSave, onCancel }) {
   }
 
   return (
-    <div style={{ background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 12, padding: 16, marginBottom: 20 }}>
+    <div style={{ background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r12, 12px)", padding: 16, marginBottom: 20 }}>
       {/* Dieselbe Beschriftung wie auf der Karte, die ihn aufmacht. */}
       <div style={{ ...angabenLabel, marginBottom: 12 }}>{erstsichtungLabel(category)}</div>
 
@@ -9031,10 +9031,10 @@ function ErstsichtungEditor({ zeit, eigen, category, busy, onSave, onCancel }) {
         type="date"
         value={wert}
         onChange={(e) => setWert(e.target.value)}
-        style={{ ...angabenFeld, fontFamily: "'JetBrains Mono', monospace", marginBottom: 4 }}
+        style={{ ...angabenFeld, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 4 }}
       />
 
-      <div style={{ fontSize: 11.5, color: "#77746c", lineHeight: 1.5, marginTop: 10 }}>
+      <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginTop: 10 }}>
         Ohne eigenes Datum zeigt die App das Bewertungsdatum. Der Sehzähler
         und weitere Durchgänge ändern diesen Wert nicht — festgehalten wird
         die Erstsichtung.
@@ -9045,8 +9045,8 @@ function ErstsichtungEditor({ zeit, eigen, category, busy, onSave, onCancel }) {
           onClick={speichern}
           disabled={busy}
           style={{
-            flex: "1 1 120px", padding: "13px", background: "var(--accent, #C9A227)", color: "#17171A",
-            border: "none", borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: "pointer",
+            flex: "1 1 120px", padding: "13px", background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
+            border: "none", borderRadius: "var(--r8, 8px)", fontWeight: 700, fontSize: 15, cursor: "pointer",
             opacity: busy ? 0.5 : 1,
           }}
         >
@@ -9057,8 +9057,8 @@ function ErstsichtungEditor({ zeit, eigen, category, busy, onSave, onCancel }) {
           disabled={busy || !eigen}
           title={eigen ? "Eigenes Datum entfernen" : "Es ist kein eigenes Datum eingetragen"}
           style={{
-            padding: "13px 18px", background: "transparent", color: "#9A968C",
-            border: "1px solid #33333a", borderRadius: 8,
+            padding: "13px 18px", background: "transparent", color: "var(--text-dim, #9A968C)",
+            border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
             cursor: busy || !eigen ? "default" : "pointer", fontSize: 15,
             opacity: busy || !eigen ? 0.5 : 1,
           }}
@@ -9068,8 +9068,8 @@ function ErstsichtungEditor({ zeit, eigen, category, busy, onSave, onCancel }) {
         <button
           onClick={onCancel}
           style={{
-            padding: "13px 18px", background: "transparent", color: "#9A968C",
-            border: "1px solid #33333a", borderRadius: 8, cursor: "pointer", fontSize: 15,
+            padding: "13px 18px", background: "transparent", color: "var(--text-dim, #9A968C)",
+            border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", cursor: "pointer", fontSize: 15,
           }}
         >
           Abbrechen
@@ -9102,8 +9102,8 @@ function AmSchauenSchalter({ an, label, busy, onChange }) {
         display: "inline-flex", alignItems: "center", gap: 8,
         padding: "6px 12px", borderRadius: 999, fontFamily: "inherit", fontSize: 13,
         background: "transparent",
-        color: an ? "var(--accent, #C9A227)" : "#9A968C",
-        border: "1px solid " + (an ? "var(--accent, #C9A227)" : "#33333a"),
+        color: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
+        border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
         fontWeight: an ? 700 : 400,
         cursor: busy ? "default" : "pointer",
         opacity: busy ? 0.5 : 1,
@@ -9113,7 +9113,7 @@ function AmSchauenSchalter({ an, label, busy, onChange }) {
         aria-hidden="true"
         style={{
           width: 8, height: 8, borderRadius: 999, flexShrink: 0,
-          background: an ? "var(--accent, #C9A227)" : "#3a3a40",
+          background: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--off, #3a3a40)",
         }}
       />
       {label}
@@ -9133,9 +9133,9 @@ function ZaehlerFeld({ label, wert, busy, onChange }) {
   const knopf = (aktiv) => ({
     width: 26, height: 26, lineHeight: 1, padding: 0,
     background: "transparent",
-    border: "1px solid " + (aktiv ? "#33333a" : "#232326"),
-    borderRadius: 6,
-    color: aktiv ? "#9A968C" : "#3a3a40",
+    border: "1px solid " + (aktiv ? "var(--border-strong, #33333a)" : "var(--line, #232326)"),
+    borderRadius: "var(--r6, 6px)",
+    color: aktiv ? "var(--text-dim, #9A968C)" : "var(--off, #3a3a40)",
     fontSize: 15, cursor: aktiv ? "pointer" : "default",
     fontFamily: "inherit",
   });
@@ -9156,7 +9156,7 @@ function ZaehlerFeld({ label, wert, busy, onChange }) {
         −
       </button>
       <strong
-        style={{ color: "#EDEAE3", fontFamily: "'JetBrains Mono', monospace", minWidth: 28, textAlign: "center" }}
+        style={{ color: "var(--text, #EDEAE3)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", minWidth: 28, textAlign: "center" }}
       >
         {wert}×
       </strong>
@@ -9214,12 +9214,12 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
   return (
     <div
       className={geht ? "seite-raus" : "seite-rein"}
-      style={{ position: "fixed", inset: 0, background: "#17171A", zIndex: 50, overflowY: "auto", WebkitOverflowScrolling: "touch" }}
+      style={{ position: "fixed", inset: 0, background: "var(--bg, #17171A)", zIndex: 50, overflowY: "auto", WebkitOverflowScrolling: "touch" }}
     >
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 40px" }}>
         <button
           onClick={zurueck}
-          style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+          style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
         >
           ← Zurück
         </button>
@@ -9229,18 +9229,18 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             <Poster url={entry.poster} title={entry.title} size={72} />
           </div>
           <div>
-            <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace", marginBottom: 6 }}>
+            <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 6 }}>
               {singular.toUpperCase()}
             </div>
-            <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 26, margin: 0, lineHeight: 1.2 }}>
+            <h1 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 26, margin: 0, lineHeight: 1.2 }}>
               {entry.title}
             </h1>
             {zeigtAngaben && (
-              <div style={{ fontSize: 13, color: "#9A968C", marginTop: 6, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 13, color: "var(--text-dim, #9A968C)", marginTop: 6, lineHeight: 1.5 }}>
                 {jahr || regie ? (
                   <>
                     {jahr && (
-                      <span style={{ fontFamily: "'JetBrains Mono', monospace" }}>{jahr}</span>
+                      <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>{jahr}</span>
                     )}
                     {jahr && regie && " · "}
                     {regie && <span>{regieLabel}: {regie}</span>}
@@ -9250,8 +9250,8 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
                   <button
                     onClick={() => setAngabenOffen(true)}
                     style={{
-                      background: "transparent", border: "1px dashed #33333a", borderRadius: 8,
-                      color: "#77746c", fontSize: 12.5, cursor: "pointer", padding: "5px 10px",
+                      background: "transparent", border: "1px dashed var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
+                      color: "var(--text-muted, #77746c)", fontSize: 12.5, cursor: "pointer", padding: "5px 10px",
                       fontFamily: "inherit",
                     }}
                   >
@@ -9274,7 +9274,7 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
         )}
 
         <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 24, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 13, color: "#9A968C" }}>Endnote</span>
+          <span style={{ fontSize: 13, color: "var(--text-dim, #9A968C)" }}>Endnote</span>
           <ScoreBadge score={entry.score} size="lg" mitZahl />
           {/* Fremdwert: bewusst als schlichte Karte statt als Notenfarbe,
               damit er nicht mit der eigenen Endnote verwechselt wird.
@@ -9284,14 +9284,14 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
               title="Vergleichswert von IMDb, über OMDb geholt"
               style={{
                 display: "inline-flex", alignItems: "baseline", gap: 8,
-                background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 8,
+                background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r8, 8px)",
                 padding: "6px 12px",
               }}
             >
-              <span style={{ fontSize: 11, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
+              <span style={{ fontSize: 11, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
                 IMDB
               </span>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 17, fontWeight: 700, color: "#EDEAE3" }}>
+              <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 17, fontWeight: 700, color: "var(--text, #EDEAE3)" }}>
                 {imdb.toFixed(1)}
               </span>
               <StiftKnopf title="IMDb-Note bearbeiten" onClick={() => setAngabenOffen(true)} />
@@ -9302,14 +9302,14 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
               title="IMDb-Note von Hand eintragen"
               style={{
                 display: "inline-flex", alignItems: "baseline", gap: 8,
-                background: "transparent", border: "1px dashed #33333a", borderRadius: 8,
+                background: "transparent", border: "1px dashed var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
                 padding: "6px 12px", cursor: "pointer", fontFamily: "inherit",
               }}
             >
-              <span style={{ fontSize: 11, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace" }}>
+              <span style={{ fontSize: 11, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
                 IMDB
               </span>
-              <span style={{ fontSize: 12.5, color: "#77746c" }}>eingeben</span>
+              <span style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)" }}>eingeben</span>
             </button>
           ))}
 
@@ -9341,16 +9341,16 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             statt umzuspringen. Bei Spielen gibt es sie nie. */}
         <VerfuegbarKarte anbieter={anbieter} region={region} />
 
-        <div style={{ display: "flex", gap: 20, marginBottom: 20, fontSize: 14, color: "#9A968C", flexWrap: "wrap" }}>
+        <div style={{ display: "flex", gap: 20, marginBottom: 20, fontSize: 14, color: "var(--text-dim, #9A968C)", flexWrap: "wrap" }}>
           <div>
             Kriterien-Note:{" "}
-            <strong style={{ color: "#EDEAE3" }}>
+            <strong style={{ color: "var(--text, #EDEAE3)" }}>
               {typeof criteriaScore === "number" ? criteriaScore.toFixed(2) : "–"}
             </strong>
           </div>
           <div>
             Bauchgefühl:{" "}
-            <strong style={{ color: "#EDEAE3" }}>
+            <strong style={{ color: "var(--text, #EDEAE3)" }}>
               {typeof entryPersonal(entry) === "number" ? entryPersonal(entry).toFixed(2) : "–"}
             </strong>
           </div>
@@ -9374,20 +9374,20 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
 
         {staffeln && (
           <div style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace", marginBottom: 10 }}>
+            <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 10 }}>
               STAFFELN
             </div>
             {staffeln.map((sn, i) => (
               <div
                 key={sn.seasonNumber || i}
-                style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid #232326" }}
+                style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 0", borderBottom: "1px solid var(--line, #232326)" }}
               >
                 <span style={{ fontSize: 14.5 }}>
                   Staffel {sn.seasonNumber || i + 1}
                   {seasonPercent(sn) !== SEASON_PERCENT_DEFAULT && (
                     <span
                       title="Gewichtung dieser Staffel"
-                      style={{ color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, marginLeft: 8 }}
+                      style={{ color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, marginLeft: 8 }}
                     >
                       {seasonPercent(sn)} %
                     </span>
@@ -9396,7 +9396,7 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
                 <ScoreBadge score={seasonScore(sn, category)} />
               </div>
             ))}
-            <div style={{ fontSize: 11.5, color: "#77746c", marginTop: 10, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", marginTop: 10, lineHeight: 1.5 }}>
               Die Endnote ist der nach den Prozentangaben gewichtete
               Durchschnitt aller Staffelnoten. Die Werte darunter sind
               entsprechend gewichtete Mittel.
@@ -9407,16 +9407,16 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
 
         <div style={{ marginBottom: 24 }}>
           {criteria.map((c) => (
-            <div key={c.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid #232326" }}>
+            <div key={c.key} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0", borderBottom: "1px solid var(--line, #232326)" }}>
               <div>
                 <div style={{ fontSize: 14.5, fontWeight: 600 }}>{c.label}</div>
-                <div style={{ fontSize: 11.5, color: "#77746c", marginTop: 2 }}>{c.hint}</div>
+                <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", marginTop: 2 }}>{c.hint}</div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-                <span style={{ fontSize: 11, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace" }}>
+                <span style={{ fontSize: 11, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
                   {Math.round(c.weight * 100)}%
                 </span>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: 700 }}>
+                <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 16, fontWeight: 700 }}>
                   {typeof entryKriteriumWert(entry, c) === "number"
                     ? entryKriteriumWert(entry, c).toFixed(1)
                     : "–"}
@@ -9425,10 +9425,10 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             </div>
           ))}
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 0" }}>
-            <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--accent, #C9A227)" }}>Bauchgefühl</div>
+            <div style={{ fontSize: 14.5, fontWeight: 700, color: "var(--accent, var(--app-accent, #C9A227))" }}>Bauchgefühl</div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span style={{ fontSize: 11, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace" }}>25%</span>
-              <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: 700 }}>
+              <span style={{ fontSize: 11, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>25%</span>
+              <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 16, fontWeight: 700 }}>
                 {typeof entryPersonal(entry) === "number" ? entryPersonal(entry).toFixed(1) : "–"}
               </span>
             </div>
@@ -9441,17 +9441,17 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             <div
               style={{
                 display: "flex", justifyContent: "space-between", alignItems: "center",
-                padding: "12px 0", borderTop: "1px solid #232326",
+                padding: "12px 0", borderTop: "1px solid var(--line, #232326)",
               }}
             >
               <div>
                 <div style={{ fontSize: 14.5, fontWeight: 600 }}>Duell-Zuschlag</div>
-                <div style={{ fontSize: 11.5, color: "#77746c", marginTop: 2 }}>
+                <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", marginTop: 2 }}>
                   {entryDuels(entry)} {entryDuels(entry) === 1 ? "Duell" : "Duelle"} gespielt
                 </div>
               </div>
               <div style={{ display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-                <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 16, fontWeight: 700 }}>
+                <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 16, fontWeight: 700 }}>
                   {zuschlagText(entryZuschlag(entry))}
                 </span>
                 {/* Der Zuschlag laesst sich in die eigenen
@@ -9464,8 +9464,8 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
                     disabled={busy}
                     title="Den Duell-Zuschlag in die eigenen Bewertungsfelder übertragen. Die Endnote bleibt dabei gleich."
                     style={{
-                      background: "transparent", border: "1px solid #33333a", borderRadius: 8,
-                      color: "#9A968C", fontSize: 11.5, cursor: busy ? "default" : "pointer",
+                      background: "transparent", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
+                      color: "var(--text-dim, #9A968C)", fontSize: 11.5, cursor: busy ? "default" : "pointer",
                       padding: "5px 10px", fontFamily: "inherit", opacity: busy ? 0.5 : 1,
                     }}
                   >
@@ -9477,8 +9477,8 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
                   disabled={busy}
                   title="Duell-Zuschlag dieses Eintrags auf 0 zurücksetzen. Die gespielten Duelle bleiben gezählt."
                   style={{
-                    background: "transparent", border: "1px solid #33333a", borderRadius: 8,
-                    color: "#9A968C", fontSize: 11.5, cursor: busy ? "default" : "pointer",
+                    background: "transparent", border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
+                    color: "var(--text-dim, #9A968C)", fontSize: 11.5, cursor: busy ? "default" : "pointer",
                     padding: "5px 10px", fontFamily: "inherit", opacity: busy ? 0.5 : 1,
                   }}
                 >
@@ -9498,14 +9498,14 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             <div
               style={{
                 display: "flex", alignItems: "flex-start", gap: 9,
-                background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 8,
+                background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r8, 8px)",
                 padding: 12, marginBottom: 4,
               }}
             >
               <span style={{ display: "flex", alignItems: "center", height: 19, flexShrink: 0 }}>
                 <IconWarndreieck farbe="var(--accent, #C9A227)" groesse={14} />
               </span>
-              <div style={{ fontSize: 12.5, color: "#9A968C", lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5 }}>
                 {auffaelligText(entryZuschlag(entry))}
               </div>
             </div>
@@ -9520,13 +9520,13 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
         <div style={{ display: "flex", gap: 10 }}>
           <button
             onClick={onEdit}
-            style={{ flex: 1, padding: "15px", background: "var(--accent, #C9A227)", color: "#17171A", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 15, cursor: "pointer" }}
+            style={{ flex: 1, padding: "15px", background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)", border: "none", borderRadius: "var(--r8, 8px)", fontWeight: 700, fontSize: 15, cursor: "pointer" }}
           >
             Bearbeiten
           </button>
           <button
             onClick={onDelete}
-            style={{ padding: "15px 18px", background: "transparent", color: "#d9736a", border: "1px solid #d9736a", borderRadius: 8, cursor: "pointer", fontSize: 15 }}
+            style={{ padding: "15px 18px", background: "transparent", color: "var(--danger, #d9736a)", border: "1px solid var(--danger, #d9736a)", borderRadius: "var(--r8, 8px)", cursor: "pointer", fontSize: 15 }}
           >
             Löschen
           </button>
@@ -9540,7 +9540,7 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
               onClick={onNachComedy}
               disabled={busy}
               style={{
-                background: "transparent", border: "none", color: "#77746c", fontSize: 12.5,
+                background: "transparent", border: "none", color: "var(--text-muted, #77746c)", fontSize: 12.5,
                 cursor: busy ? "default" : "pointer", padding: "6px 8px", fontFamily: "inherit",
               }}
             >
@@ -9665,7 +9665,7 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
       ref={messRef}
       style={{
         position: "sticky", top: 0, zIndex: 5,
-        background: "#17171A", borderBottom: "1px solid #232326",
+        background: "var(--bg, #17171A)", borderBottom: "1px solid var(--line, #232326)",
         padding: "12px 0 10px", marginBottom: 18,
       }}
     >
@@ -9679,10 +9679,10 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
               onClick={() => onUmschalten(b.key)}
               aria-pressed={aktiv}
               style={{
-                padding: "9px 14px", borderRadius: 6, fontSize: 13, cursor: "pointer",
+                padding: "9px 14px", borderRadius: "var(--r6, 6px)", fontSize: 13, cursor: "pointer",
                 background: aktiv ? farbe : "transparent",
-                color: aktiv ? "#17171A" : "#9A968C",
-                border: "1px solid " + (aktiv ? farbe : "#33333a"),
+                color: aktiv ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
+                border: "1px solid " + (aktiv ? farbe : "var(--border-strong, #33333a)"),
                 fontWeight: aktiv ? 700 : 400,
                 fontFamily: "inherit",
               }}
@@ -9860,8 +9860,8 @@ function ZuklappenZeile({ titel, onZuklappen }) {
         display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
         width: "100%", minHeight: 44, marginTop: 18, padding: "10px 12px",
         boxSizing: "border-box",
-        background: "transparent", border: "1px solid #2A2A2E", borderRadius: 8,
-        color: "#77746c", fontFamily: "inherit", fontSize: 13, cursor: "pointer",
+        background: "transparent", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r8, 8px)",
+        color: "var(--text-muted, #77746c)", fontFamily: "inherit", fontSize: 13, cursor: "pointer",
       }}
     >
       <IconPfeilAuf offen />
@@ -9944,7 +9944,7 @@ function StatsAbschnitt({ titel, gross = false, zusammenfassung, offen, onUmscha
   }
 
   return (
-    <div ref={rahmen} className="stats-abschnitt" style={{ borderBottom: "1px solid #232326" }}>
+    <div ref={rahmen} className="stats-abschnitt" style={{ borderBottom: "1px solid var(--line, #232326)" }}>
       <button
         onClick={umschalten}
         aria-expanded={offen}
@@ -9952,8 +9952,8 @@ function StatsAbschnitt({ titel, gross = false, zusammenfassung, offen, onUmscha
           display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
           width: "100%", textAlign: "left", padding: "12px 0", minHeight: 44,
           boxSizing: "border-box",
-          background: offen ? "#17171A" : "transparent",
-          border: "none", color: offen ? akzent : "#EDEAE3",
+          background: offen ? "var(--bg, #17171A)" : "transparent",
+          border: "none", color: offen ? akzent : "var(--text, #EDEAE3)",
           cursor: "pointer", fontFamily: "inherit",
           marginBottom: offen ? 10 : 0,
           /* Solange der Abschnitt offen ist, laeuft sein Inhalt unter
@@ -9967,7 +9967,7 @@ function StatsAbschnitt({ titel, gross = false, zusammenfassung, offen, onUmscha
           <span
             style={{
               display: "block",
-              fontFamily: "'Playfair Display', serif",
+              fontFamily: "var(--font-display, 'Playfair Display', serif)",
               fontSize: gross ? 20 : 17,
               fontWeight: 700,
             }}
@@ -9978,8 +9978,8 @@ function StatsAbschnitt({ titel, gross = false, zusammenfassung, offen, onUmscha
             <span
               style={{
                 display: "block", marginTop: 4,
-                fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5,
-                color: "#77746c", overflow: "hidden", textOverflow: "ellipsis",
+                fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5,
+                color: "var(--text-muted, #77746c)", overflow: "hidden", textOverflow: "ellipsis",
                 whiteSpace: "nowrap",
               }}
             >
@@ -9987,7 +9987,7 @@ function StatsAbschnitt({ titel, gross = false, zusammenfassung, offen, onUmscha
             </span>
           )}
         </span>
-        <span style={{ display: "flex", color: offen ? akzent : "#77746c" }}>
+        <span style={{ display: "flex", color: offen ? akzent : "var(--text-muted, #77746c)" }}>
           <IconPfeilAuf offen={offen} />
         </span>
       </button>
@@ -10066,7 +10066,7 @@ function TeilenLinkEinstellung({ sterne }) {
 
   return (
     <div>
-      <div style={{ fontSize: 12.5, color: "#9A968C", lineHeight: 1.5, marginBottom: 10 }}>
+      <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 10 }}>
         Freunde sehen über diesen Link, was du bewertet hast, gerade schaust und
         vorgemerkt hast — nur lesend, ohne Login. Bearbeiten, Einstellungen,
         Statistik und Minispiele gibt es dort nicht.
@@ -10080,23 +10080,23 @@ function TeilenLinkEinstellung({ sterne }) {
         aria-label="Teilen-Link"
         onFocus={(e) => e.target.select()}
         style={{
-          width: "100%", boxSizing: "border-box", background: "#141416", border: "1px solid #33333a",
-          borderRadius: 8, padding: "10px 12px", color: "#EDEAE3", fontSize: 12.5,
-          fontFamily: "'JetBrains Mono', monospace", marginBottom: 10,
+          width: "100%", boxSizing: "border-box", background: "var(--surface-2, #141416)", border: "1px solid var(--border-strong, #33333a)",
+          borderRadius: "var(--r8, 8px)", padding: "10px 12px", color: "var(--text, #EDEAE3)", fontSize: 12.5,
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 10,
         }}
       />
       <button
         type="button"
         onClick={kopieren}
         style={{
-          width: "100%", padding: "12px", borderRadius: 8, fontSize: 14,
-          background: "transparent", color: "var(--accent, #C9A227)",
-          border: "1px solid var(--accent, #C9A227)", cursor: "pointer", fontWeight: 600,
+          width: "100%", padding: "12px", borderRadius: "var(--r8, 8px)", fontSize: 14,
+          background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+          border: "1px solid var(--accent, var(--app-accent, #C9A227))", cursor: "pointer", fontWeight: 600,
         }}
       >
         Teilen-Link kopieren
       </button>
-      {kopiert && <div role="status" style={{ fontSize: 12, color: "#9A968C", marginTop: 8 }}>{kopiert}</div>}
+      {kopiert && <div role="status" style={{ fontSize: 12, color: "var(--text-dim, #9A968C)", marginTop: 8 }}>{kopiert}</div>}
     </div>
   );
 }
@@ -10119,7 +10119,7 @@ function BewertungsanzeigeEinstellung({ an, onAendern }) {
     >
       <div style={{ flex: "1 1 220px", minWidth: 0 }}>
         <div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 4 }}>Sterne statt Zahlen-Note</div>
-        <div style={{ fontSize: 12.5, color: "#9A968C", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5 }}>
           Zeigt jede Endnote als bis zu fünf Sterne (Endnote ÷ 2, auf halbe
           Sterne gerundet). Berechnet und gespeichert wird weiter die
           Zahlen-Note — in der Detailansicht steht sie unter den Sternen.
@@ -10138,8 +10138,8 @@ function BewertungsanzeigeEinstellung({ an, onAendern }) {
           display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0,
           padding: "6px 12px", borderRadius: 999, fontFamily: "inherit", fontSize: 13,
           background: "transparent",
-          color: an ? "var(--accent, #C9A227)" : "#9A968C",
-          border: "1px solid " + (an ? "var(--accent, #C9A227)" : "#33333a"),
+          color: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
+          border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
           fontWeight: an ? 700 : 400, cursor: "pointer",
         }}
       >
@@ -10147,7 +10147,7 @@ function BewertungsanzeigeEinstellung({ an, onAendern }) {
           aria-hidden="true"
           style={{
             width: 8, height: 8, borderRadius: 999, flexShrink: 0,
-            background: an ? "var(--accent, #C9A227)" : "#3a3a40",
+            background: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--off, #3a3a40)",
           }}
         />
         {an ? "An" : "Aus"}
@@ -10250,9 +10250,9 @@ function RanglistenZeile({ platz, eintrag }) {
      Titel und Regienamen werden davor gekuerzt, statt an die
      Noten-Pille zu stossen. */
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 0", borderBottom: "1px solid #232326" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line, #232326)" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#55524c", width: 18, flexShrink: 0 }}>{platz}</span>
+        <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-faint, #55524c)", width: 18, flexShrink: 0 }}>{platz}</span>
         <Poster url={eintrag.poster} title={eintrag.title} size={28} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 13.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{eintrag.title}</div>
@@ -10289,7 +10289,7 @@ function TopTen({ ranked, kategorien, offen, onUmschalten }) {
       onUmschalten={onUmschalten}
       zusammenfassung={statsTopTenText(liste)}
     >
-      <div style={{ fontSize: 12.5, color: "#77746c", marginBottom: 14 }}>
+      <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14 }}>
         {kategorien.map((c) => c.label).join(", ")}
         {" · "}
         {gesamt}
@@ -10297,7 +10297,7 @@ function TopTen({ ranked, kategorien, offen, onUmschalten }) {
       </div>
 
       {liste.length === 0 ? (
-        <div style={{ color: "#55524c", fontSize: 13, padding: "8px 0" }}>Keine Einträge.</div>
+        <div style={{ color: "var(--text-faint, #55524c)", fontSize: 13, padding: "8px 0" }}>Keine Einträge.</div>
       ) : (
         liste.map((f, i) => <RanglistenZeile key={f.id} platz={i + 1} eintrag={f} />)
       )}
@@ -10345,7 +10345,7 @@ function BewertungPruefen({ ranked, onOeffnen, offen, onUmschalten }) {
       onUmschalten={onUmschalten}
       zusammenfassung={statsPruefenText(liste.length)}
     >
-      <div style={{ fontSize: 12.5, color: "#77746c", marginBottom: 14, lineHeight: 1.5 }}>
+      <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14, lineHeight: 1.5 }}>
         Diese Titel schneiden im Duell dauerhaft anders ab, als ihre Kriterien
         hergeben — ab {AUFFAELLIG_ZUSCHLAG.toFixed(2).replace(".", ",")} Zuschlag
         und {AUFFAELLIG_DUELLE} Duellen, und nur bei gemischten Ergebnissen:
@@ -10360,8 +10360,8 @@ function BewertungPruefen({ ranked, onOeffnen, offen, onUmschalten }) {
             display: "flex", alignItems: "center", justifyContent: "space-between",
             gap: 10, width: "100%", textAlign: "left", padding: "8px 0",
             background: "transparent", border: "none",
-            borderBottom: "1px solid #232326",
-            color: "#EDEAE3", cursor: "pointer", fontFamily: "inherit",
+            borderBottom: "1px solid var(--line, #232326)",
+            color: "var(--text, #EDEAE3)", cursor: "pointer", fontFamily: "inherit",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
@@ -10371,14 +10371,14 @@ function BewertungPruefen({ ranked, onOeffnen, offen, onUmschalten }) {
               <div style={{ fontSize: 13.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {eintrag.title}
               </div>
-              <div style={{ fontSize: 11.5, color: "#77746c", marginTop: 2 }}>
+              <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", marginTop: 2 }}>
                 {kategorie.label} · {duelle} {duelle === 1 ? "Duell" : "Duelle"}
               </div>
             </div>
           </div>
           <span
             style={{
-              fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 700,
+              fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 13, fontWeight: 700,
               color: accentFor(kategorie.key), flexShrink: 0,
             }}
           >
@@ -10489,13 +10489,13 @@ function DuVsImdb({ ranked, kategorien, offen, onUmschalten }) {
       }
     >
       {vergleiche.length < IMDB_VERGLEICH_MIN ? (
-        <div style={{ fontSize: 12.5, color: "#77746c", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5 }}>
           Noch zu wenig zum Vergleichen — ab {IMDB_VERGLEICH_MIN} bewerteten
           Einträgen mit IMDb-Note stehen hier die größten Abweichungen.
         </div>
       ) : (
         <>
-          <div style={{ fontSize: 12.5, color: "#77746c", marginBottom: 14, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14, lineHeight: 1.5 }}>
             Deine Endnote gegen die IMDb-Note, über die Auswahl oben.
             {" "}{vergleiche.length} Einträge haben beide Noten.
           </div>
@@ -10523,14 +10523,14 @@ function ImdbListe({ titel, eintraege, leer }) {
     <div style={{ marginBottom: 14 }}>
       <div
         style={{
-          fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: 0.5,
-          color: "#9A968C", marginBottom: 4,
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, letterSpacing: 0.5,
+          color: "var(--text-dim, #9A968C)", marginBottom: 4,
         }}
       >
         {titel.toUpperCase()}
       </div>
       {eintraege.length === 0 ? (
-        <div style={{ color: "#55524c", fontSize: 13, padding: "8px 0" }}>{leer}</div>
+        <div style={{ color: "var(--text-faint, #55524c)", fontSize: 13, padding: "8px 0" }}>{leer}</div>
       ) : (
         eintraege.map((v) => <ImdbZeile key={v.schluessel} vergleich={v} />)
       )}
@@ -10551,7 +10551,7 @@ function ImdbZeile({ vergleich }) {
     <div
       style={{
         display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10,
-        padding: "8px 0", borderBottom: "1px solid #232326",
+        padding: "8px 0", borderBottom: "1px solid var(--line, #232326)",
       }}
     >
       <span
@@ -10563,13 +10563,13 @@ function ImdbZeile({ vergleich }) {
         {vergleich.titel}
       </span>
       <span style={{ display: "flex", alignItems: "baseline", gap: 10, flexShrink: 0 }}>
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5, color: "#9A968C" }}>
+        <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12.5, color: "var(--text-dim, #9A968C)" }}>
           {vergleich.eigene.toFixed(2)} · {vergleich.imdb.toFixed(1)}
         </span>
         <span
           style={{
-            fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 700,
-            color: vergleich.abweichung > 0 ? TREFFER_GRUEN : "#d9736a",
+            fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 13, fontWeight: 700,
+            color: vergleich.abweichung > 0 ? TREFFER_GRUEN : "var(--danger, #d9736a)",
             minWidth: 46, textAlign: "right",
           }}
         >
@@ -10609,10 +10609,10 @@ function ZeitaufwandBereich({ label, aktiv, onClick }) {
       onClick={onClick}
       aria-pressed={aktiv}
       style={{
-        padding: "9px 14px", borderRadius: 6, fontSize: 13, cursor: "pointer",
-        background: aktiv ? "#C9A227" : "transparent",
-        color: aktiv ? "#17171A" : "#9A968C",
-        border: "1px solid " + (aktiv ? "#C9A227" : "#33333a"),
+        padding: "9px 14px", borderRadius: "var(--r6, 6px)", fontSize: 13, cursor: "pointer",
+        background: aktiv ? "var(--app-accent, #C9A227)" : "transparent",
+        color: aktiv ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
+        border: "1px solid " + (aktiv ? "var(--app-accent, #C9A227)" : "var(--border-strong, #33333a)"),
         fontWeight: aktiv ? 700 : 400,
       }}
     >
@@ -10719,7 +10719,7 @@ function ZeitAbschnitt({ ranked, watchlist, kategorien, offen, onUmschalten }) {
         </div>
       ) : null}
       {sehzeitHinweis && (
-        <div style={{ fontSize: 11, color: "#77746c", lineHeight: 1.6, marginTop: 8 }}>
+        <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", lineHeight: 1.6, marginTop: 8 }}>
           {sehzeitHinweis}
         </div>
       )}
@@ -10728,11 +10728,11 @@ function ZeitAbschnitt({ ranked, watchlist, kategorien, offen, onUmschalten }) {
       <div style={{ marginTop: 22 }}>
         <ZeitUeberschrift>Zeitaufwand Watchlist</ZeitUeberschrift>
         {!hatWatchlistZahlen ? (
-          <div style={{ color: "#77746c", fontSize: 13, padding: "8px 0" }}>
+          <div style={{ color: "var(--text-muted, #77746c)", fontSize: 13, padding: "8px 0" }}>
             Keine Laufzeit-Daten für Spiele.
           </div>
         ) : watch.gesamt.gezaehlt === 0 && watch.gesamt.offen === 0 ? (
-          <div style={{ color: "#77746c", fontSize: 13, padding: "8px 0" }}>
+          <div style={{ color: "var(--text-muted, #77746c)", fontSize: 13, padding: "8px 0" }}>
             Nichts vorgemerkt — Spiele zählen hier nicht mit.
           </div>
         ) : (
@@ -10743,13 +10743,13 @@ function ZeitAbschnitt({ ranked, watchlist, kategorien, offen, onUmschalten }) {
             </div>
 
             {nebenzeile.length > 0 && (
-              <div style={{ fontSize: 12.5, color: "#77746c", lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5 }}>
                 {nebenzeile.join(" · ")}
               </div>
             )}
 
             {watch.gesamt.offen > 0 && (
-              <div style={{ fontSize: 12, color: "#55524c", marginTop: 6, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12, color: "var(--text-faint, #55524c)", marginTop: 6, lineHeight: 1.5 }}>
                 {watch.gesamt.offen}{" "}
                 {watch.gesamt.offen === 1
                   ? "Eintrag ohne bekannte Laufzeit"
@@ -10770,8 +10770,8 @@ function ZeitUeberschrift({ children }) {
   return (
     <div
       style={{
-        fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: 0.5,
-        color: "#9A968C", marginBottom: 8,
+        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, letterSpacing: 0.5,
+        color: "var(--text-dim, #9A968C)", marginBottom: 8,
       }}
     >
       {String(children).toUpperCase()}
@@ -10918,7 +10918,7 @@ function Jahresrueckblick({ ranked, offen, onUmschalten }) {
         onUmschalten={onUmschalten}
         zusammenfassung="Noch kein Jahr"
       >
-        <div style={{ fontSize: 12.5, color: "#77746c", lineHeight: 1.6 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", lineHeight: 1.6 }}>
           Noch nichts zu zeigen. Sobald du etwas bewertest, sammelt sich
           hier das Jahr der Erstsichtung — der Bestand aus der Zeit davor
           trägt weder Erstsichtungs- noch Bewertungsdatum und bleibt
@@ -10966,7 +10966,7 @@ function Jahresrueckblick({ ranked, offen, onUmschalten }) {
 
           <div
             style={{
-              background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 12,
+              background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r12, 12px)",
               padding: "14px 16px", marginBottom: 10,
             }}
           >
@@ -11016,7 +11016,7 @@ function Jahresrueckblick({ ranked, offen, onUmschalten }) {
             />
           </div>
 
-          <div style={{ fontSize: 11, color: "#77746c", lineHeight: 1.6 }}>
+          <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", lineHeight: 1.6 }}>
             Gezählt wird nach dem Datum der Erstsichtung; ohne eigenes
             Datum gilt das Bewertungsdatum. Spiele haben keine abrufbare
             Laufzeit und gehen in die gesehene Zeit nicht ein.
@@ -11045,20 +11045,20 @@ function RueckblickZeile({ label, wert, zusatz, zusatzFarbe, letzte }) {
       style={{
         display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12,
         padding: "9px 0",
-        borderBottom: letzte ? "none" : "1px solid #232326",
+        borderBottom: letzte ? "none" : "1px solid var(--line, #232326)",
       }}
     >
       <span
         style={{
-          fontFamily: "'JetBrains Mono', monospace", fontSize: 11, letterSpacing: 0.5,
-          color: "#9A968C", flexShrink: 0,
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, letterSpacing: 0.5,
+          color: "var(--text-dim, #9A968C)", flexShrink: 0,
         }}
       >
         {label.toUpperCase()}
       </span>
       <span
         style={{
-          fontSize: 14, color: "#EDEAE3", textAlign: "right", minWidth: 0,
+          fontSize: 14, color: "var(--text, #EDEAE3)", textAlign: "right", minWidth: 0,
           overflowWrap: "anywhere",
         }}
       >
@@ -11066,8 +11066,8 @@ function RueckblickZeile({ label, wert, zusatz, zusatzFarbe, letzte }) {
         {zusatz && (
           <span
             style={{
-              fontFamily: "'JetBrains Mono', monospace", fontSize: 13,
-              color: zusatzFarbe || "#9A968C", marginLeft: 8,
+              fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 13,
+              color: zusatzFarbe || "var(--text-dim, #9A968C)", marginLeft: 8,
               whiteSpace: "nowrap",
             }}
           >
@@ -11252,7 +11252,7 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
         {...klapper("detail")}
       >
         {scopedList.length === 0 ? (
-          <div style={{ color: "#77746c", padding: 30, textAlign: "center" }}>Noch keine Einträge in diesem Bereich.</div>
+          <div style={{ color: "var(--text-muted, #77746c)", padding: 30, textAlign: "center" }}>Noch keine Einträge in diesem Bereich.</div>
         ) : (
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <StatCard label="ANZAHL" value={scopedStats.count} />
@@ -11285,11 +11285,11 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
           >
             {bands.map((b) => (
               <div key={b.label} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 8 }}>
-                <div style={{ width: 62, fontSize: 12, color: "#9A968C", flexShrink: 0 }}>{b.label}</div>
-                <div style={{ flex: 1, height: 14, background: "#232326", borderRadius: 4, overflow: "hidden" }}>
+                <div style={{ width: 62, fontSize: 12, color: "var(--text-dim, #9A968C)", flexShrink: 0 }}>{b.label}</div>
+                <div style={{ flex: 1, height: 14, background: "var(--line, #232326)", borderRadius: 4, overflow: "hidden" }}>
                   <div style={{ width: `${(b.count / maxBandCount) * 100}%`, height: "100%", background: scoreToColor(b.at) }} />
                 </div>
-                <div style={{ width: 26, textAlign: "right", fontFamily: "'JetBrains Mono', monospace", fontSize: 12, flexShrink: 0 }}>{b.count}</div>
+                <div style={{ width: 26, textAlign: "right", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, flexShrink: 0 }}>{b.count}</div>
               </div>
             ))}
           </StatsAbschnitt>
@@ -11300,7 +11300,7 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
             {...klapper("kriterien")}
           >
             {aktive.length > 1 && (
-              <div style={{ fontSize: 12, color: "#77746c", marginBottom: 14, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", marginBottom: 14, lineHeight: 1.5 }}>
                 Getrennt nach Kategorie — die Kriterien unterscheiden sich je Kategorie
                 und werden deshalb nicht zusammengerechnet.
               </div>
@@ -11308,28 +11308,28 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
             {criteriaGroups.map((group) => (
               <div key={group.key} style={{ marginBottom: 18 }}>
                 {group.label && (
-                  <div style={{ fontSize: 12, letterSpacing: 1, color: "#C9A227", fontFamily: "'JetBrains Mono', monospace", marginBottom: 10 }}>
+                  <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--app-accent, #C9A227)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 10 }}>
                     {group.label.toUpperCase()}
                   </div>
                 )}
                 {group.criteria.map((c) => (
                   <div key={c.key} style={{ marginBottom: 12 }}>
                     <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                      <span>{c.label} <span style={{ color: "#C9A227", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>{Math.round(c.weight * 100)}%</span></span>
-                      <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#C9A227" }}>{c.avg.toFixed(2)}</span>
+                      <span>{c.label} <span style={{ color: "var(--app-accent, #C9A227)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>{Math.round(c.weight * 100)}%</span></span>
+                      <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", color: "var(--app-accent, #C9A227)" }}>{c.avg.toFixed(2)}</span>
                     </div>
-                    <div style={{ height: 8, background: "#232326", borderRadius: 4, overflow: "hidden" }}>
-                      <div style={{ width: `${(c.avg / 10) * 100}%`, height: "100%", background: "#C9A227" }} />
+                    <div style={{ height: 8, background: "var(--line, #232326)", borderRadius: 4, overflow: "hidden" }}>
+                      <div style={{ width: `${(c.avg / 10) * 100}%`, height: "100%", background: "var(--app-accent, #C9A227)" }} />
                     </div>
                   </div>
                 ))}
                 <div style={{ marginBottom: 12 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, marginBottom: 4 }}>
-                    <span>Bauchgefühl <span style={{ color: "#C9A227", fontFamily: "'JetBrains Mono', monospace", fontSize: 11 }}>25% der Endnote</span></span>
-                    <span style={{ fontFamily: "'JetBrains Mono', monospace", color: "#C9A227" }}>{group.avgPersonal.toFixed(2)}</span>
+                    <span>Bauchgefühl <span style={{ color: "var(--app-accent, #C9A227)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>25% der Endnote</span></span>
+                    <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", color: "var(--app-accent, #C9A227)" }}>{group.avgPersonal.toFixed(2)}</span>
                   </div>
-                  <div style={{ height: 8, background: "#232326", borderRadius: 4, overflow: "hidden" }}>
-                    <div style={{ width: `${(group.avgPersonal / 10) * 100}%`, height: "100%", background: "#C9A227" }} />
+                  <div style={{ height: 8, background: "var(--line, #232326)", borderRadius: 4, overflow: "hidden" }}>
+                    <div style={{ width: `${(group.avgPersonal / 10) * 100}%`, height: "100%", background: "var(--app-accent, #C9A227)" }} />
                   </div>
                 </div>
               </div>
@@ -11344,9 +11344,9 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
 
 function StatCard({ label, value, color }) {
   return (
-    <div style={{ flex: "1 1 100px", background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 10, padding: 14 }}>
-      <div style={{ fontSize: 10.5, color: "#9A968C", marginBottom: 6, letterSpacing: 0.5 }}>{label}</div>
-      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 21, fontWeight: 700, color: color || "#EDEAE3" }}>{value}</div>
+    <div style={{ flex: "1 1 100px", background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r10, 10px)", padding: 14 }}>
+      <div style={{ fontSize: 10.5, color: "var(--text-dim, #9A968C)", marginBottom: 6, letterSpacing: 0.5 }}>{label}</div>
+      <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 21, fontWeight: 700, color: color || "var(--text, #EDEAE3)" }}>{value}</div>
     </div>
   );
 }
@@ -11467,8 +11467,8 @@ function UebungAbzeichen() {
       title="Übungsmodus: Dieses Duell zählt nicht."
       style={{
         marginLeft: 8, padding: "2px 7px", borderRadius: 4,
-        border: "1px solid #55524c", color: "#9A968C",
-        fontFamily: "'JetBrains Mono', monospace", fontSize: 10.5,
+        border: "1px solid var(--text-faint, #55524c)", color: "var(--text-dim, #9A968C)",
+        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 10.5,
         letterSpacing: 1, fontWeight: 700, whiteSpace: "nowrap",
       }}
     >
@@ -11484,15 +11484,15 @@ function UebungsmodusSchalter({ an, onAendern }) {
   return (
     <div
       style={{
-        background: "#1D1D21", border: "1px solid " + (an ? "var(--accent, #C9A227)" : "#2A2A2E"),
-        borderRadius: 10, padding: "12px 14px", marginBottom: 14,
+        background: "var(--surface, #1D1D21)", border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+        borderRadius: "var(--r10, 10px)", padding: "12px 14px", marginBottom: 14,
         display: "flex", alignItems: "center", justifyContent: "space-between",
         gap: 12, flexWrap: "wrap",
       }}
     >
       <div style={{ flex: "1 1 220px", minWidth: 0 }}>
         <div style={{ fontSize: 14.5, fontWeight: 700, marginBottom: 4 }}>Übungsmodus</div>
-        <div style={{ fontSize: 12.5, color: "#9A968C", lineHeight: 1.5 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5 }}>
           Duelle zählen nicht. Elo, Duell-Zuschlag und Endnoten bleiben
           unverändert — der Schalter gilt nur für Head-to-Head und Turnier.
         </div>
@@ -11507,8 +11507,8 @@ function UebungsmodusSchalter({ an, onAendern }) {
           display: "inline-flex", alignItems: "center", gap: 8, flexShrink: 0,
           padding: "6px 12px", borderRadius: 999, fontFamily: "inherit", fontSize: 13,
           background: "transparent",
-          color: an ? "var(--accent, #C9A227)" : "#9A968C",
-          border: "1px solid " + (an ? "var(--accent, #C9A227)" : "#33333a"),
+          color: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
+          border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"),
           fontWeight: an ? 700 : 400, cursor: "pointer",
         }}
       >
@@ -11516,7 +11516,7 @@ function UebungsmodusSchalter({ an, onAendern }) {
           aria-hidden="true"
           style={{
             width: 8, height: 8, borderRadius: 999, flexShrink: 0,
-            background: an ? "var(--accent, #C9A227)" : "#3a3a40",
+            background: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--off, #3a3a40)",
           }}
         />
         {an ? "An" : "Aus"}
@@ -11596,10 +11596,10 @@ function MinispielePage({ ranked, watchlist, duellZahlen, onDuell, onBewerten, f
 
   return (
     <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 50px" }}>
-      <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 6px" }}>
+      <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: "0 0 6px" }}>
         Minispiele
       </h2>
-      <p style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
+      <p style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
         Kleine Spiele rund um die eigene Sammlung.
       </p>
 
@@ -11612,14 +11612,14 @@ function MinispielePage({ ranked, watchlist, duellZahlen, onDuell, onBewerten, f
             onClick={() => starte(s.key)}
             style={{
               flex: "1 1 240px", minWidth: 0, textAlign: "left", cursor: "pointer",
-              background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 12,
-              padding: 16, color: "#EDEAE3", fontFamily: "inherit",
+              background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r12, 12px)",
+              padding: 16, color: "var(--text, #EDEAE3)", fontFamily: "inherit",
             }}
           >
-            <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 18, marginBottom: 6 }}>
+            <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 18, marginBottom: 6 }}>
               {s.name}
             </div>
-            <div style={{ fontSize: 12.5, color: "#9A968C", lineHeight: 1.5 }}>{s.beschreibung}</div>
+            <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5 }}>{s.beschreibung}</div>
           </button>
         ))}
       </div>
@@ -11655,9 +11655,9 @@ function DuellKarte({ eintrag, zustand, onClick }) {
            auch wenn die Reihe daneben (das "vs") mittig sitzt. */
         alignSelf: "stretch",
         display: "flex", flexDirection: "column", alignItems: "center", gap: 9,
-        background: "#1D1D21",
-        border: "1px solid " + (gewaehlt ? "var(--accent, #C9A227)" : "#2A2A2E"),
-        borderRadius: 12, padding: 10, color: "#EDEAE3",
+        background: "var(--surface, #1D1D21)",
+        border: "1px solid " + (gewaehlt ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+        borderRadius: "var(--r12, 12px)", padding: 10, color: "var(--text, #EDEAE3)",
         opacity: unterlegen ? 0.38 : 1,
         /* transform gehoert mit in die eigene Angabe: sonst
            ueberschriebe sie die Tipp-Rueckmeldung aus dem Stylesheet
@@ -11686,7 +11686,7 @@ function DuellKarte({ eintrag, zustand, onClick }) {
       >
         {eintrag.title}
       </div>
-      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: "#77746c" }}>
+      <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, color: "var(--text-muted, #77746c)" }}>
         {jahr !== null ? jahr : "—"}
       </div>
       {/* Der Platz fuer das Abzeichen bleibt immer frei, sonst
@@ -11695,8 +11695,8 @@ function DuellKarte({ eintrag, zustand, onClick }) {
         {gewaehlt && (
           <span
             style={{
-              fontSize: 10.5, letterSpacing: 1, fontFamily: "'JetBrains Mono', monospace",
-              background: "var(--accent, #C9A227)", color: "#17171A",
+              fontSize: 10.5, letterSpacing: 1, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+              background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
               borderRadius: 4, padding: "3px 8px", fontWeight: 700,
             }}
           >
@@ -11794,15 +11794,15 @@ function AuswahlLeiste({
   const nachNote = art === DUELL_AUSWAHL_NOTE;
 
   const feldStil = {
-    width: 62, padding: "6px 8px", borderRadius: 6,
-    background: "#17171A", border: "1px solid #2A2A2E", color: "#EDEAE3",
-    fontFamily: "'JetBrains Mono', monospace", fontSize: 12.5,
+    width: 62, padding: "6px 8px", borderRadius: "var(--r6, 6px)",
+    background: "var(--bg, #17171A)", border: "1px solid var(--border, #2A2A2E)", color: "var(--text, #EDEAE3)",
+    fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12.5,
   };
 
   return (
     <div
       style={{
-        background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 10,
+        background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r10, 10px)",
         padding: "10px 12px", marginBottom: 16,
         display: "flex", flexDirection: "column", gap: 10,
       }}
@@ -11817,9 +11817,9 @@ function AuswahlLeiste({
                 onClick={() => onArt(a.key)}
                 style={{
                   padding: "5px 10px", borderRadius: 999, cursor: "pointer",
-                  background: aktiv ? "var(--accent, #C9A227)" : "transparent",
-                  border: "1px solid " + (aktiv ? "var(--accent, #C9A227)" : "#2A2A2E"),
-                  color: aktiv ? "#17171A" : "#9A968C",
+                  background: aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "transparent",
+                  border: "1px solid " + (aktiv ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+                  color: aktiv ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
                   fontFamily: "inherit", fontSize: 12.5, fontWeight: aktiv ? 700 : 400,
                 }}
               >
@@ -11828,14 +11828,14 @@ function AuswahlLeiste({
             );
           })}
         </div>
-        <div style={{ fontSize: 11, color: "#77746c", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           {eingegrenzt ? "Feld: " + anzahl + " von " + gesamt : "Feld: alle " + gesamt}
         </div>
       </div>
 
       {art !== DUELL_AUSWAHL_ALLE && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 12, color: "#77746c" }}>von</span>
+          <span style={{ fontSize: 12, color: "var(--text-muted, #77746c)" }}>von</span>
           <input
             type="number"
             inputMode="decimal"
@@ -11848,7 +11848,7 @@ function AuswahlLeiste({
             aria-label={nachNote ? "Note von" : "Platz von"}
             style={feldStil}
           />
-          <span style={{ fontSize: 12, color: "#77746c" }}>bis</span>
+          <span style={{ fontSize: 12, color: "var(--text-muted, #77746c)" }}>bis</span>
           <input
             type="number"
             inputMode="decimal"
@@ -11864,9 +11864,9 @@ function AuswahlLeiste({
           <button
             onClick={onUebernehmen}
             style={{
-              padding: "6px 12px", borderRadius: 6, cursor: "pointer",
-              background: "transparent", border: "1px solid var(--accent, #C9A227)",
-              color: "var(--accent, #C9A227)",
+              padding: "6px 12px", borderRadius: "var(--r6, 6px)", cursor: "pointer",
+              background: "transparent", border: "1px solid var(--accent, var(--app-accent, #C9A227))",
+              color: "var(--accent, var(--app-accent, #C9A227))",
               fontFamily: "inherit", fontSize: 12.5, fontWeight: 700,
             }}
           >
@@ -11874,7 +11874,7 @@ function AuswahlLeiste({
           </button>
           {/* Ein leeres Feld heisst "ohne Grenze auf dieser Seite" —
               nicht "nichts". */}
-          <span style={{ fontSize: 11, color: "#55524c", lineHeight: 1.4 }}>
+          <span style={{ fontSize: 11, color: "var(--text-faint, #55524c)", lineHeight: 1.4 }}>
             Leer = ohne Grenze
           </span>
         </div>
@@ -12158,16 +12158,16 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 50px" }}>
         <button
           onClick={onZurueck}
-          style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+          style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
         >
           ← Minispiele
         </button>
 
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 6px" }}>
+        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: "0 0 6px" }}>
           Head-to-Head
           {uebung && <UebungAbzeichen />}
         </h2>
-        <p style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
+        <p style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
           In welcher Kategorie soll gespielt werden? Duelle finden immer
           innerhalb einer Kategorie statt.
           {uebung && " Gespielt wird im Übungsmodus: Die Duelle zählen nicht."}
@@ -12185,10 +12185,10 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
                 disabled={!moeglich}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
-                  gap: 12, padding: "14px", borderRadius: 10, textAlign: "left",
-                  background: "#1D1D21",
-                  border: "1px solid " + (moeglich ? accentFor(c.key) : "#2A2A2E"),
-                  color: moeglich ? "#EDEAE3" : "#55524c",
+                  gap: 12, padding: "14px", borderRadius: "var(--r10, 10px)", textAlign: "left",
+                  background: "var(--surface, #1D1D21)",
+                  border: "1px solid " + (moeglich ? accentFor(c.key) : "var(--border, #2A2A2E)"),
+                  color: moeglich ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
                   cursor: moeglich ? "pointer" : "default",
                   fontFamily: "inherit", fontSize: 15, fontWeight: 700,
                 }}
@@ -12196,8 +12196,8 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
                 <span>{c.label}</span>
                 <span
                   style={{
-                    fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, fontWeight: 400,
-                    color: moeglich ? "#9A968C" : "#55524c", textAlign: "right",
+                    fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, fontWeight: 400,
+                    color: moeglich ? "var(--text-dim, #9A968C)" : "var(--text-faint, #55524c)", textAlign: "right",
                   }}
                 >
                   {moeglich
@@ -12225,18 +12225,18 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
     >
       <button
         onClick={() => { setKategorie(null); auswahlZuruecksetzen(); }}
-        style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+        style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
       >
         ← Kategorie wechseln
       </button>
 
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           HEAD-TO-HEAD · {catInfo.label.toUpperCase()}
           {uebung && <UebungAbzeichen />}
         </div>
         <div style={{ textAlign: "right" }}>
-          <div style={{ fontSize: 11.5, color: "#77746c", fontFamily: "'JetBrains Mono', monospace" }}>
+          <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
             {gespielt} {gespielt === 1 ? "Duell" : "Duelle"} gespielt
           </div>
           {/* Wie weit die Kategorie durchgespielt ist. Oben stehen die
@@ -12246,7 +12246,7 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
               noch geladen werden, stuende hier eine 0, die nichts
               bedeutet — dann bleibt die Zeile weg. */}
           {!laedtPaare && (
-            <div style={{ fontSize: 11, color: "#55524c", fontFamily: "'JetBrains Mono', monospace", marginTop: 3 }}>
+            <div style={{ fontSize: 11, color: "var(--text-faint, #55524c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginTop: 3 }}>
               {zahlText(paarungenGespielt)} von {zahlText(paarungenMoeglich)} Paarungen gespielt
             </div>
           )}
@@ -12267,13 +12267,13 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
       />
 
       {fehler && (
-        <div style={{ background: "#2a1616", border: "1px solid #d9736a", color: "#d9736a", borderRadius: 8, padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
+        <div style={{ background: "var(--danger-bg, #2a1616)", border: "1px solid var(--danger, #d9736a)", color: "var(--danger, #d9736a)", borderRadius: "var(--r8, 8px)", padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
           {fehler}
         </div>
       )}
 
       {!paar ? (
-        <div style={{ color: "#77746c", textAlign: "center", padding: 50, fontSize: 14.5, lineHeight: 1.5 }}>
+        <div style={{ color: "var(--text-muted, #77746c)", textAlign: "center", padding: 50, fontSize: 14.5, lineHeight: 1.5 }}>
           {laedtPaare
             ? "Wird geladen …"
             : listeRef.current.length < MIN_DUELL_TEILNEHMER
@@ -12299,8 +12299,8 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
                       aria-hidden="true"
                       style={{
                         flex: "0 0 auto", width: 26, textAlign: "center",
-                        fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 16,
-                        color: "#55524c", letterSpacing: 0.5,
+                        fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 16,
+                        color: "var(--text-faint, #55524c)", letterSpacing: 0.5,
                       }}
                     >
                       VS
@@ -12316,7 +12316,7 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
             })}
           </div>
 
-          <div style={{ fontSize: 12, color: "#77746c", textAlign: "center", margin: "14px 0 16px", lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", textAlign: "center", margin: "14px 0 16px", lineHeight: 1.5 }}>
             {!gewaehlt ? (
               "Welcher Titel gefällt dir besser?"
             ) : (
@@ -12324,7 +12324,7 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
                 {/* Was das Duell bewirkt hat. Solange die Auswertung
                     laeuft, steht hier nichts — eine Platzierung, die
                     noch gar nicht feststeht, waere geraten. */}
-                <span style={{ color: "#9A968C" }}>
+                <span style={{ color: "var(--text-dim, #9A968C)" }}>
                   {rueckmeldungsText(rueckmeldung, ranglisteRef.current)}
                 </span>
                 {rueckmeldung && (
@@ -12341,15 +12341,15 @@ function HeadToHead({ ranked, duellZahlen, onDuell, uebung, fehler, onZurueck })
             onClick={() => weiter()}
             disabled={!!gewaehlt}
             style={{
-              width: "100%", padding: "13px", borderRadius: 8, fontSize: 14,
-              background: "transparent", color: gewaehlt ? "#55524c" : "#9A968C",
-              border: "1px solid " + (gewaehlt ? "#2A2A2E" : "#33333a"),
+              width: "100%", padding: "13px", borderRadius: "var(--r8, 8px)", fontSize: 14,
+              background: "transparent", color: gewaehlt ? "var(--text-faint, #55524c)" : "var(--text-dim, #9A968C)",
+              border: "1px solid " + (gewaehlt ? "var(--border, #2A2A2E)" : "var(--border-strong, #33333a)"),
               cursor: gewaehlt ? "default" : "pointer", fontFamily: "inherit",
             }}
           >
             Überspringen
           </button>
-          <div style={{ fontSize: 11.5, color: "#55524c", textAlign: "center", marginTop: 8, lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11.5, color: "var(--text-faint, #55524c)", textAlign: "center", marginTop: 8, lineHeight: 1.5 }}>
             Überspringen zählt nicht und ändert keine Note.
           </div>
         </>
@@ -12508,15 +12508,15 @@ function BracketTeilnehmer({ eintrag, sieger, verloren, trennlinie, akzent }) {
       style={{
         display: "flex", alignItems: "center", gap: 8, minWidth: 0,
         padding: "8px 10px",
-        borderBottom: trennlinie ? "1px solid #2A2A2E" : "none",
+        borderBottom: trennlinie ? "1px solid var(--border, #2A2A2E)" : "none",
         opacity: verloren ? 0.5 : 1,
       }}
     >
       <span
         style={{
           flex: 1, minWidth: 0, fontSize: 12.5, lineHeight: 1.35,
-          overflowWrap: "anywhere", color: eintrag ? "#EDEAE3" : "#55524c",
-          fontFamily: eintrag ? "inherit" : "'JetBrains Mono', monospace",
+          overflowWrap: "anywhere", color: eintrag ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
+          fontFamily: eintrag ? "inherit" : "var(--font-mono, 'JetBrains Mono', monospace)",
         }}
       >
         {eintrag ? eintrag.title : "?"}
@@ -12552,9 +12552,9 @@ function BracketKarte({ paarung, zustand, akzent }) {
   return (
     <div
       style={{
-        borderRadius: 10, overflow: "hidden",
-        border: "1px solid " + (aktuell ? akzent : "#2A2A2E"),
-        background: aktuell ? mitDeckkraft(akzent, 0.12) : "#1D1D21",
+        borderRadius: "var(--r10, 10px)", overflow: "hidden",
+        border: "1px solid " + (aktuell ? akzent : "var(--border, #2A2A2E)"),
+        background: aktuell ? mitDeckkraft(akzent, 0.12) : "var(--surface, #1D1D21)",
         opacity: unerreichbar ? 0.35 : entschieden ? 0.85 : 1,
       }}
     >
@@ -12597,8 +12597,8 @@ function TurnierBracket({ baum, ort, akzent }) {
     <div style={{ marginTop: 26 }}>
       <div
         style={{
-          fontSize: 11.5, letterSpacing: 1, color: "#55524c",
-          fontFamily: "'JetBrains Mono', monospace", marginBottom: 12,
+          fontSize: 11.5, letterSpacing: 1, color: "var(--text-faint, #55524c)",
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 12,
         }}
       >
         BRACKET
@@ -12609,7 +12609,7 @@ function TurnierBracket({ baum, ort, akzent }) {
           {r > 0 && (
             <div
               aria-hidden="true"
-              style={{ textAlign: "center", color: "#3B3B41", fontSize: 15, padding: "8px 0" }}
+              style={{ textAlign: "center", color: "var(--off-3, #3B3B41)", fontSize: 15, padding: "8px 0" }}
             >
               ↓
             </div>
@@ -12617,8 +12617,8 @@ function TurnierBracket({ baum, ort, akzent }) {
           <div>
             <div
               style={{
-                fontSize: 11, letterSpacing: 1, color: "#77746c",
-                fontFamily: "'JetBrains Mono', monospace", marginBottom: 8,
+                fontSize: 11, letterSpacing: 1, color: "var(--text-muted, #77746c)",
+                fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 8,
               }}
             >
               {turnierRundenName(runde.length).toUpperCase()}
@@ -12639,7 +12639,7 @@ function TurnierBracket({ baum, ort, akzent }) {
 
       <div
         aria-hidden="true"
-        style={{ textAlign: "center", color: "#3B3B41", fontSize: 15, padding: "8px 0" }}
+        style={{ textAlign: "center", color: "var(--off-3, #3B3B41)", fontSize: 15, padding: "8px 0" }}
       >
         ↓
       </div>
@@ -12649,20 +12649,20 @@ function TurnierBracket({ baum, ort, akzent }) {
       <div
         style={{
           display: "flex", alignItems: "center", justifyContent: "center", gap: 9,
-          padding: "13px 14px", borderRadius: 10, textAlign: "center",
-          border: "1px solid " + (sieger ? akzent : "#2A2A2E"),
-          background: sieger ? mitDeckkraft(akzent, 0.12) : "#1D1D21",
+          padding: "13px 14px", borderRadius: "var(--r10, 10px)", textAlign: "center",
+          border: "1px solid " + (sieger ? akzent : "var(--border, #2A2A2E)"),
+          background: sieger ? mitDeckkraft(akzent, 0.12) : "var(--surface, #1D1D21)",
           opacity: sieger ? 1 : 0.6,
         }}
       >
-        <span style={{ flexShrink: 0, display: "flex", color: sieger ? akzent : "#55524c" }}>
+        <span style={{ flexShrink: 0, display: "flex", color: sieger ? akzent : "var(--text-faint, #55524c)" }}>
           <IconPokal groesse={18} />
         </span>
         <span
           style={{
-            fontFamily: "'Playfair Display', serif", fontWeight: 800,
+            fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800,
             fontSize: sieger ? 16 : 13.5, minWidth: 0, overflowWrap: "anywhere",
-            color: sieger ? "#EDEAE3" : "#55524c",
+            color: sieger ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
           }}
         >
           {sieger ? sieger.title : "Turniersieger wird hier gekrönt"}
@@ -12751,16 +12751,16 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 50px" }}>
         <button
           onClick={onZurueck}
-          style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+          style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
         >
           ← Minispiele
         </button>
 
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 6px" }}>
+        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: "0 0 6px" }}>
           Turnier
           {uebung && <UebungAbzeichen />}
         </h2>
-        <p style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
+        <p style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
           In welcher Kategorie soll gespielt werden? Ein Turnier läuft
           immer innerhalb einer Kategorie.
           {uebung && " Gespielt wird im Übungsmodus: Die Duelle zählen nicht."}
@@ -12777,10 +12777,10 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
                 disabled={!moeglich}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
-                  gap: 12, padding: "14px", borderRadius: 10, textAlign: "left",
-                  background: "#1D1D21",
-                  border: "1px solid " + (moeglich ? accentFor(c.key) : "#2A2A2E"),
-                  color: moeglich ? "#EDEAE3" : "#55524c",
+                  gap: 12, padding: "14px", borderRadius: "var(--r10, 10px)", textAlign: "left",
+                  background: "var(--surface, #1D1D21)",
+                  border: "1px solid " + (moeglich ? accentFor(c.key) : "var(--border, #2A2A2E)"),
+                  color: moeglich ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
                   cursor: moeglich ? "pointer" : "default",
                   fontFamily: "inherit", fontSize: 15, fontWeight: 700,
                 }}
@@ -12788,8 +12788,8 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
                 <span>{c.label}</span>
                 <span
                   style={{
-                    fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, fontWeight: 400,
-                    color: moeglich ? "#9A968C" : "#55524c", textAlign: "right", flexShrink: 0,
+                    fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, fontWeight: 400,
+                    color: moeglich ? "var(--text-dim, #9A968C)" : "var(--text-faint, #55524c)", textAlign: "right", flexShrink: 0,
                   }}
                 >
                   {moeglich
@@ -12814,20 +12814,20 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
       <div style={{ "--accent": akzent, maxWidth: 720, margin: "0 auto", padding: "20px 20px 50px" }}>
         <button
           onClick={() => setKategorie(null)}
-          style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+          style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
         >
           ← Kategorie wechseln
         </button>
 
-        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace", marginBottom: 16 }}>
+        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 16 }}>
           TURNIER · {catInfo.label.toUpperCase()}
           {uebung && <UebungAbzeichen />}
         </div>
 
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 6px" }}>
+        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: "0 0 6px" }}>
           Wie viele Teilnehmer?
         </h2>
-        <p style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
+        <p style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
           Gelost wird zufällig aus den {anzahl} bewerteten Titeln dieser
           Kategorie — gesetzt wird nichts, Platz 1 kann schon in der
           ersten Runde auf Platz 2 treffen.
@@ -12844,10 +12844,10 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
                 disabled={!moeglich}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
-                  gap: 12, padding: "14px", borderRadius: 10, textAlign: "left",
-                  background: "#1D1D21",
-                  border: "1px solid " + (moeglich ? akzent : "#2A2A2E"),
-                  color: moeglich ? "#EDEAE3" : "#55524c",
+                  gap: 12, padding: "14px", borderRadius: "var(--r10, 10px)", textAlign: "left",
+                  background: "var(--surface, #1D1D21)",
+                  border: "1px solid " + (moeglich ? akzent : "var(--border, #2A2A2E)"),
+                  color: moeglich ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
                   cursor: moeglich ? "pointer" : "default",
                   fontFamily: "inherit", fontSize: 15, fontWeight: 700,
                 }}
@@ -12855,8 +12855,8 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
                 <span>{g} Teilnehmer</span>
                 <span
                   style={{
-                    fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, fontWeight: 400,
-                    color: moeglich ? "#9A968C" : "#55524c", textAlign: "right", flexShrink: 0,
+                    fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, fontWeight: 400,
+                    color: moeglich ? "var(--text-dim, #9A968C)" : "var(--text-faint, #55524c)", textAlign: "right", flexShrink: 0,
                   }}
                 >
                   {moeglich
@@ -12881,20 +12881,20 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
       {/* Abbrechen ist jederzeit moeglich — und kostet das Turnier. */}
       <button
         onClick={sieger ? onZurueck : abbrechen}
-        style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+        style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
       >
         {sieger ? "← Minispiele" : "← Turnier abbrechen"}
       </button>
 
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           TURNIER · {catInfo.label.toUpperCase()}
           {/* Regel 5: Das Abzeichen sitzt in der Kopfzeile des
               Turniers und steht damit in jeder Runde da — nach zehn
               Duellen genauso wie beim ersten. */}
           {uebung && <UebungAbzeichen />}
         </div>
-        <div style={{ fontSize: 11.5, color: "#77746c", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           {ort
             ? turnierRundenName(baum[ort.runde].length) +
               " · Duell " + (ort.paar + 1) + " von " + baum[ort.runde].length
@@ -12903,7 +12903,7 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
       </div>
 
       {fehler && (
-        <div style={{ background: "#2a1616", border: "1px solid #d9736a", color: "#d9736a", borderRadius: 8, padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
+        <div style={{ background: "var(--danger-bg, #2a1616)", border: "1px solid var(--danger, #d9736a)", color: "var(--danger, #d9736a)", borderRadius: "var(--r8, 8px)", padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
           {fehler}
         </div>
       )}
@@ -12926,8 +12926,8 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
                       aria-hidden="true"
                       style={{
                         flex: "0 0 auto", width: 26, textAlign: "center",
-                        fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 16,
-                        color: "#55524c", letterSpacing: 0.5,
+                        fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 16,
+                        color: "var(--text-faint, #55524c)", letterSpacing: 0.5,
                       }}
                     >
                       VS
@@ -12943,12 +12943,12 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
             })}
           </div>
 
-          <div style={{ fontSize: 12, color: "#77746c", textAlign: "center", margin: "14px 0 6px", lineHeight: 1.5 }}>
+          <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", textAlign: "center", margin: "14px 0 6px", lineHeight: 1.5 }}>
             {gewaehlt
               ? "Tippen für die nächste Paarung."
               : "Welcher Titel gefällt dir besser?"}
           </div>
-          <div style={{ fontSize: 11.5, color: "#55524c", textAlign: "center", lineHeight: 1.5 }}>
+          <div style={{ fontSize: 11.5, color: "var(--text-faint, #55524c)", textAlign: "center", lineHeight: 1.5 }}>
             Im Turnier gibt es kein Überspringen.
           </div>
         </>
@@ -12958,20 +12958,20 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
           <div
             style={{
               display: "flex", flexDirection: "column", alignItems: "center", gap: 12,
-              borderRadius: 12, padding: "24px 16px",
+              borderRadius: "var(--r12, 12px)", padding: "24px 16px",
               border: "1px solid " + akzent, background: mitDeckkraft(akzent, 0.12),
             }}
           >
             <span style={{ display: "flex", color: akzent }}>
               <IconPokal groesse={38} />
             </span>
-            <div style={{ fontSize: 12, letterSpacing: 1, color: akzent, fontFamily: "'JetBrains Mono', monospace" }}>
+            <div style={{ fontSize: 12, letterSpacing: 1, color: akzent, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
               TURNIERSIEGER
             </div>
             <Poster url={sieger.poster} title={sieger.title} size={120} />
             <div
               style={{
-                fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 22,
+                fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22,
                 lineHeight: 1.25, textAlign: "center", overflowWrap: "anywhere",
               }}
             >
@@ -12983,7 +12983,7 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
             {uebung && (
               <div
                 style={{
-                  fontSize: 12, color: "#9A968C", textAlign: "center", lineHeight: 1.5,
+                  fontSize: 12, color: "var(--text-dim, #9A968C)", textAlign: "center", lineHeight: 1.5,
                   maxWidth: 320,
                 }}
               >
@@ -12996,8 +12996,8 @@ function Turnier({ ranked, onDuell, uebung, fehler, onZurueck }) {
           <button
             onClick={abbrechen}
             style={{
-              width: "100%", padding: "15px", borderRadius: 8, marginTop: 14,
-              background: akzent, color: "#17171A", border: "none",
+              width: "100%", padding: "15px", borderRadius: "var(--r8, 8px)", marginTop: 14,
+              background: akzent, color: "var(--on-accent, #17171A)", border: "none",
               fontWeight: 700, fontSize: 15.5, cursor: "pointer", fontFamily: "inherit",
             }}
           >
@@ -13073,8 +13073,8 @@ function VerdeckteNote() {
     <span
       title="Note verdeckt — genau darum geht es"
       style={{
-        background: "#2A2A2E", color: "#77746c", borderRadius: 4, padding: "6px 14px",
-        fontFamily: "'JetBrains Mono', monospace", fontSize: 20, fontWeight: 700,
+        background: "var(--border, #2A2A2E)", color: "var(--text-muted, #77746c)", borderRadius: 4, padding: "6px 14px",
+        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 20, fontWeight: 700,
         minWidth: 72, textAlign: "center", display: "inline-block", flexShrink: 0,
       }}
     >
@@ -13091,8 +13091,8 @@ function HoLKarte({ eintrag, verdeckt, rahmen }) {
     <div
       style={{
         display: "flex", alignItems: "center", gap: 12,
-        background: "#1D1D21", border: "1px solid " + (rahmen || "#2A2A2E"),
-        borderRadius: 12, padding: 12,
+        background: "var(--surface, #1D1D21)", border: "1px solid " + (rahmen || "var(--border, #2A2A2E)"),
+        borderRadius: "var(--r12, 12px)", padding: 12,
         transition: "border-color 200ms ease",
       }}
     >
@@ -13100,7 +13100,7 @@ function HoLKarte({ eintrag, verdeckt, rahmen }) {
       <div style={{ minWidth: 0, flex: 1 }}>
         <div style={{ fontSize: 15, lineHeight: 1.3, overflowWrap: "anywhere" }}>{eintrag.title}</div>
         {jahr !== null && (
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, color: "#77746c", marginTop: 3 }}>
+          <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, color: "var(--text-muted, #77746c)", marginTop: 3 }}>
             {jahr}
           </div>
         )}
@@ -13232,22 +13232,22 @@ function HigherOrLower({ ranked, onZurueck }) {
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 50px" }}>
         <button
           onClick={onZurueck}
-          style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+          style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
         >
           ← Minispiele
         </button>
 
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 6px" }}>
+        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: "0 0 6px" }}>
           Higher or Lower
         </h2>
-        <p style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
+        <p style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
           Womit soll gespielt werden? „Gemischt" wirft alle Kategorien
           zusammen — die Notenskala ist überall dieselbe. Jede Spielart führt
           ihren eigenen Bestwert.
         </p>
 
         {fehler && (
-          <div style={{ background: "#2a1616", border: "1px solid #d9736a", color: "#d9736a", borderRadius: 8, padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
+          <div style={{ background: "var(--danger-bg, #2a1616)", border: "1px solid var(--danger, #d9736a)", color: "var(--danger, #d9736a)", borderRadius: "var(--r8, 8px)", padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
             {fehler}
           </div>
         )}
@@ -13264,10 +13264,10 @@ function HigherOrLower({ ranked, onZurueck }) {
                 disabled={!moeglich}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
-                  gap: 12, padding: "14px", borderRadius: 10, textAlign: "left",
-                  background: "#1D1D21",
-                  border: "1px solid " + (moeglich ? accentFor(m.key) : "#2A2A2E"),
-                  color: moeglich ? "#EDEAE3" : "#55524c",
+                  gap: 12, padding: "14px", borderRadius: "var(--r10, 10px)", textAlign: "left",
+                  background: "var(--surface, #1D1D21)",
+                  border: "1px solid " + (moeglich ? accentFor(m.key) : "var(--border, #2A2A2E)"),
+                  color: moeglich ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
                   cursor: moeglich ? "pointer" : "default",
                   fontFamily: "inherit", fontSize: 15, fontWeight: 700,
                 }}
@@ -13278,14 +13278,14 @@ function HigherOrLower({ ranked, onZurueck }) {
                     unguenstiger Stelle um. */}
                 <span
                   style={{
-                    fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, fontWeight: 400,
-                    color: moeglich ? "#9A968C" : "#55524c", textAlign: "right", flexShrink: 0,
+                    fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, fontWeight: 400,
+                    color: moeglich ? "var(--text-dim, #9A968C)" : "var(--text-faint, #55524c)", textAlign: "right", flexShrink: 0,
                   }}
                 >
                   {moeglich ? (
                     <>
                       <span style={{ display: "block", whiteSpace: "nowrap" }}>{anzahl} bewertet</span>
-                      <span style={{ display: "block", whiteSpace: "nowrap", color: "#77746c", marginTop: 2 }}>
+                      <span style={{ display: "block", whiteSpace: "nowrap", color: "var(--text-muted, #77746c)", marginTop: 2 }}>
                         Bestwert {best}
                       </span>
                     </>
@@ -13305,7 +13305,7 @@ function HigherOrLower({ ranked, onZurueck }) {
   const modusInfo = modi.find((m) => m.key === modus);
   const best = bestwerte[modus] || 0;
   const aufgedeckt = phase !== "raten";
-  const rahmenUnten = phase === "richtig" ? TREFFER_GRUEN : phase === "ende" ? "#d9736a" : undefined;
+  const rahmenUnten = phase === "richtig" ? TREFFER_GRUEN : phase === "ende" ? "var(--danger, #d9736a)" : undefined;
 
   return (
     <div
@@ -13318,35 +13318,35 @@ function HigherOrLower({ ranked, onZurueck }) {
     >
       <button
         onClick={() => setModus(null)}
-        style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+        style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
       >
         ← Spielart wechseln
       </button>
 
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           HIGHER OR LOWER · {modusInfo.label.toUpperCase()}
         </div>
-        <div style={{ fontSize: 11.5, color: "#77746c", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           Strähne {streak} · Bestwert {best}
         </div>
       </div>
 
       {fehler && (
-        <div style={{ background: "#2a1616", border: "1px solid #d9736a", color: "#d9736a", borderRadius: 8, padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
+        <div style={{ background: "var(--danger-bg, #2a1616)", border: "1px solid var(--danger, #d9736a)", color: "var(--danger, #d9736a)", borderRadius: "var(--r8, 8px)", padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
           {fehler}
         </div>
       )}
 
       {!oben || !unten ? (
-        <div style={{ color: "#77746c", textAlign: "center", padding: 50, fontSize: 14.5 }}>
+        <div style={{ color: "var(--text-muted, #77746c)", textAlign: "center", padding: 50, fontSize: 14.5 }}>
           In dieser Spielart gibt es gerade nichts zu raten.
         </div>
       ) : (
         <>
           <HoLKarte eintrag={oben} verdeckt={false} />
 
-          <div style={{ fontSize: 11.5, color: "#55524c", textAlign: "center", margin: "10px 0", fontFamily: "'JetBrains Mono', monospace", letterSpacing: 1 }}>
+          <div style={{ fontSize: 11.5, color: "var(--text-faint, #55524c)", textAlign: "center", margin: "10px 0", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", letterSpacing: 1 }}>
             HÖHER ODER NIEDRIGER?
           </div>
 
@@ -13362,8 +13362,8 @@ function HigherOrLower({ ranked, onZurueck }) {
                   key={k.key}
                   onClick={() => rate(k.key)}
                   style={{
-                    flex: "1 1 0", minWidth: 0, padding: "15px", borderRadius: 8,
-                    background: "var(--accent, #C9A227)", color: "#17171A",
+                    flex: "1 1 0", minWidth: 0, padding: "15px", borderRadius: "var(--r8, 8px)",
+                    background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
                     border: "none", fontWeight: 700, fontSize: 15.5,
                     cursor: "pointer", fontFamily: "inherit",
                   }}
@@ -13382,8 +13382,8 @@ function HigherOrLower({ ranked, onZurueck }) {
               <button
                 onClick={weiter}
                 style={{
-                  width: "100%", padding: "13px", borderRadius: 8, fontSize: 14, marginTop: 12,
-                  background: "transparent", color: "#9A968C", border: "1px solid #33333a",
+                  width: "100%", padding: "13px", borderRadius: "var(--r8, 8px)", fontSize: 14, marginTop: 12,
+                  background: "transparent", color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
                   cursor: "pointer", fontFamily: "inherit",
                 }}
               >
@@ -13395,19 +13395,19 @@ function HigherOrLower({ ranked, onZurueck }) {
           {phase === "ende" && (
             <div
               style={{
-                marginTop: 18, background: "#141416", borderRadius: 12, padding: 18,
-                border: "1px solid " + (neuerRekord ? "var(--accent, #C9A227)" : "#2A2A2E"),
+                marginTop: 18, background: "var(--surface-2, #141416)", borderRadius: "var(--r12, 12px)", padding: 18,
+                border: "1px solid " + (neuerRekord ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
                 textAlign: "center",
               }}
             >
-              <div style={{ fontSize: 12, letterSpacing: 1, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace", marginBottom: 12 }}>
+              <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginBottom: 12 }}>
                 DANEBEN — STRÄHNE VORBEI
               </div>
 
-              <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 40, lineHeight: 1, marginBottom: 6 }}>
+              <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 40, lineHeight: 1, marginBottom: 6 }}>
                 {streak}
               </div>
-              <div style={{ fontSize: 13, color: "#9A968C" }}>
+              <div style={{ fontSize: 13, color: "var(--text-dim, #9A968C)" }}>
                 {streak === 1 ? "richtiger Tipp" : "richtige Tipps"}
               </div>
 
@@ -13415,8 +13415,8 @@ function HigherOrLower({ ranked, onZurueck }) {
                 <div style={{ marginTop: 14 }}>
                   <span
                     style={{
-                      fontSize: 10.5, letterSpacing: 1, fontFamily: "'JetBrains Mono', monospace",
-                      background: "var(--accent, #C9A227)", color: "#17171A",
+                      fontSize: 10.5, letterSpacing: 1, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+                      background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
                       borderRadius: 4, padding: "4px 10px", fontWeight: 700,
                     }}
                   >
@@ -13425,15 +13425,15 @@ function HigherOrLower({ ranked, onZurueck }) {
                 </div>
               )}
 
-              <div style={{ fontSize: 12.5, color: "#77746c", fontFamily: "'JetBrains Mono', monospace", marginTop: 14 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", marginTop: 14 }}>
                 Bestwert {modusInfo.label}: {best}
               </div>
 
               <button
                 onClick={() => starte(modus)}
                 style={{
-                  width: "100%", padding: "15px", borderRadius: 8, marginTop: 18,
-                  background: "var(--accent, #C9A227)", color: "#17171A",
+                  width: "100%", padding: "15px", borderRadius: "var(--r8, 8px)", marginTop: 18,
+                  background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
                   border: "none", fontWeight: 700, fontSize: 15.5,
                   cursor: "pointer", fontFamily: "inherit",
                 }}
@@ -13531,9 +13531,9 @@ function RadFenster({ eintrag, hervorgehoben }) {
     <div
       style={{
         display: "flex", flexDirection: "column", alignItems: "center", gap: 12,
-        background: "#1D1D21",
-        border: "1px solid " + (hervorgehoben ? "var(--accent, #C9A227)" : "#2A2A2E"),
-        borderRadius: 12, padding: "20px 16px",
+        background: "var(--surface, #1D1D21)",
+        border: "1px solid " + (hervorgehoben ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+        borderRadius: "var(--r12, 12px)", padding: "20px 16px",
         transition: "border-color 200ms ease",
       }}
     >
@@ -13543,9 +13543,9 @@ function RadFenster({ eintrag, hervorgehoben }) {
         <div
           aria-hidden="true"
           style={{
-            width: 124, height: 176, borderRadius: 5, border: "1px dashed #33333a",
+            width: 124, height: 176, borderRadius: 5, border: "1px dashed var(--border-strong, #33333a)",
             display: "flex", alignItems: "center", justifyContent: "center",
-            color: "#3d3a35", fontFamily: "'Playfair Display', serif", fontSize: 34, fontWeight: 800,
+            color: "var(--off-4, #3d3a35)", fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 34, fontWeight: 800,
           }}
         >
           ?
@@ -13558,17 +13558,17 @@ function RadFenster({ eintrag, hervorgehoben }) {
         <div
           style={{
             width: "100%", textAlign: "center", overflowWrap: "anywhere", lineHeight: 1.25,
-            fontFamily: hervorgehoben ? "'Playfair Display', serif" : "inherit",
+            fontFamily: hervorgehoben ? "var(--font-display, 'Playfair Display', serif)" : "inherit",
             fontWeight: hervorgehoben ? 800 : 400,
             fontSize: hervorgehoben ? 22 : 16,
-            color: eintrag ? "#EDEAE3" : "#55524c",
+            color: eintrag ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
           }}
         >
           {eintrag ? eintrag.title : "Bereit zum Drehen"}
         </div>
       </div>
 
-      <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#77746c", minHeight: 16 }}>
+      <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-muted, #77746c)", minHeight: 16 }}>
         {jahr !== null ? jahr : ""}
       </div>
     </div>
@@ -13625,15 +13625,15 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "20px 20px 50px" }}>
         <button
           onClick={onZurueck}
-          style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+          style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
         >
           ← Minispiele
         </button>
 
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 6px" }}>
+        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: "0 0 6px" }}>
           Was schau ich?
         </h2>
-        <p style={{ color: "#9A968C", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
+        <p style={{ color: "var(--text-dim, #9A968C)", fontSize: 13.5, lineHeight: 1.5, margin: "0 0 18px" }}>
           Aus welcher Watchlist soll gezogen werden? Gedreht wird immer
           innerhalb einer Kategorie.
         </p>
@@ -13649,10 +13649,10 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
                 disabled={!moeglich}
                 style={{
                   display: "flex", alignItems: "center", justifyContent: "space-between",
-                  gap: 12, padding: "14px", borderRadius: 10, textAlign: "left",
-                  background: "#1D1D21",
-                  border: "1px solid " + (moeglich ? accentFor(c.key) : "#2A2A2E"),
-                  color: moeglich ? "#EDEAE3" : "#55524c",
+                  gap: 12, padding: "14px", borderRadius: "var(--r10, 10px)", textAlign: "left",
+                  background: "var(--surface, #1D1D21)",
+                  border: "1px solid " + (moeglich ? accentFor(c.key) : "var(--border, #2A2A2E)"),
+                  color: moeglich ? "var(--text, #EDEAE3)" : "var(--text-faint, #55524c)",
                   cursor: moeglich ? "pointer" : "default",
                   fontFamily: "inherit", fontSize: 15, fontWeight: 700,
                 }}
@@ -13660,8 +13660,8 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
                 <span>{c.label}</span>
                 <span
                   style={{
-                    fontFamily: "'JetBrains Mono', monospace", fontSize: 11.5, fontWeight: 400,
-                    color: moeglich ? "#9A968C" : "#55524c", textAlign: "right", flexShrink: 0,
+                    fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, fontWeight: 400,
+                    color: moeglich ? "var(--text-dim, #9A968C)" : "var(--text-faint, #55524c)", textAlign: "right", flexShrink: 0,
                   }}
                 >
                   {moeglich
@@ -13691,16 +13691,16 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
     >
       <button
         onClick={() => { setKategorie(null); setPhase("bereit"); setLauf(null); }}
-        style={{ background: "transparent", border: "none", color: "#9A968C", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
+        style={{ background: "transparent", border: "none", color: "var(--text-dim, #9A968C)", fontSize: 15, cursor: "pointer", padding: "10px 0", marginBottom: 8 }}
       >
         ← Kategorie wechseln
       </button>
 
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
-        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           WAS SCHAU ICH? · {catInfo.label.toUpperCase()}
         </div>
-        <div style={{ fontSize: 11.5, color: "#77746c", fontFamily: "'JetBrains Mono', monospace" }}>
+        <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)" }}>
           {vorgemerktText(kategorie, liste.length)}
         </div>
       </div>
@@ -13710,8 +13710,8 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
       <div
         style={{
           minHeight: 20, marginBottom: 10, textAlign: "center",
-          fontSize: 12, letterSpacing: 1, fontFamily: "'JetBrains Mono', monospace",
-          color: fertig ? "var(--accent, #C9A227)" : "#55524c",
+          fontSize: 12, letterSpacing: 1, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+          color: fertig ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-faint, #55524c)",
         }}
       >
         {fertig ? "HEUTE SCHAUST DU" : dreht ? "…" : ""}
@@ -13726,9 +13726,9 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
           <button
             onClick={drehen}
             style={{
-              flex: "1 1 auto", padding: "15px", borderRadius: 8, whiteSpace: "nowrap",
-              background: "transparent", color: "var(--accent, #C9A227)",
-              border: "1px solid var(--accent, #C9A227)", fontWeight: 700, fontSize: 15,
+              flex: "1 1 auto", padding: "15px", borderRadius: "var(--r8, 8px)", whiteSpace: "nowrap",
+              background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+              border: "1px solid var(--accent, var(--app-accent, #C9A227))", fontWeight: 700, fontSize: 15,
               cursor: "pointer", fontFamily: "inherit",
             }}
           >
@@ -13737,8 +13737,8 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
           <button
             onClick={() => onBewerten(kategorie, lauf.gewinner)}
             style={{
-              flex: "1 1 auto", padding: "15px", borderRadius: 8, whiteSpace: "nowrap",
-              background: "var(--accent, #C9A227)", color: "#17171A",
+              flex: "1 1 auto", padding: "15px", borderRadius: "var(--r8, 8px)", whiteSpace: "nowrap",
+              background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
               border: "none", fontWeight: 700, fontSize: 15.5,
               cursor: "pointer", fontFamily: "inherit",
             }}
@@ -13751,9 +13751,9 @@ function WasSchauIch({ watchlist, onBewerten, onZurueck }) {
           onClick={drehen}
           disabled={dreht}
           style={{
-            width: "100%", padding: "16px", borderRadius: 8, marginTop: 18,
-            background: dreht ? "#2A2A2E" : "var(--accent, #C9A227)",
-            color: dreht ? "#77746c" : "#17171A",
+            width: "100%", padding: "16px", borderRadius: "var(--r8, 8px)", marginTop: 18,
+            background: dreht ? "var(--border, #2A2A2E)" : "var(--accent, var(--app-accent, #C9A227))",
+            color: dreht ? "var(--text-muted, #77746c)" : "var(--on-accent, #17171A)",
             border: "none", fontWeight: 700, fontSize: 15.5,
             cursor: dreht ? "default" : "pointer", fontFamily: "inherit",
           }}
@@ -14029,9 +14029,9 @@ function RangZeile({ stufe, platz, erreicht, aktuell }) {
     <div
       style={{
         display: "flex", alignItems: "center", gap: 10,
-        padding: "10px 12px", borderRadius: 8,
-        background: aktuell ? mitDeckkraft(stufe.farbe, 0.12) : "#141416",
-        border: "1px solid " + (aktuell ? stufe.farbe : "#2A2A2E"),
+        padding: "10px 12px", borderRadius: "var(--r8, 8px)",
+        background: aktuell ? mitDeckkraft(stufe.farbe, 0.12) : "var(--surface-2, #141416)",
+        border: "1px solid " + (aktuell ? stufe.farbe : "var(--border, #2A2A2E)"),
         // Was noch aussteht, tritt zurueck — bleibt aber lesbar.
         opacity: erreicht ? 1 : 0.55,
       }}
@@ -14043,7 +14043,7 @@ function RangZeile({ stufe, platz, erreicht, aktuell }) {
         style={{
           flex: 1, minWidth: 0, fontSize: 14,
           fontWeight: aktuell ? 700 : 400,
-          color: aktuell ? stufe.farbe : "#EDEAE3",
+          color: aktuell ? stufe.farbe : "var(--text, #EDEAE3)",
         }}
       >
         {stufe.name}
@@ -14053,8 +14053,8 @@ function RangZeile({ stufe, platz, erreicht, aktuell }) {
         <span
           style={{
             flexShrink: 0, fontSize: 9.5, letterSpacing: 1,
-            fontFamily: "'JetBrains Mono', monospace", fontWeight: 700,
-            background: stufe.farbe, color: "#17171A",
+            fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontWeight: 700,
+            background: stufe.farbe, color: "var(--on-accent, #17171A)",
             borderRadius: 4, padding: "3px 7px",
           }}
         >
@@ -14064,15 +14064,15 @@ function RangZeile({ stufe, platz, erreicht, aktuell }) {
 
       <span
         style={{
-          flexShrink: 0, fontFamily: "'JetBrains Mono', monospace",
-          fontSize: 11, color: "#77746c",
+          flexShrink: 0, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+          fontSize: 11, color: "var(--text-muted, #77746c)",
         }}
         title={"Rang " + platz + " von " + RAENGE.length}
       >
         {xpText(stufe.ab)}
       </span>
 
-      <span style={{ display: "flex", flexShrink: 0, color: erreicht ? "#9A968C" : "#55524c" }}>
+      <span style={{ display: "flex", flexShrink: 0, color: erreicht ? "var(--text-dim, #9A968C)" : "var(--text-faint, #55524c)" }}>
         {erreicht ? <IconHaken groesse={15} /> : <IconSchloss groesse={15} />}
       </span>
     </div>
@@ -14092,7 +14092,7 @@ function RangOverlay({ xp, onClose }) {
 
   return (
     <BottomSheet onClose={onClose}>
-      <div style={{ textAlign: "center", paddingBottom: 20, borderBottom: "1px solid #2A2A2E", marginBottom: 18 }}>
+      <div style={{ textAlign: "center", paddingBottom: 20, borderBottom: "1px solid var(--border, #2A2A2E)", marginBottom: 18 }}>
         <div
           style={{
             width: 66, height: 66, borderRadius: "50%", margin: "0 auto 12px",
@@ -14105,16 +14105,16 @@ function RangOverlay({ xp, onClose }) {
           <RangIcon stufe={rang} groesse={30} />
         </div>
 
-        <div style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 26, color: rang.farbe, lineHeight: 1.1 }}>
+        <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 26, color: rang.farbe, lineHeight: 1.1 }}>
           {rang.name}
         </div>
-        <div style={{ fontSize: 12.5, color: "#9A968C", marginTop: 6 }}>
+        <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 6 }}>
           Rang {index + 1} von {RAENGE.length}
         </div>
 
         {naechster ? (
           <>
-            <div style={{ height: 8, borderRadius: 4, background: "#2A2A2E", margin: "16px 0 9px", overflow: "hidden" }}>
+            <div style={{ height: 8, borderRadius: 4, background: "var(--border, #2A2A2E)", margin: "16px 0 9px", overflow: "hidden" }}>
               <div
                 style={{
                   width: (fortschritt * 100).toFixed(1) + "%", height: "100%",
@@ -14123,12 +14123,12 @@ function RangOverlay({ xp, onClose }) {
                 }}
               />
             </div>
-            <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#9A968C" }}>
+            <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-dim, #9A968C)" }}>
               {xpText(stand.xp)} / {xpText(naechster.ab)} XP bis {naechster.name}
             </div>
           </>
         ) : (
-          <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: rang.farbe, marginTop: 16 }}>
+          <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: rang.farbe, marginTop: 16 }}>
             Höchster Rang erreicht · {xpText(stand.xp)} XP
           </div>
         )}
@@ -14170,9 +14170,9 @@ function XpHinweis({ punkte, farbe }) {
     >
       <div
         style={{
-          background: "#1D1D21", border: "1px solid " + farbe, color: farbe,
+          background: "var(--surface, #1D1D21)", border: "1px solid " + farbe, color: farbe,
           borderRadius: 999, padding: "9px 16px",
-          fontFamily: "'JetBrains Mono', monospace", fontSize: 13, fontWeight: 700,
+          fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 13, fontWeight: 700,
         }}
       >
         +{xpText(punkte)} XP
@@ -16434,7 +16434,7 @@ export default function App() {
        unberuehrt. */
     <SterneAnzeigeContext.Provider value={sterneAnzeige}>
     <KategorieAnsichtContext.Provider value={kategorieAnsichtWert}>
-    <div style={{ "--accent": accent, minHeight: "100vh", background: "#17171A", color: "#EDEAE3", fontFamily: "'Inter', system-ui, sans-serif", padding: "0 0 60px 0", overflowX: "clip" }}>
+    <div style={{ "--accent": accent, minHeight: "100vh", background: "var(--bg, #17171A)", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: "0 0 60px 0", overflowX: "clip" }}>
       <style>{`
         /* ----------------------------------------------------------
            Grundwerte der Bewegung. Alles, was sich in der App bewegt,
@@ -16475,10 +16475,10 @@ export default function App() {
         }
 
         input[type=range] { -webkit-appearance: none; background: transparent; }
-        input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #2A2A2E; }
-        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; margin-top: -9px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent, #C9A227); border: 3px solid #17171A; }
-        input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: #2A2A2E; }
-        input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--accent, #C9A227); border: 3px solid #17171A; }
+        input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--border, #2A2A2E); }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; margin-top: -9px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent, var(--app-accent, #C9A227)); border: 3px solid var(--bg, #17171A); }
+        input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--border, #2A2A2E); }
+        input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--accent, var(--app-accent, #C9A227)); border: 3px solid var(--bg, #17171A); }
 
         /* Bildwechsel im Kopfbereich: das neue Bild blendet ueber dem
            alten auf — bis 1, damit es das alte vollstaendig abdeckt.
@@ -16606,7 +16606,7 @@ export default function App() {
           to   { opacity: 0.75; }
         }
         .skelett {
-          background: #1D1D21;
+          background: var(--surface, #1D1D21);
           animation: skelettPuls 1400ms ease-in-out alternate infinite;
         }
         @media (prefers-reduced-motion: reduce) {
@@ -16614,7 +16614,7 @@ export default function App() {
         }
 
         input:focus, button:focus-visible, input:focus-visible {
-          outline: 2px solid var(--accent, #C9A227);
+          outline: 2px solid var(--accent, var(--app-accent, #C9A227));
           outline-offset: 1px;
         }
 
@@ -16667,7 +16667,7 @@ export default function App() {
           background: transparent;
           border-style: solid;
           border-width: 1px;
-          border-radius: 8px;
+          border-radius: var(--r8, 8px);
           font-family: inherit;
           font-size: 15px;
           font-weight: 700;
@@ -16680,7 +16680,7 @@ export default function App() {
            abgedunkelte Abstufung derselben Kategoriefarbe (der
            Deckkraftwert steht am Knopf, siehe mitDeckkraft). */
         .kategorie-knopf-zahl {
-          font-family: 'JetBrains Mono', monospace;
+          font-family: var(--font-mono, 'JetBrains Mono', monospace);
           font-size: 12.5px;
           font-weight: 400;
         }
@@ -16703,7 +16703,7 @@ export default function App() {
            Balken darunter, die uebrigen in der gedaempften Schriftfarbe.
 
            Unter der ganzen Reihe laeuft eine durchgehende Linie in der
-           Listenfarbe (#232326); auf ihr sitzt der Balken auf, und sie
+           Listenfarbe (var(--line, #232326)); auf ihr sitzt der Balken auf, und sie
            trennt zugleich den Kopfbereich vom Inhalt darunter.
 
            Die Reihe nimmt die volle Breite ein: jeder Reiter bekommt
@@ -16739,7 +16739,7 @@ export default function App() {
           overflow-x: auto;
           -webkit-overflow-scrolling: touch;
           scrollbar-width: none;
-          border-bottom: 1px solid #232326;
+          border-bottom: 1px solid var(--line, #232326);
         }
         .unter-reiter-leiste::-webkit-scrollbar { display: none; }
 
@@ -16783,7 +16783,7 @@ export default function App() {
           top: 13px;
           bottom: 11px;
           width: 1px;
-          background: #232326;
+          background: var(--line, #232326);
         }
 
         /* Der Balken des aktiven Reiters — genau so breit wie dessen
@@ -16798,7 +16798,7 @@ export default function App() {
           right: 0;
           bottom: 0;
           height: 2px;
-          background: var(--accent, #C9A227);
+          background: var(--accent, var(--app-accent, #C9A227));
         }
 
         /* Fester 16:9-Ausschnitt ueber die volle Breite.
@@ -17103,19 +17103,19 @@ export default function App() {
            hover: none und bekommen davon nichts zu sehen — dort bliebe
            ein Hover-Zustand sonst nach dem Tippen kleben.
 
-           Ausschliesslich Farben, die die App schon fuehrt: #1D1D21
-           (Flaeche der Eingabefelder), #9A968C (gedaempfte Schrift),
-           #EDEAE3 (Textfarbe) und die Akzentfarbe der Kategorie. Kein
+           Ausschliesslich Farben, die die App schon fuehrt: var(--surface, #1D1D21)
+           (Flaeche der Eingabefelder), var(--text-dim, #9A968C) (gedaempfte Schrift),
+           var(--text, #EDEAE3) (Textfarbe) und die Akzentfarbe der Kategorie. Kein
            einziger neuer Farbwert. */
         @media (min-width: 960px) and (hover: hover) {
           .listen-eintrag { transition: background var(--bewegung-tippen); }
-          .listen-eintrag:hover { background: #1D1D21; }
+          .listen-eintrag:hover { background: var(--surface, #1D1D21); }
 
           /* Ohne Rahmen bleibt fuer den Hover die Schriftfarbe. */
-          .unter-reiter:not([aria-pressed="true"]):hover { color: #EDEAE3 !important; }
+          .unter-reiter:not([aria-pressed="true"]):hover { color: var(--text, #EDEAE3) !important; }
 
-          .filter-eintrag:not([aria-pressed="true"]):hover { border-color: #9A968C; }
-          .kopf-icon:hover, .icon-knopf:hover { border-color: var(--accent, #C9A227); }
+          .filter-eintrag:not([aria-pressed="true"]):hover { border-color: var(--text-dim, #9A968C); }
+          .kopf-icon:hover, .icon-knopf:hover { border-color: var(--accent, var(--app-accent, #C9A227)); }
         }
       `}</style>
 
@@ -17131,7 +17131,7 @@ export default function App() {
              HeaderSlideshow) bis unten in die Seitenfarbe #17171A aus —
              eine 1px-Kante in #2A2A2E stuende jetzt als harter Strich
              quer durch diesen weichen Uebergang. */
-          background: "linear-gradient(180deg, #1D1D21 0%, #17171A 100%)",
+          background: "linear-gradient(180deg, var(--surface, #1D1D21) 0%, var(--bg, #17171A) 100%)",
           // Der Inhalt sitzt unten; die zusaetzliche Hoehe kommt oben
           // dazu und zeigt mehr vom Bild.
           display: "flex",
@@ -17202,7 +17202,7 @@ export default function App() {
             nur um diese 20px nach oben. */}
         <div style={{ position: "relative", zIndex: 1, padding: "32px 20px 20px" }}>
           <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto" }}>
-            <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 34, margin: 0, lineHeight: 1.08 }}>
+            <h1 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 34, margin: 0, lineHeight: 1.08 }}>
               {APP_NAME_ZEILEN.map((zeile, i) => (
                 <span key={i} style={{ display: "block" }}>{zeile}</span>
               ))}
@@ -17338,20 +17338,20 @@ export default function App() {
             zusammenfassung={einstellungExportText(exportFormat, headerImages.length)}
             {...panelKlapper("export")}
           >
-            <div style={{ borderBottom: "1px solid #2A2A2E", paddingBottom: 14, marginBottom: 14 }}>
+            <div style={{ borderBottom: "1px solid var(--border, #2A2A2E)", paddingBottom: 14, marginBottom: 14 }}>
               <button
                 onClick={resetPosters}
                 disabled={busy}
                 style={{
-                  width: "100%", padding: "12px", borderRadius: 8, fontSize: 14,
-                  background: "transparent", color: "var(--accent, #C9A227)",
-                  border: "1px solid var(--accent, #C9A227)", cursor: "pointer", fontWeight: 600,
+                  width: "100%", padding: "12px", borderRadius: "var(--r8, 8px)", fontSize: 14,
+                  background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+                  border: "1px solid var(--accent, var(--app-accent, #C9A227))", cursor: "pointer", fontWeight: 600,
                   opacity: busy ? 0.5 : 1,
                 }}
               >
                 Poster neu suchen
               </button>
-              <div style={{ fontSize: 11, color: "#77746c", marginTop: 8, lineHeight: 1.5 }}>
+              <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 8, lineHeight: 1.5 }}>
                 Verwirft automatisch gefundene Poster und sucht sie neu.
                 Selbst eingetragene Poster und alle Bewertungen bleiben erhalten.
               </div>
@@ -17360,7 +17360,7 @@ export default function App() {
                   wird mit jedem Bild laenger und stuende sonst zwischen
                   dem Panel-Anfang und Export/Import; der Abschnitt
                   klappt deshalb erst auf Wunsch auf. */}
-              <div style={{ borderTop: "1px solid #2A2A2E", marginTop: 14, paddingTop: 14 }}>
+              <div style={{ borderTop: "1px solid var(--border, #2A2A2E)", marginTop: 14, paddingTop: 14 }}>
                 <button
                   onClick={() => setZeigeKopfbilder((v) => !v)}
                   aria-expanded={zeigeKopfbilder}
@@ -17368,8 +17368,8 @@ export default function App() {
                     display: "flex", alignItems: "center", gap: 8, width: "100%",
                     background: "transparent", border: "none", padding: 0,
                     cursor: "pointer", textAlign: "left",
-                    fontSize: 12, letterSpacing: 1, color: "var(--accent, #C9A227)",
-                    fontFamily: "'JetBrains Mono', monospace",
+                    fontSize: 12, letterSpacing: 1, color: "var(--accent, var(--app-accent, #C9A227))",
+                    fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
                   }}
                 >
                   <span aria-hidden="true" style={{ fontSize: 12, lineHeight: 1 }}>
@@ -17380,7 +17380,7 @@ export default function App() {
 
                 {zeigeKopfbilder && (
                   <div style={{ marginTop: 10 }}>
-                    <div style={{ fontSize: 11, color: "#77746c", marginBottom: 10, lineHeight: 1.5 }}>
+                    <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginBottom: 10, lineHeight: 1.5 }}>
                       Adressen von Bildern, die oben im Kopf angezeigt werden.
                       Mehrere wechseln alle 8 Sekunden. Für diesen Bereich
                       gibt es keine automatische Suche.
@@ -17388,11 +17388,11 @@ export default function App() {
 
                     <HeaderBildFormular onAdd={headerBildHinzufuegen} busy={busy} />
                     {headerFehler && (
-                      <div style={{ color: "#d9736a", fontSize: 12.5, marginTop: 8 }}>{headerFehler}</div>
+                      <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginTop: 8 }}>{headerFehler}</div>
                     )}
 
                     {headerImages.length === 0 ? (
-                      <div style={{ fontSize: 11.5, color: "#55524c", marginTop: 10 }}>
+                      <div style={{ fontSize: 11.5, color: "var(--text-faint, #55524c)", marginTop: 10 }}>
                         Noch keine Bilder hinterlegt — der Kopfbereich bleibt dunkel.
                       </div>
                     ) : (
@@ -17400,18 +17400,18 @@ export default function App() {
                         {headerImages.map((bild) => (
                           <div
                             key={bild.id}
-                            style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid #232326" }}
+                            style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0", borderBottom: "1px solid var(--line, #232326)" }}
                           >
                             <div
                               style={{
                                 width: 48, height: 27, flexShrink: 0, borderRadius: 4,
-                                background: "#141416 center/cover no-repeat",
+                                background: "var(--surface-2, #141416) center/cover no-repeat",
                                 backgroundImage: `url("${bild.url}")`,
                               }}
                             />
                             <span
                               title={bild.url}
-                              style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: "#9A968C", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
+                              style={{ flex: 1, minWidth: 0, fontSize: 11.5, color: "var(--text-dim, #9A968C)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}
                             >
                               {bild.url}
                             </span>
@@ -17419,7 +17419,7 @@ export default function App() {
                               onClick={() => headerBildLoeschen(bild.id)}
                               title="Bild entfernen"
                               aria-label="Bild entfernen"
-                              style={{ background: "transparent", border: "none", color: "#d9736a", fontSize: 18, cursor: "pointer", padding: "0 4px", lineHeight: 1, flexShrink: 0 }}
+                              style={{ background: "transparent", border: "none", color: "var(--danger, #d9736a)", fontSize: 18, cursor: "pointer", padding: "0 4px", lineHeight: 1, flexShrink: 0 }}
                             >
                               ×
                             </button>
@@ -17432,7 +17432,7 @@ export default function App() {
               </div>
 
               {/* Woher die Daten stammen. */}
-              <div style={{ fontSize: 11, color: "#77746c", marginTop: 14, lineHeight: 1.7 }}>
+              <div style={{ fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 14, lineHeight: 1.7 }}>
                 Poster- und Bilddaten von{" "}
                 <a href="https://www.themoviedb.org" target="_blank" rel="noreferrer" style={quellenLink}>TMDB</a>
                 {", "}
@@ -17454,37 +17454,37 @@ export default function App() {
             <div style={{ display: "flex", gap: 8, marginBottom: 12 }}>
               <button
                 onClick={() => setExportFormat("json")}
-                style={{ flex: 1, padding: "10px", borderRadius: 6, fontSize: 13, cursor: "pointer", background: exportFormat === "json" ? "var(--accent, #C9A227)" : "transparent", color: exportFormat === "json" ? "#17171A" : "#9A968C", border: "1px solid " + (exportFormat === "json" ? "var(--accent, #C9A227)" : "#33333a"), fontWeight: 700 }}
+                style={{ flex: 1, padding: "10px", borderRadius: "var(--r6, 6px)", fontSize: 13, cursor: "pointer", background: exportFormat === "json" ? "var(--accent, var(--app-accent, #C9A227))" : "transparent", color: exportFormat === "json" ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)", border: "1px solid " + (exportFormat === "json" ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"), fontWeight: 700 }}
               >
                 JSON (Backup)
               </button>
               <button
                 onClick={() => setExportFormat("csv")}
-                style={{ flex: 1, padding: "10px", borderRadius: 6, fontSize: 13, cursor: "pointer", background: exportFormat === "csv" ? "var(--accent, #C9A227)" : "transparent", color: exportFormat === "csv" ? "#17171A" : "#9A968C", border: "1px solid " + (exportFormat === "csv" ? "var(--accent, #C9A227)" : "#33333a"), fontWeight: 700 }}
+                style={{ flex: 1, padding: "10px", borderRadius: "var(--r6, 6px)", fontSize: 13, cursor: "pointer", background: exportFormat === "csv" ? "var(--accent, var(--app-accent, #C9A227))" : "transparent", color: exportFormat === "csv" ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)", border: "1px solid " + (exportFormat === "csv" ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)"), fontWeight: 700 }}
               >
                 CSV (Tabelle)
               </button>
             </div>
             <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-              <button onClick={() => doExport(false)} style={{ flex: 1, padding: "12px", background: "#2A2A2E", color: "#EDEAE3", border: "none", borderRadius: 6, cursor: "pointer", fontSize: 13.5 }}>
+              <button onClick={() => doExport(false)} style={{ flex: 1, padding: "12px", background: "var(--border, #2A2A2E)", color: "var(--text, #EDEAE3)", border: "none", borderRadius: "var(--r6, 6px)", cursor: "pointer", fontSize: 13.5 }}>
                 Nur {catInfo.label} exportieren
               </button>
-              <button onClick={() => doExport(true)} style={{ flex: 1, padding: "12px", background: "#2A2A2E", color: "#EDEAE3", border: "none", borderRadius: 6, cursor: "pointer", fontSize: 13.5 }}>
+              <button onClick={() => doExport(true)} style={{ flex: 1, padding: "12px", background: "var(--border, #2A2A2E)", color: "var(--text, #EDEAE3)", border: "none", borderRadius: "var(--r6, 6px)", cursor: "pointer", fontSize: 13.5 }}>
                 Alles exportieren
               </button>
             </div>
-            <div style={{ borderTop: "1px solid #2A2A2E", paddingTop: 14 }}>
-              <div style={{ fontSize: 12, color: "#9A968C", marginBottom: 8 }}>
+            <div style={{ borderTop: "1px solid var(--border, #2A2A2E)", paddingTop: 14 }}>
+              <div style={{ fontSize: 12, color: "var(--text-dim, #9A968C)", marginBottom: 8 }}>
                 JSON-Backup wieder einspielen (bestehende Einträge bleiben erhalten, es werden nur neue hinzugefügt):
               </div>
               <input ref={fileInputRef} type="file" accept="application/json,.json" onChange={handleImportFile} style={{ display: "none" }} />
               <button
                 onClick={() => fileInputRef.current && fileInputRef.current.click()}
-                style={{ width: "100%", padding: "12px", background: "transparent", color: "var(--accent, #C9A227)", border: "1px dashed var(--accent, #C9A227)", borderRadius: 6, cursor: "pointer", fontSize: 13.5 }}
+                style={{ width: "100%", padding: "12px", background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))", border: "1px dashed var(--accent, var(--app-accent, #C9A227))", borderRadius: "var(--r6, 6px)", cursor: "pointer", fontSize: 13.5 }}
               >
                 JSON-Datei importieren
               </button>
-              {importError && <div style={{ color: "#d9736a", fontSize: 12.5, marginTop: 8 }}>{importError}</div>}
+              {importError && <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginTop: 8 }}>{importError}</div>}
             </div>
           </StatsAbschnitt>
 
@@ -17561,7 +17561,7 @@ export default function App() {
               gewechselt wurde. */}
           <Uebergang trigger={activeTab} richtung={wechselRichtung}>
           {saveError && (
-            <div style={{ background: "#2a1616", border: "1px solid #d9736a", color: "#d9736a", borderRadius: 8, padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
+            <div style={{ background: "var(--danger-bg, #2a1616)", border: "1px solid var(--danger, #d9736a)", color: "var(--danger, #d9736a)", borderRadius: "var(--r8, 8px)", padding: 12, fontSize: 13, marginBottom: 16, lineHeight: 1.5 }}>
               {saveError}
             </div>
           )}
@@ -17573,7 +17573,7 @@ export default function App() {
           {/* Der Abruf ist gescheitert, aber es gibt einen gespeicherten
               Stand: der bleibt stehen, mit Hinweis woher er stammt. */}
           {cacheHinweis && (
-            <div style={{ color: "#77746c", fontSize: 12.5, marginBottom: 16 }}>
+            <div style={{ color: "var(--text-muted, #77746c)", fontSize: 12.5, marginBottom: 16 }}>
               Offline — zuletzt bekannter Stand.
             </div>
           )}
@@ -17681,7 +17681,7 @@ export default function App() {
                          steht in .unter-reiter. Hier bleibt nur die
                          Farbe: aktiv die Kategoriefarbe, sonst die
                          gedaempfte Schriftfarbe. */
-                      color: unterReiter === r.key ? "var(--accent, #C9A227)" : "#9A968C",
+                      color: unterReiter === r.key ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
                     }}
                   >
                     {r.label}
@@ -17692,7 +17692,7 @@ export default function App() {
               <button
                 onClick={() => setMode("suche")}
                 className="neu-knopf"
-                style={{ width: "100%", padding: "16px", background: "var(--accent, #C9A227)", color: "#17171A", border: "none", borderRadius: 8, fontWeight: 700, fontSize: 15.5, cursor: "pointer", marginBottom: 20 }}
+                style={{ width: "100%", padding: "16px", background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)", border: "none", borderRadius: "var(--r8, 8px)", fontWeight: 700, fontSize: 15.5, cursor: "pointer", marginBottom: 20 }}
               >
                 + Neu hinzufügen
               </button>
@@ -17702,7 +17702,7 @@ export default function App() {
           {mode === "list" && unterReiter === "amschauen" && (
             <Uebergang trigger={unterReiter}>
             <>
-              <div style={{ fontSize: 12.5, color: "#77746c", marginBottom: 14 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14 }}>
                 {!loaded && !zeigtCache ? (
                   <SkelettFlaeche breite={120} hoehe={11} rund={3} style={{ margin: "3px 0" }} />
                 ) : anzeigeAmSchauen.length === 0 ? (
@@ -17720,7 +17720,7 @@ export default function App() {
                    der Abruf durch ist — vorher wuesste niemand, ob
                    wirklich nichts da ist. */
                 loaded && (
-                  <div style={{ color: "#77746c", textAlign: "center", padding: 50, fontSize: 14.5 }}>
+                  <div style={{ color: "var(--text-muted, #77746c)", textAlign: "center", padding: 50, fontSize: 14.5 }}>
                     {category === "game"
                       ? "Gerade ist nichts angespielt."
                       : "Gerade läuft nichts."}{" "}
@@ -17764,7 +17764,7 @@ export default function App() {
           {mode === "list" && unterReiter === "watchlist" && (
             <Uebergang trigger={unterReiter}>
             <>
-              <div style={{ fontSize: 12.5, color: "#77746c", marginBottom: 14 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14 }}>
                 {!loaded && !zeigtCache ? (
                   <SkelettFlaeche breite={120} hoehe={11} rund={3} style={{ margin: "3px 0" }} />
                 ) : anzeigeWatchlist.length === 0 ? (
@@ -17784,7 +17784,7 @@ export default function App() {
                 /* Der Satz erscheint erst, wenn der Abruf durch ist —
                    vorher wuesste niemand, ob wirklich nichts da ist. */
                 loaded && (
-                  <div style={{ color: "#77746c", textAlign: "center", padding: 50, fontSize: 14.5 }}>
+                  <div style={{ color: "var(--text-muted, #77746c)", textAlign: "center", padding: 50, fontSize: 14.5 }}>
                     {category === "game"
                       ? "Der Backlog ist leer."
                       : "Noch nichts vorgemerkt."}{" "}
@@ -17844,7 +17844,7 @@ export default function App() {
                   placeholder={`${catInfo.label} durchsuchen...`}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  style={{ flex: "1 1 auto", minWidth: 0, background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: 8, padding: "13px 12px", color: "#EDEAE3", fontSize: 15, boxSizing: "border-box" }}
+                  style={{ flex: "1 1 auto", minWidth: 0, background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r8, 8px)", padding: "13px 12px", color: "var(--text, #EDEAE3)", fontSize: 15, boxSizing: "border-box" }}
                 />
             );
 
@@ -17865,7 +17865,7 @@ export default function App() {
             );
 
             const zaehler = (
-              <div style={{ fontSize: 12.5, color: "#77746c", marginBottom: 14 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14 }}>
                 {!loaded && !zeigtCache ? (
                   <SkelettFlaeche breite={120} hoehe={11} rund={3} style={{ margin: "3px 0" }} />
                 ) : (
@@ -17897,7 +17897,7 @@ export default function App() {
                        eines Schreibvorgangs werden. */
                     onClick={zeigtCache ? undefined : () => { setSelectedId(f.id); setMode("list"); }}
                     className="listen-eintrag"
-                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid #232326", gap: 10, cursor: zeigtCache ? "default" : "pointer", position: "relative", animationDelay: listenVersatz(i), ...ziehen.stil }}
+                    style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", gap: 10, cursor: zeigtCache ? "default" : "pointer", position: "relative", animationDelay: listenVersatz(i), ...ziehen.stil }}
                   >
                     {/* Der Verlauf gehoert an den Bildschirmrand, nicht an
                         den Innenabstand der Liste: die Zeile sitzt mittig
@@ -17925,7 +17925,7 @@ export default function App() {
                       </div>
                     )}
                     <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1, position: "relative", zIndex: 1 }}>
-                      <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#55524c", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
+                      <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-faint, #55524c)", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
                         {i + 1}
                       </span>
                       {/* Die ersten sichtbaren Zeilen holt der Browser
@@ -17969,7 +17969,7 @@ export default function App() {
                     ist — waehrend des Ladens stand hier bisher
                     faelschlich "Noch keine … bewertet." */}
                 {loaded && filtered.length === 0 && (
-                  <div style={{ color: "#77746c", textAlign: "center", padding: 50, fontSize: 14.5 }}>
+                  <div style={{ color: "var(--text-muted, #77746c)", textAlign: "center", padding: 50, fontSize: 14.5 }}>
                     {search.trim() || isFilterActive ? "Nichts gefunden." : `Noch keine ${catInfo.label} bewertet.`}
                   </div>
                 )}
@@ -18242,7 +18242,7 @@ function TeilenRanglistenZeile({ platz, eintrag, akzent }) {
   return (
     <div
       className="teilen-zeile"
-      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid #232326", gap: 10, position: "relative" }}
+      style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", gap: 10, position: "relative" }}
     >
       {rang.verlauf && (
         <div
@@ -18251,7 +18251,7 @@ function TeilenRanglistenZeile({ platz, eintrag, akzent }) {
         />
       )}
       <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1, position: "relative", zIndex: 1 }}>
-        <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#55524c", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
+        <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-faint, #55524c)", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
           {platz}
         </span>
         <Poster url={eintrag.poster} title={eintrag.title} size={34} vorrang={platz <= 10} />
@@ -18274,7 +18274,7 @@ function TeilenAmSchauenZeile({ eintrag, akzent }) {
   const anteil = stand ? Math.min(1, stand.folge / stand.gesamt) : 0;
   const meta = zeilenMeta(eintrag);
   return (
-    <div className="teilen-zeile" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326" }}>
+    <div className="teilen-zeile" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)" }}>
       <Poster url={eintrag.poster} title={eintrag.title} size={34} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={ZEILEN_TITEL}>{eintrag.title}</div>
@@ -18282,7 +18282,7 @@ function TeilenAmSchauenZeile({ eintrag, akzent }) {
         {stand && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             <div
-              style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "#2A2A2E", overflow: "hidden" }}
+              style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "var(--border, #2A2A2E)", overflow: "hidden" }}
               role="progressbar"
               aria-valuenow={stand.folge}
               aria-valuemin={0}
@@ -18291,7 +18291,7 @@ function TeilenAmSchauenZeile({ eintrag, akzent }) {
             >
               <div style={{ width: Math.round(anteil * 100) + "%", height: "100%", background: akzent }} />
             </div>
-            <span style={{ flexShrink: 0, color: "#9A968C", fontFamily: "'JetBrains Mono', monospace", fontSize: 11, whiteSpace: "nowrap" }}>
+            <span style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, whiteSpace: "nowrap" }}>
               {fortschrittText(stand)}
             </span>
           </div>
@@ -18305,7 +18305,7 @@ function TeilenAmSchauenZeile({ eintrag, akzent }) {
 function TeilenWatchlistZeile({ eintrag }) {
   const meta = zeilenMeta(eintrag);
   return (
-    <div className="teilen-zeile" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 4px", borderBottom: "1px solid #232326" }}>
+    <div className="teilen-zeile" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)" }}>
       <Poster url={eintrag.poster} title={eintrag.title} size={34} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={ZEILEN_TITEL}>{eintrag.title}</div>
@@ -18354,9 +18354,9 @@ function TeilenSeite({ laden, anfangsDaten = null }) {
 
   return (
     <SterneAnzeigeContext.Provider value={sterne}>
-      <div style={{ "--accent": akzent, minHeight: "100vh", background: "#17171A", color: "#EDEAE3", fontFamily: "'Inter', system-ui, sans-serif", overflowX: "clip" }}>
+      <div style={{ "--accent": akzent, minHeight: "100vh", background: "var(--bg, #17171A)", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", overflowX: "clip" }}>
         <div style={{ maxWidth: 720, margin: "0 auto", padding: "28px 20px 50px" }}>
-          <h1 style={{ fontFamily: "'Playfair Display', serif", fontWeight: 800, fontSize: 30, margin: 0, lineHeight: 1.08 }}>
+          <h1 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 30, margin: 0, lineHeight: 1.08 }}>
             {APP_NAME_ZEILEN.map((zeile, i) => (
               <span key={i} style={{ display: "block" }}>{zeile}</span>
             ))}
@@ -18367,8 +18367,8 @@ function TeilenSeite({ laden, anfangsDaten = null }) {
             role="note"
             style={{
               display: "inline-flex", alignItems: "center", gap: 8, marginTop: 12,
-              padding: "5px 10px", borderRadius: 999, border: "1px solid #2A2A2E",
-              color: "#9A968C", fontSize: 12, fontFamily: "'JetBrains Mono', monospace",
+              padding: "5px 10px", borderRadius: 999, border: "1px solid var(--border, #2A2A2E)",
+              color: "var(--text-dim, #9A968C)", fontSize: 12, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
             }}
           >
             <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: "var(--accent)" }} />
@@ -18393,17 +18393,17 @@ function TeilenSeite({ laden, anfangsDaten = null }) {
                   aria-selected={aktiv}
                   onClick={() => setKategorie(c.key)}
                   style={{
-                    flexShrink: 0, padding: "8px 13px", borderRadius: 8, fontSize: 13.5, fontFamily: "inherit",
+                    flexShrink: 0, padding: "8px 13px", borderRadius: "var(--r8, 8px)", fontSize: 13.5, fontFamily: "inherit",
                     cursor: "pointer", whiteSpace: "nowrap",
                     background: aktiv ? farbe : "transparent",
-                    color: aktiv ? "#17171A" : "#9A968C",
-                    border: "1px solid " + (aktiv ? farbe : "#2A2A2E"),
+                    color: aktiv ? "var(--on-accent, #17171A)" : "var(--text-dim, #9A968C)",
+                    border: "1px solid " + (aktiv ? farbe : "var(--border, #2A2A2E)"),
                     fontWeight: aktiv ? 700 : 400,
                   }}
                 >
                   {c.label}
                   {daten && (
-                    <span style={{ marginLeft: 6, fontFamily: "'JetBrains Mono', monospace", fontSize: 11, opacity: 0.75 }}>{anzahl}</span>
+                    <span style={{ marginLeft: 6, fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, opacity: 0.75 }}>{anzahl}</span>
                   )}
                 </button>
               );
@@ -18411,7 +18411,7 @@ function TeilenSeite({ laden, anfangsDaten = null }) {
           </div>
 
           {/* Die drei Unter-Reiter wie in der App. */}
-          <div role="tablist" aria-label="Ansicht" style={{ display: "flex", borderBottom: "1px solid #232326", marginTop: 16 }}>
+          <div role="tablist" aria-label="Ansicht" style={{ display: "flex", borderBottom: "1px solid var(--line, #232326)", marginTop: 16 }}>
             {TEILEN_REITER.map((r) => {
               const aktiv = r.key === reiter;
               return (
@@ -18424,7 +18424,7 @@ function TeilenSeite({ laden, anfangsDaten = null }) {
                   style={{
                     flex: 1, padding: "12px 4px", background: "transparent", border: "none",
                     borderBottom: "2px solid " + (aktiv ? "var(--accent)" : "transparent"),
-                    marginBottom: -1, color: aktiv ? "var(--accent)" : "#9A968C",
+                    marginBottom: -1, color: aktiv ? "var(--accent)" : "var(--text-dim, #9A968C)",
                     fontSize: 13, fontWeight: aktiv ? 700 : 400, fontFamily: "inherit", cursor: "pointer",
                   }}
                 >
@@ -18437,11 +18437,11 @@ function TeilenSeite({ laden, anfangsDaten = null }) {
 
           <div style={{ marginTop: 6 }}>
             {fehler ? (
-              <div style={{ color: "#d9736a", fontSize: 13.5, padding: "24px 0" }}>{fehler}</div>
+              <div style={{ color: "var(--danger, #d9736a)", fontSize: 13.5, padding: "24px 0" }}>{fehler}</div>
             ) : !daten ? (
-              <div style={{ color: "#77746c", fontSize: 13.5, padding: "24px 0" }}>Wird geladen …</div>
+              <div style={{ color: "var(--text-muted, #77746c)", fontSize: 13.5, padding: "24px 0" }}>Wird geladen …</div>
             ) : aktuelleListe.length === 0 ? (
-              <div style={{ color: "#55524c", fontSize: 13.5, padding: "24px 0" }}>{leerText}</div>
+              <div style={{ color: "var(--text-faint, #55524c)", fontSize: 13.5, padding: "24px 0" }}>{leerText}</div>
             ) : reiter === "bewertet" ? (
               aktuelleListe.map((f, i) => <TeilenRanglistenZeile key={f.id} platz={i + 1} eintrag={f} akzent={akzent} />)
             ) : reiter === "amSchauen" ? (

@@ -279,7 +279,7 @@ test("Die Kopfzeile eines offenen Abschnitts klebt oben und deckt dabei ab", () 
   assert.match(auf, /position:sticky/);
   /* Der Hintergrund der Seite unter der Kopfzeile: sonst schiene der
      Inhalt beim Scrollen durch sie hindurch. */
-  assert.match(auf, /background:#17171A/);
+  assert.match(auf, /background:var\(--bg, #17171A\)/);
   /* Unter der klebenden Kategorie-Auswahl (zIndex 5), nicht ueber
      ihr — beide stehen untereinander. */
   assert.match(auf, /z-index:4/);
@@ -308,7 +308,7 @@ test("Titel und Pfeil des offenen Abschnitts stehen in der Akzentfarbe", () => {
 
   const zu = abschnitt({ offen: false });
   const kopfZu = zu.slice(0, zu.indexOf("</button>"));
-  assert.match(kopfZu, /color:#EDEAE3/, "zugeklappt bleibt es bei der Textfarbe");
+  assert.match(kopfZu, /color:var\(--text, #EDEAE3\)/, "zugeklappt bleibt es bei der Textfarbe");
   assert.ok(!/color:var\(--accent, #C9A227\)/.test(kopfZu));
 });
 
@@ -318,9 +318,9 @@ test("Am Fuss des offenen Abschnitts steht die Zuklappen-Zeile", () => {
   /* Zurueckhaltend: duenner Rahmen, gedaempfte Schrift, keine
      gefuellte Flaeche — und trotzdem 44px hoch. */
   const zeile = auf.slice(auf.lastIndexOf("<button"));
-  assert.match(zeile, /border:1px solid #2A2A2E/);
+  assert.match(zeile, /border:1px solid var\(--border, #2A2A2E\)/);
   assert.match(zeile, /background:transparent/);
-  assert.match(zeile, /color:#77746c/);
+  assert.match(zeile, /color:var\(--text-muted, #77746c\)/);
   assert.match(zeile, /min-height:44px/);
   /* Der Pfeil zeigt nach oben — dasselbe gedrehte Symbol wie in der
      Kopfzeile eines offenen Abschnitts. */
