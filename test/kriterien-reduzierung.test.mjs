@@ -273,8 +273,8 @@ test("Alte Bewertung bearbeiten: unberuehrte Kriterien behalten ihre Einzelwerte
   for (const key of ["unterhaltung", "emotion", "inszenierung", "schauspiel", "sound"]) assert.equal(neu[key], BESTAND[key], key);
 });
 
-test("Schnell-Bewertung: einheitlicher Wert, Endnote exakt — in allen sechs Kategorien", () => {
-  for (const cat of [...AV, "kids", "game"]) {
+test("Schnell-Bewertung: einheitlicher Wert, Endnote exakt — in allen acht Kategorien", () => {
+  for (const cat of [...AV, "kids", "game", "doku", "comedy"]) {
     const { values, personal } = app.schnellBewertungWerte(cat, 3.5, app.emptyValues(cat));
     const gespeichert = app.mitKonsistenzFeldern(cat, values);
     for (const key of [...app.speicherFelder(cat), ...app.entfalleneFelder(cat)]) assert.equal(gespeichert[key], 7, cat + " " + key);

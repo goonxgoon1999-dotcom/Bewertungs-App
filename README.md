@@ -233,7 +233,7 @@ Hinweis: Wie die App selbst ist auch `/api/share` ohne Anmeldung
 erreichbar — wer die Adresse kennt, kann die Sammlung lesen.
 
 **Schnell-Bewertung mit Sternen.** Ist die Sterne-Anzeige an, bietet das
-Bewertungsformular bei Filmen, Serien, Anime und Cartoons oben
+Bewertungsformular in allen acht Kategorien oben
 zwei Reiter: „Ausführlich" (Vorgabe, alle Kriterien-Schieber) und
 „Schnell (Sterne)". Dort werden nur 0 bis 5 Sterne vergeben (halbe
 erlaubt: linke Hälfte eines Sterns antippen). Sterne × 2 geht in jedes

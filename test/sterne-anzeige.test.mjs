@@ -248,9 +248,10 @@ test("Schnell-Bewertung: andere Felder in values bleiben unberuehrt", () => {
   assert.equal(values.fremd, 4);
 });
 
-test("Schnell-Bewertung nur bei Film/Serie/Anime/Adult Animation", () => {
-  for (const cat of ["movie", "series", "anime", "adultanim"]) assert.equal(app.schnellBewertungMoeglich(cat), true, cat);
-  for (const cat of ["kids", "doku", "comedy", "game"]) assert.equal(app.schnellBewertungMoeglich(cat), false, cat);
+test("Schnell-Bewertung in allen acht Kategorien", () => {
+  for (const cat of ["movie", "series", "anime", "kids", "adultanim", "doku", "comedy", "game"]) {
+    assert.equal(app.schnellBewertungMoeglich(cat), true, cat);
+  }
 });
 
 function formular(cat, extra = {}) {
@@ -266,9 +267,10 @@ test("Reiter Ausfuehrlich/Schnell nur mit eingeschalteter Sterne-Anzeige; Vorgab
   assert.ok(mit.includes("Schnell (Sterne)") && mit.includes("Ausführlich"));
   assert.match(mit, /aria-selected="true"[^>]*>Ausführlich/);
   assert.equal((mit.match(/type="range"/g) || []).length, 3, "Vorgabe: die Schieber der ausfuehrlichen Bewertung");
-  // Nicht bei Kinderserien/Spielen, nicht mit Staffeln.
-  assert.ok(!mitSternen(formular("kids")).includes("Schnell (Sterne)"));
-  assert.ok(!mitSternen(formular("game")).includes("Schnell (Sterne)"));
+  // Auch bei Kinderserien, Dokus, Comedy und Spielen — nur nicht mit Staffeln.
+  for (const cat of ["kids", "doku", "comedy", "game"]) {
+    assert.ok(mitSternen(formular(cat)).includes("Schnell (Sterne)"), cat);
+  }
   const staffel = { seasonNumber: 1, values: app.schnellBewertungWerte("series", 4, {}).values, personal: 8, weight: 1 };
   assert.ok(!mitSternen(formular("series", { initialSeasons: [staffel] })).includes("Schnell (Sterne)"));
 });

@@ -8087,15 +8087,16 @@ function NeueStaffelBadge() {
 
    Statt aller Kriterien wird nur die Endnote als 0 bis 5 Sterne
    (halbe erlaubt) vergeben. Angeboten wird sie nur, wenn die
-   Sterne-Anzeige eingeschaltet ist, nur bei Film/Serie/Anime/Adult
-   Animation und nur ohne Staffeln.
+   Sterne-Anzeige eingeschaltet ist, und nur ohne Staffeln — in allen
+   acht Kategorien (frueher nur Film/Serie/Anime/Cartoons; Kinderserien,
+   Dokus, Comedy und Spiele hatten den Reiter nicht).
 
    Gespeichert wird ganz normal: Sterne x 2 geht in JEDES gespeicherte
    Kriterienfeld und ins Bauchgefuehl. Die 75/25-Formel ergibt dann
    exakt diese Endnote, und der Eintrag laesst sich spaeter ausfuehrlich
    weiterbearbeiten — die Schieber stehen auf dem einheitlichen Wert.
    ------------------------------------------------------------ */
-const SCHNELL_KATEGORIEN = ["movie", "series", "anime", "adultanim"];
+const SCHNELL_KATEGORIEN = CATEGORY_KEYS;
 
 function schnellBewertungMoeglich(category) {
   return SCHNELL_KATEGORIEN.includes(category);
