@@ -546,6 +546,8 @@ function tmdbKandidat(hit, kind, genreNamenNachId) {
     // Die Kennung bleibt erhalten: Ueber sie laufen spaeter Schlagworte
     // und Altersfreigabe.
     quellId: hit.id != null ? hit.id : null,
+    // Woher die Kennung stammt — fuer die festen Kennungen der Antwort.
+    art: kind,
     year: jahrAus(isTv ? hit.first_air_date : hit.release_date),
     poster: hit.poster_path ? TMDB_IMAGE_BASE + hit.poster_path : null,
     genreIds,
@@ -677,6 +679,7 @@ function jikanKandidat(hit) {
     title: hit.title.trim(),
     titel: titelVarianten(hit.title, hit.title_english, hit.title_japanese, ...weitere),
     quellId: hit.mal_id != null ? hit.mal_id : null,
+    art: "mal",
     year:
       typeof hit.year === "number" ? hit.year : jahrAus(hit.aired && hit.aired.from),
     poster: (img && (img.large_image_url || img.image_url)) || null,
@@ -796,7 +799,11 @@ async function tmdbAnreichern(kind, kandidaten, category, start) {
   const zuHolen = kandidaten.filter((k) => k.quellId != null).slice(0, grenze);
   if (!zuHolen.length) return;
 
-  const anhang = kind === "tv" ? "content_ratings,keywords" : "keywords";
+  /* Filme holen zusaetzlich die Mitwirkenden: Nur so ist zu pruefen,
+     wer bei einem Kandidaten wirklich Regie gefuehrt hat (siehe
+     `zuschlaege`). Die Laufzeit steht ohnehin in den Details. Serien
+     holen die externen Kennungen fuer die IMDb-Kennung mit. */
+  const anhang = kind === "tv" ? "content_ratings,keywords,external_ids" : "keywords,credits";
   await parallelAbarbeiten(zuHolen, PARALLEL, async (k) => {
     if (Date.now() - start > FRIST_MS) return;
     const response = await getJson(
@@ -807,6 +814,21 @@ async function tmdbAnreichern(kind, kandidaten, category, start) {
     if (!d) return;
 
     k.schlagworte = schlagworteAus(d.keywords);
+
+    if (kind === "movie") {
+      /* Regie heisst Regie: nur Personen mit job "Director". Die
+         Entdecken-Abfrage `with_crew` trifft jede Rolle im Stab — so
+         kamen "Everything Everywhere All at Once" (Joe Russo produziert)
+         und "Zack Snyder's Justice League" (Christopher Nolan
+         produziert) zu ihrer Begruendung. */
+      const crew = d.credits && Array.isArray(d.credits.crew) ? d.credits.crew : [];
+      k.regisseure = crew
+        .filter((p) => p && p.job === "Director" && typeof p.name === "string")
+        .map((p) => p.name);
+      k.laufzeit = typeof d.runtime === "number" && d.runtime > 0 ? d.runtime : null;
+    }
+    const imdb = d.imdb_id || (d.external_ids && d.external_ids.imdb_id) || null;
+    if (typeof imdb === "string" && /^tt\d+$/.test(imdb)) k.imdbId = imdb;
 
     const freigaben = new Map();
     const roh = d.content_ratings && Array.isArray(d.content_ratings.results)
@@ -977,7 +999,15 @@ function zuschlaege(kandidat, gewichte) {
   let studio = null;
   let jahrzehnt = null;
 
-  if (kandidat.herkunft.regie) {
+  /* Die Regie zaehlt nur, wenn die Person bei diesem Kandidaten
+     tatsaechlich Regie gefuehrt hat (job "Director", siehe
+     tmdbAnreichern). Ohne geholte Mitwirkende ist das nicht belegt —
+     dann gibt es weder Zuschlag noch Nennung. */
+  const regieBelegt =
+    !!kandidat.herkunft.regie &&
+    Array.isArray(kandidat.regisseure) &&
+    kandidat.regisseure.some((n) => schluessel(n) === schluessel(kandidat.herkunft.regie));
+  if (regieBelegt) {
     const gewicht = gewichte.regie.get(schluessel(kandidat.herkunft.regie));
     if (gewicht != null) {
       punkte += gewicht * HERKUNFT_FAKTOR;
@@ -1018,6 +1048,32 @@ function genreTreffer(kandidat, profilGenres) {
   return treffer.slice(0, MAX_GENRE_TREFFER);
 }
 
+/* Ab dieser Laufzeit (Minuten) ist ein Film kein Kurzfilm mehr. */
+const MIN_LAUFZEIT_FILM = 40;
+
+/** Bekannte Laufzeit unter 40 Minuten? Unbekannt ist kein Kurzfilm. */
+export function istKurzfilm(kandidat) {
+  return (
+    kandidat.art === "movie" &&
+    typeof kandidat.laufzeit === "number" &&
+    kandidat.laufzeit > 0 &&
+    kandidat.laufzeit < MIN_LAUFZEIT_FILM
+  );
+}
+
+/** Die festen Kennungen eines Kandidaten in der Form der App. */
+export function kennungenVon(kandidat) {
+  const raus = {};
+  if (kandidat.quellId != null) {
+    if (kandidat.art === "mal") raus.quellId = "mal:" + kandidat.quellId;
+    else if (kandidat.art === "movie" || kandidat.art === "tv") {
+      raus.quellId = raus.tmdbId = "tmdb:" + kandidat.art + ":" + kandidat.quellId;
+    }
+  }
+  if (kandidat.imdbId) raus.imdbId = kandidat.imdbId;
+  return raus;
+}
+
 function bewerten(kandidaten, profil, profilWorte, category) {
   const profilGenres = vektorAus(profil.genres);
   const worte = vektorAus(profilWorte);
@@ -1032,6 +1088,8 @@ function bewerten(kandidaten, profil, profilWorte, category) {
   for (const k of kandidaten) {
     const passung = kategoriePassung(category, k);
     if (!passung.erlaubt) continue;
+    // Kurzfilme fallen heraus: bekannte Laufzeit unter 40 Minuten.
+    if (istKurzfilm(k)) continue;
 
     const zusatz = zuschlaege(k, gewichte);
     const punkte =
@@ -1049,9 +1107,13 @@ function bewerten(kandidaten, profil, profilWorte, category) {
         nomen, besteGenres.map((g) => g.name), zusatz.regie, zusatz.studio, zusatz.jahrzehnt
       ),
       punkte: Math.round(punkte * 1000) / 1000,
+      // Feste Kennungen — daran erkennt die App, was sie schon kennt.
+      ...kennungenVon(k),
       // Nur intern: Kandidaten ohne belastbares Signal zur Kategorie
       // sortieren hinter alle geprueften.
       unsicher: passung.unsicher,
+      // Nur intern: Filme ohne bekannte Laufzeit stehen weiter hinten.
+      laufzeitOffen: k.art === "movie" && !(typeof k.laufzeit === "number" && k.laufzeit > 0),
     });
   }
   return raus;
@@ -1208,10 +1270,15 @@ export default async function handler(req, res) {
           ohne belastbares Signal zur Kategorie stehen geschlossen
           hinter den geprueften. */
     const bewertet = bewerten(kandidaten, profil, profilWorte, category);
-    bewertet.sort((a, b) => (a.unsicher ? 1 : 0) - (b.unsicher ? 1 : 0) || b.punkte - a.punkte);
+    bewertet.sort(
+      (a, b) =>
+        (a.unsicher ? 1 : 0) - (b.unsicher ? 1 : 0) ||
+        (a.laufzeitOffen ? 1 : 0) - (b.laufzeitOffen ? 1 : 0) ||
+        b.punkte - a.punkte
+    );
 
     const antwort = {
-      results: bewertet.slice(0, MAX_ERGEBNISSE).map(({ unsicher, ...rest }) => rest),
+      results: bewertet.slice(0, MAX_ERGEBNISSE).map(({ unsicher, laufzeitOffen, ...rest }) => rest),
       gefragt,
     };
     CACHE.set(cacheKey, { zeit: Date.now(), antwort });

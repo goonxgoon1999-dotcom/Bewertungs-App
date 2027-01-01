@@ -5,6 +5,7 @@ import {
   normalizeElo, normalizeDuels, normalizeSiege, ELO_START,
   episodenZuText, positiveZahl, logFehler, fehlerBeschreibung,
   normalizeStaffelNr, normalizeFolgeNr, reihenfolgeFehler,
+  kennungenAusAnfrage, kennungenAusZeile,
 } from "./_db.js";
 
 /**
@@ -310,6 +311,27 @@ function erstsichtungColumns(body) {
   };
 }
 
+/**
+ * Schreibt die festen Kennungen eines Eintrags (siehe ensureKennungen
+ * in api/_db.js) — als eigene Anweisung in derselben Transaktion wie
+ * der Eintrag selbst, und nur, wenn die Anfrage sie ueberhaupt
+ * mitbringt. Jede der drei Spalten wird nur geschrieben, wenn ihr Feld
+ * in der Anfrage stand; ein aelterer Client oder ein Backup ohne die
+ * Felder laesst die gespeicherten Werte stehen.
+ */
+function kennungenQuery(id, body) {
+  const k = kennungenAusAnfrage(body);
+  if (!k.mitgeschickt) return null;
+  return sql`
+    UPDATE media_items SET
+      quell_id = CASE WHEN ${k.quellIdDa}::boolean THEN ${k.quellId}::text ELSE quell_id END,
+      tmdb_id  = CASE WHEN ${k.tmdbIdDa}::boolean THEN ${k.tmdbId}::text ELSE tmdb_id END,
+      imdb_id  = CASE WHEN ${k.imdbIdDa}::boolean THEN ${k.imdbId}::text ELSE imdb_id END
+    WHERE id = ${id}
+    RETURNING *
+  `;
+}
+
 export default async function handler(req, res) {
   try {
     await ensureReady();
@@ -405,6 +427,7 @@ async function create(req, res) {
   const l = laufzeitColumns(body.category, body);
   const sch = amSchauenColumns(body);
   const erst = erstsichtungColumns(body);
+  const kennungen = kennungenQuery(id, body);
 
   // Eintrag und Staffeln gehen gemeinsam in einer Transaktion in die
   // Datenbank — entweder alles oder nichts.
@@ -458,10 +481,12 @@ async function create(req, res) {
          ${erst.firstWatchedAt})
       RETURNING *
     `,
+    ...(kennungen ? [kennungen] : []),
     ...seasonQueries(id, body.category, body.seasons, []),
   ]);
 
-  const angelegt = rowToItem(ergebnis[0][0]);
+  // Mit Kennungen steht die vollstaendige Zeile in der zweiten Antwort.
+  const angelegt = rowToItem((kennungen ? ergebnis[1] : ergebnis[0])[0]);
   angelegt.seasons = await seasonsOf(id, body.category);
   return res.status(201).json(angelegt);
 }
@@ -490,6 +515,7 @@ async function update(req, res) {
   const l = laufzeitColumns(body.category, body);
   const sch = amSchauenColumns(body);
   const erst = erstsichtungColumns(body);
+  const kennungen = kennungenQuery(id, body);
   const ergebnis = await sql.transaction([
     sql`
       UPDATE media_items SET
@@ -572,10 +598,12 @@ async function update(req, res) {
       WHERE id = ${id}
       RETURNING *
     `,
+    ...(kennungen ? [kennungen] : []),
     ...seasonQueries(id, body.category, body.seasons, vorhandene),
   ]);
 
-  const rows = ergebnis[0];
+  // Mit Kennungen steht die vollstaendige Zeile in der zweiten Antwort.
+  const rows = kennungen && ergebnis[0].length ? ergebnis[1] : ergebnis[0];
   if (!rows.length) return res.status(404).json({ error: "Eintrag nicht gefunden." });
 
   const gespeichert = rowToItem(rows[0]);
@@ -633,6 +661,8 @@ export function rowToAbgebrochen(r) {
     title: r.title,
     poster: r.poster || "",
     abgebrochenAm: Number(r.abgebrochen_am),
+    // Feste Kennungen, wo bekannt — fuer den Abgleich in der Suche.
+    ...kennungenAusZeile(r),
   };
 }
 
@@ -677,9 +707,11 @@ export async function abgebrochenHandler(req, res) {
        Angaben holt danach das uebliche Nachladen. */
     const zeilen = await sql`
       WITH weg AS (DELETE FROM abgebrochen WHERE id = ${id} RETURNING *)
-      INSERT INTO media_items (id, category, title, poster, poster_source, watchlist, created_at, updated_at)
+      INSERT INTO media_items (id, category, title, poster, poster_source, watchlist, created_at, updated_at,
+                               quell_id, tmdb_id, imdb_id)
       SELECT weg.category || '_' || ${endung}, weg.category, weg.title, weg.poster,
-             CASE WHEN weg.poster <> '' THEN 'auto' ELSE NULL END, TRUE, ${jetzt}, ${jetzt}
+             CASE WHEN weg.poster <> '' THEN 'auto' ELSE NULL END, TRUE, ${jetzt}, ${jetzt},
+             weg.quell_id, weg.tmdb_id, weg.imdb_id
         FROM weg
       RETURNING *
     `;
@@ -698,10 +730,12 @@ export async function abgebrochenHandler(req, res) {
       const zeilen = await sql`
         WITH weg AS (
           DELETE FROM media_items WHERE id = ${body.vonId} AND watchlist = TRUE
-          RETURNING category, title, poster
+          RETURNING category, title, poster, quell_id, tmdb_id, imdb_id
         )
-        INSERT INTO abgebrochen (id, category, title, poster, abgebrochen_am)
-        SELECT ${neueId("ab")}, weg.category, weg.title, COALESCE(weg.poster, ''), ${jetzt} FROM weg
+        INSERT INTO abgebrochen (id, category, title, poster, abgebrochen_am, quell_id, tmdb_id, imdb_id)
+        SELECT ${neueId("ab")}, weg.category, weg.title, COALESCE(weg.poster, ''), ${jetzt},
+               weg.quell_id, weg.tmdb_id, weg.imdb_id
+          FROM weg
         RETURNING *
       `;
       if (!zeilen.length) {
@@ -712,10 +746,11 @@ export async function abgebrochenHandler(req, res) {
 
     const fehler = abgebrochenFehler(body);
     if (fehler.length) return res.status(400).json({ error: fehler.join(" ") });
+    const k = kennungenAusAnfrage(body);
     const zeilen = await sql`
-      INSERT INTO abgebrochen (id, category, title, poster, abgebrochen_am)
+      INSERT INTO abgebrochen (id, category, title, poster, abgebrochen_am, quell_id, tmdb_id, imdb_id)
       VALUES (${neueId("ab")}, ${body.category}, ${body.title.trim()}, ${body.poster || ""},
-              ${Math.round(body.abgebrochenAm || jetzt)})
+              ${Math.round(body.abgebrochenAm || jetzt)}, ${k.quellId}, ${k.tmdbId}, ${k.imdbId})
       RETURNING *
     `;
     return res.status(201).json({ eintrag: rowToAbgebrochen(zeilen[0]) });

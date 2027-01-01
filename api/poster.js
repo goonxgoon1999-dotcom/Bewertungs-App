@@ -56,7 +56,7 @@ const CACHE = new Map(); // einfacher Cache pro laufender Funktion
  * schickt das Frontend als `v` mit; sie hochzuzaehlen entwertet beide
  * Caches auf einen Schlag.
  */
-export const ANGABEN_VERSION = 4;
+export const ANGABEN_VERSION = 5;
 
 const RESULT_LIMIT = 15; // 10–15 Kandidaten pro Quelle
 const MIN_SIMILARITY = 0.6; // darunter: lieber null
@@ -1086,13 +1086,17 @@ export default async function handler(req, res) {
   const title = (req.query.title || "").trim();
   const category = req.query.category || "movie";
   const debug = req.query.debug === "1";
+  /* Nur die festen Kennungen nachtragen (siehe ensureKennungen in
+     api/_db.js): dann bleibt OMDb aussen vor — dessen Tageslimit ist
+     knapp, und fuer die Kennungen braucht es OMDb nicht. */
+  const nurKennung = req.query.nurKennung === "1";
 
   if (!title) return res.status(400).json({ error: "title fehlt." });
 
   // Der Cache-Schluessel traegt die Fassung der Angaben mit. Ohne das
   // wuerden nach einer Erweiterung noch tagelang alte Antworten aus dem
   // CDN ausgeliefert, in denen die neuen Felder schlicht fehlen.
-  const cacheKey = ANGABEN_VERSION + "::" + category + "::" + title.toLowerCase();
+  const cacheKey = ANGABEN_VERSION + "::" + category + "::" + (nurKennung ? "kennung::" : "") + title.toLowerCase();
   // Im Diagnose-Modus wird der Cache übersprungen — sonst käme eine
   // Antwort ohne jede Information darüber, was die Quellen gesagt haben.
   if (!debug && CACHE.has(cacheKey)) {
@@ -1196,6 +1200,9 @@ export default async function handler(req, res) {
   let studio = null;
   let laufzeit = KEINE_LAUFZEIT;
   const angabenDebug = [];
+  let quellId = null;
+  let tmdbId = null;
+  let imdbId = null;
 
   if (willAngaben) {
     let tmdbInfo = null;
@@ -1244,10 +1251,21 @@ export default async function handler(req, res) {
 
     laufzeit = await ermittleLaufzeit(category, tmdbInfo, eigenTreffer, angabenDebug);
 
+    /* Feste Kennungen: die TMDB-Kennung, wo TMDB getroffen hat, dazu
+       die der Kategorie-Quelle (TVMaze bzw. MyAnimeList ueber Jikan).
+       Bei Filmen, Dokus und Comedy ist TMDB selbst die Quelle. */
+    if (tmdbTreffer) tmdbId = "tmdb:" + tmdbTreffer.kind + ":" + tmdbTreffer.id;
+    if (eigenTreffer && eigenTreffer.id != null) {
+      quellId = (eigenTreffer.quelle === "tvmaze" ? "tvmaze:" : "mal:") + eigenTreffer.id;
+    } else {
+      quellId = tmdbId;
+    }
+    imdbId = (tmdbInfo && tmdbInfo.imdbId) || (eigenTreffer && eigenTreffer.imdbId) || null;
+
     // Die IMDb-Kennung ist der einzige eindeutige Weg zur Note. TMDB
     // und TVMaze liefern sie beide — die erste, die da ist, zaehlt.
     // Sonst bleibt die Titelsuche.
-    if (hasOmdb) {
+    if (hasOmdb && !nurKennung) {
       const omdb = await fromOmdb(title, category, {
         imdbId: (tmdbInfo && tmdbInfo.imdbId) || (eigenTreffer && eigenTreffer.imdbId) || null,
         originalTitle:
@@ -1278,6 +1296,12 @@ export default async function handler(req, res) {
     episodeRuntime: laufzeit.episodeRuntime,
     episodeCount: laufzeit.episodeCount,
     episodesPerSeason: laufzeit.episodesPerSeason,
+    /* Feste Kennungen des Treffers (siehe ensureKennungen in
+       api/_db.js). Das Frontend uebernimmt sie nur, wenn das Jahr zum
+       Eintrag passt. */
+    quellId,
+    tmdbId,
+    imdbId: typeof imdbId === "string" && /^tt\d+$/.test(imdbId) ? imdbId : null,
     // Sagt dem Frontend, ob eine fehlende Note am fehlenden Schluessel
     // liegt — dann ist es kein erfolgloser Versuch.
     imdbVerfuegbar: willAngaben && hasOmdb,

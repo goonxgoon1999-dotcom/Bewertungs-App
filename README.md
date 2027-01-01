@@ -596,6 +596,40 @@ Wird `ANGABEN_VERSION` in `api/poster.js` erhöht, muss dieselbe Zahl in
 `src/App.jsx` mitgezogen werden — dann sind beide Caches auf einen Schlag
 entwertet.
 
+### Feste Kennungen und Erkennung vorhandener Titel
+
+Jeder Eintrag trägt, sobald bekannt, die Kennungen seiner Quellen:
+`quellId` (die Quelle der Kategorie, etwa `tmdb:movie:27205`,
+`tvmaze:169` oder `mal:16498`), `tmdbId` (die TMDB-Kennung, auch bei
+Serien und Anime) und `imdbId` (`tt…`). Neue Einträge bekommen sie beim
+Hinzufügen aus der Suche bzw. einer Empfehlung; der Bestand wird einmalig
+über die Nachlade-Schleife ergänzt — im Kontingent der Zusatzdaten und,
+wenn nur die Kennungen fehlen, ohne OMDb (`nurKennung=1`), damit dessen
+Tageslimit geschont wird. Übernommen wird nur, wenn der Titel passt (wie
+beim Poster, Ähnlichkeit ab 0,6) und das Jahr höchstens ein Jahr vom
+Jahr des Eintrags abweicht; sonst bleibt das Feld leer.
+
+Abgeglichen wird überall gleich — in der Suche, bei der Duplikat-Warnung
+und bei den Empfehlungen — und über alle Kategorien und Listen
+(Bewertet, Am Schauen, Watchlist, Abgebrochen):
+
+1. **Kennung:** Eine gemeinsame Kennung entscheidet allein.
+2. **Titel und Jahr:** jede Schreibweise des Treffers gegen den Titel
+   des Eintrags; sind beide Jahre bekannt, dürfen sie höchstens ein Jahr
+   auseinanderliegen. Tragen beide eine Kennung derselben Quelle und sind
+   die verschieden, ist es nicht derselbe Titel.
+3. **Kurzform:** „Shang-Chi" und „Shang-Chi and the Legend of the Ten
+   Rings" — nur bei gleichem, bekanntem Jahr.
+
+In den Suchergebnissen stehen bei einem vorhandenen Titel statt der
+Knöpfe sein Stand: „✓ bewertet 9.00" (bei Sternen „✓ bewertet 4,5 ★"),
+„✓ vorgemerkt", „✓ am Schauen" oder „abgebrochen", aus einer anderen
+Kategorie mit deren Namen („✓ in Filme bewertet 8.67"). Antippen öffnet
+die Detailansicht bzw. die passende Liste; bei „abgebrochen" gibt es
+dafür keine Ansicht. Die Zeile „Nicht dabei? Mit dem eingegebenen Titel
+anlegen" behält ihre Knöpfe und die bisherige Rückfrage — dort gibt es
+weder Jahr noch Kennung.
+
 ### OMDb-Schlüssel für die IMDb-Note (optional)
 
 Die IMDb-Note kommt von [OMDb](https://www.omdbapi.com/apikey.aspx). Den
@@ -1028,6 +1062,16 @@ einzelner Film sagt über den Geschmack nichts aus.
 | Dokus | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
 | Sitcoms/Comedy | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
 | Anime | Jikan `/anime` | Genres, Jahrzehnt, nach Note sortiert, Mindestnote 7, zwei Seiten je Abfrage |
+
+`with_crew` trifft jede Rolle im Stab, auch Produzenten. Deshalb zählt
+die Regie für Begründung und Bewertung nur, wenn die Person beim
+Kandidaten tatsächlich mit `job = "Director"` geführt wird (geprüft über
+die Mitwirkenden beim Anreichern) — „Everything Everywhere All at Once"
+wird nicht mehr mit Joe Russo begründet. **Kurzfilme** fallen heraus:
+Filme mit bekannter Laufzeit unter 40 Minuten werden nicht vorgeschlagen;
+ist die Laufzeit unbekannt, bleibt der Titel, steht aber weiter hinten.
+Jeder Vorschlag trägt seine festen Kennungen mit (siehe „Feste
+Kennungen"), daran erkennt die App Bekanntes auch unter anderem Titel.
 
 Bei Serien gibt es keine Abfrage nach Regie: TMDBs Entdecken-Endpunkt für
 Serien kennt `with_crew` nicht. Bei Anime ersetzt dieser Weg den früheren

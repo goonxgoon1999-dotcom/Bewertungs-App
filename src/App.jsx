@@ -2869,6 +2869,45 @@ function vergissOhneGenre(id) {
   } catch (e) {}
 }
 
+/* Und fuer die festen Kennungen (TMDB, TVMaze bzw. MAL, IMDb): Wer
+   einmal ohne passenden Treffer blieb, wird nicht bei jedem Besuch neu
+   gefragt. Wieder getrennt von den uebrigen Listen. */
+const OHNE_KENNUNG_SCHLUESSEL = "bewertungsapp.ohneKennung";
+
+function ladeOhneKennung() {
+  try {
+    const roh = window.localStorage.getItem(OHNE_KENNUNG_SCHLUESSEL);
+    return new Set(roh ? JSON.parse(roh) : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function merkeOhneKennung(id) {
+  try {
+    const menge = ladeOhneKennung();
+    menge.add(id);
+    window.localStorage.setItem(OHNE_KENNUNG_SCHLUESSEL, JSON.stringify([...menge]));
+  } catch (e) {}
+}
+
+/**
+ * Die Kennungen aus einer Antwort von /api/poster, die an einen Eintrag
+ * duerfen: nur fehlende, und nur wenn das Jahr passt. Der Titel ist auf
+ * dem Server schon geprueft (Aehnlichkeit mindestens 0,6); ist das Jahr
+ * am Eintrag bekannt und weicht das des Treffers um mehr als ein Jahr
+ * ab, ist es ein anderes Werk — dann bleibt alles leer.
+ */
+function kennungenZumEintrag(entry, gefunden) {
+  const raus = {};
+  if (!entry || !gefunden) return raus;
+  if (!jahrePassen(entry.releaseYear, typeof gefunden.year === "number" ? gefunden.year : null)) return raus;
+  for (const feld of KENNUNG_FELDER) {
+    if (!entry[feld] && typeof gefunden[feld] === "string" && gefunden[feld]) raus[feld] = gefunden[feld];
+  }
+  return raus;
+}
+
 function vergissAlleOhneGenre() {
   try {
     window.localStorage.removeItem(OHNE_GENRE_SCHLUESSEL);
@@ -3489,7 +3528,7 @@ function zeilenMeta(eintrag) {
 /* Fassung der Angaben, muss zu ANGABEN_VERSION in api/poster.js passen.
    Sie haengt an jeder Anfrage, damit eine aeltere Antwort aus dem CDN
    nicht faelschlich als "nichts gefunden" durchgeht. */
-const ANGABEN_VERSION = 4;
+const ANGABEN_VERSION = 5;
 
 /** Wechselabstand der Kopfbilder. */
 const BACKDROP_INTERVAL = 8000;
@@ -3937,11 +3976,13 @@ const api = {
   },
   /* Ein Aufruf liefert alles, was automatisch ermittelt wird: Poster,
      Breitbild und — ausser bei Spielen — Jahr, Regie und IMDb-Note. */
-  async findMedia(title, category) {
+  async findMedia(title, category, nurKennung) {
     const res = await fetch(
       "/api/poster?title=" + encodeURIComponent(title) +
         "&category=" + encodeURIComponent(category) +
-        "&v=" + ANGABEN_VERSION
+        "&v=" + ANGABEN_VERSION +
+        // Nur Kennungen: der Server laesst dann OMDb aus (Tageslimit).
+        (nurKennung ? "&nurKennung=1" : "")
     );
     if (!res.ok) return null;
     return res.json();
@@ -5628,6 +5669,186 @@ function findeDuplikat(treffer, bekannt) {
   return null;
 }
 
+/* ------------------------------------------------------------
+   Der Bestand: alles, was schon da ist — ueber ALLE Kategorien und
+   alle Listen (Bewertet, Am Schauen, Watchlist, Abgebrochen).
+
+   Verglichen wird ueberall gleich (Suche, Duplikat-Warnung,
+   Empfehlungen) und in dieser Reihenfolge:
+
+     1. Feste Kennung: TMDB, TVMaze bzw. MyAnimeList, IMDb (siehe
+        ensureKennungen in api/_db.js). Eine gemeinsame Kennung
+        entscheidet allein.
+     2. Titel: jede Schreibweise des Treffers gegen den Titel des
+        Eintrags, dazu das Jahr — sind beide Jahre bekannt, duerfen sie
+        hoechstens ein Jahr auseinanderliegen ("Dune" 1984 ist nicht
+        "Dune" 2021). Tragen beide eine Kennung derselben Quelle und
+        sind die verschieden, ist es nicht derselbe Titel.
+     3. Kurzform: Der eine Titel ist der Anfang des anderen
+        ("Shang-Chi" / "Shang-Chi and the Legend of the Ten Rings") —
+        nur bei GLEICHEM, bekanntem Jahr.
+
+   Ein Treffer in der eigenen Kategorie geht einem in einer anderen vor.
+   ------------------------------------------------------------ */
+
+const KENNUNG_FELDER = ["quellId", "tmdbId", "imdbId"];
+
+/** Alle festen Kennungen eines Eintrags oder Treffers. */
+function kennungenVon(x) {
+  const raus = [];
+  if (!x) return raus;
+  for (const feld of KENNUNG_FELDER) {
+    const wert = x[feld];
+    if (typeof wert === "string" && wert && !raus.includes(wert)) raus.push(wert);
+  }
+  return raus;
+}
+
+/** Nur die Kennungsfelder, die gesetzt sind — zum Mitschicken. */
+function kennungenFelder(x) {
+  const raus = {};
+  if (!x) return raus;
+  for (const feld of KENNUNG_FELDER) {
+    if (typeof x[feld] === "string" && x[feld]) raus[feld] = x[feld];
+  }
+  return raus;
+}
+
+/** Die Quelle einer Kennung: "tmdb:movie", "tvmaze", "mal", "imdb". */
+function kennungsQuelle(kennung) {
+  return /^tt\d/.test(kennung) ? "imdb" : kennung.replace(/:\d+$/, "");
+}
+
+/** Tragen beide eine Kennung derselben Quelle, die verschieden ist? */
+function kennungenWidersprechen(a, b) {
+  for (const x of a) {
+    for (const y of b) {
+      if (x !== y && kennungsQuelle(x) === kennungsQuelle(y)) return true;
+    }
+  }
+  return false;
+}
+
+function jahrePassen(a, b) {
+  return typeof a !== "number" || typeof b !== "number" || Math.abs(a - b) <= 1;
+}
+
+/** "shang chi" ist die Kurzform von "shang chi and the legend ...". */
+function istKurzform(kurz, lang) {
+  return kurz.length >= 4 && lang.length > kurz.length && lang.startsWith(kurz + " ");
+}
+
+/**
+ * Baut den Bestand einmal auf.
+ *
+ * `noten` ordnet Eintrags-IDs ihre Endnote zu (fuer "✓ bewertet 9.00").
+ */
+function bestandAufbauen(items, abgebrochen, noten) {
+  const refs = [];
+  for (const cat of CATEGORY_KEYS) {
+    for (const f of (items && items[cat]) || []) {
+      const vorgemerkt = istVorgemerkt(f);
+      refs.push({
+        id: f.id,
+        category: cat,
+        title: f.title,
+        year: typeof f.releaseYear === "number" ? f.releaseYear : null,
+        kennungen: kennungenVon(f),
+        watchlist: vorgemerkt,
+        amSchauen: istAmSchauen(f),
+        status: !vorgemerkt ? "bewertet" : istAmSchauen(f) ? "amSchauen" : "vorgemerkt",
+        score: noten && noten.has(f.id) ? noten.get(f.id) : null,
+      });
+    }
+  }
+  for (const e of abgebrochen || []) {
+    refs.push({
+      id: e.id,
+      category: e.category,
+      title: e.title,
+      year: null,
+      kennungen: kennungenVon(e),
+      abgebrochen: true,
+      status: "abgebrochen",
+      score: null,
+    });
+  }
+  const nachKennung = new Map();
+  const nachTitel = new Map();
+  for (const r of refs) {
+    r.schluessel = titelSchluessel(r.title);
+    for (const k of r.kennungen) {
+      if (!nachKennung.has(k)) nachKennung.set(k, []);
+      nachKennung.get(k).push(r);
+    }
+    if (r.schluessel) {
+      if (!nachTitel.has(r.schluessel)) nachTitel.set(r.schluessel, []);
+      nachTitel.get(r.schluessel).push(r);
+    }
+  }
+  return { refs, nachKennung, nachTitel };
+}
+
+/**
+ * Der vorhandene Eintrag zu einem Treffer (Suche oder Empfehlung) —
+ * oder null. Reihenfolge siehe oben.
+ */
+function findeImBestand(bestand, kandidat, category) {
+  if (!bestand || !kandidat) return null;
+  const eigene = (liste) =>
+    liste.find((r) => r.category === category && !r.abgebrochen) ||
+    liste.find((r) => r.category === category) ||
+    liste[0] ||
+    null;
+  const einmal = (liste) => Array.from(new Set(liste));
+
+  const kennungen = kennungenVon(kandidat);
+  const perKennung = einmal(kennungen.flatMap((k) => bestand.nachKennung.get(k) || []));
+  if (perKennung.length) return eigene(perKennung);
+
+  const jahr = typeof kandidat.year === "number" ? kandidat.year : null;
+  const schluessel = trefferSchluessel(kandidat);
+  const perTitel = einmal(schluessel.flatMap((k) => bestand.nachTitel.get(k) || [])).filter(
+    (r) => jahrePassen(r.year, jahr) && !kennungenWidersprechen(r.kennungen, kennungen)
+  );
+  if (perTitel.length) return eigene(perTitel);
+
+  if (jahr != null) {
+    const kurz = bestand.refs.filter(
+      (r) =>
+        r.year === jahr &&
+        r.schluessel &&
+        !kennungenWidersprechen(r.kennungen, kennungen) &&
+        schluessel.some((k) => istKurzform(r.schluessel, k) || istKurzform(k, r.schluessel))
+    );
+    if (kurz.length) return eigene(kurz);
+  }
+  return null;
+}
+
+/**
+ * Der Status eines vorhandenen Titels, wie er in der Trefferliste
+ * steht: "✓ bewertet 9.00", "✓ vorgemerkt", "✓ am Schauen",
+ * "abgebrochen" — liegt er in einer anderen Kategorie, mit deren
+ * Namen ("✓ in Filme bewertet 9.00").
+ */
+function bestandStatusText(ref, category, sterne) {
+  if (!ref) return "";
+  const anders = ref.category !== category;
+  const kat = CATEGORIES.find((c) => c.key === ref.category);
+  const inKat = anders && kat ? "in " + kat.label + " " : "";
+  if (ref.status === "abgebrochen") return (anders && kat ? "in " + kat.label + " " : "") + "abgebrochen";
+  if (ref.status === "vorgemerkt") return "✓ " + inKat + "vorgemerkt";
+  if (ref.status === "amSchauen") return "✓ " + inKat + amSchauenLabelKlein(ref.category);
+  let note = "";
+  if (typeof ref.score === "number") {
+    note = sterne
+      ? " " + sterneText(sterneAusNote(ref.score)) + " ★"
+      : " " + anzeigeNote(ref.score).toFixed(2);
+  }
+  return "✓ " + inKat + "bewertet" + note;
+}
+
 /**
  * Eine Zeile der Trefferliste.
  *
@@ -5641,7 +5862,7 @@ function findeDuplikat(treffer, bekannt) {
  * Ein globales `busy` gibt es hier bewusst nicht mehr: ein laufender
  * Vorgang in einer Zeile darf die anderen nicht sperren.
  */
-function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, onWatchlist, onBewerten, onAbgebrochen }) {
+function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, vorhanden, vorhandenText, onOeffnen, onWatchlist, onBewerten, onAbgebrochen }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid #232326" }}>
       <Poster url={treffer.poster} title={treffer.title} size={40} />
@@ -5684,6 +5905,25 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
             <span style={{ fontSize: 12.5, color: "#77746c", opacity: langsam ? 0.5 : 1 }}>
               ✓ vorgemerkt
             </span>
+          ) : vorhanden ? (
+            /* Schon da (siehe findeImBestand): statt der Knoepfe der
+               Status. Antippen oeffnet den Eintrag, wo es eine Ansicht
+               dafuer gibt — bei "Abgebrochen" nicht. */
+            onOeffnen ? (
+              <button
+                onClick={onOeffnen}
+                style={{
+                  padding: "8px 4px", fontSize: 12.5, cursor: "pointer", background: "transparent",
+                  border: "none", color: "var(--accent, #C9A227)", whiteSpace: "nowrap",
+                }}
+              >
+                {vorhandenText}
+              </button>
+            ) : (
+              <span style={{ padding: "8px 4px", fontSize: 12.5, color: "#77746c", whiteSpace: "nowrap" }}>
+                {vorhandenText}
+              </span>
+            )
           ) : abgelegt ? (
             <span style={{ fontSize: 12.5, color: "#55524c", opacity: langsam ? 0.5 : 1 }}>
               ✓ abgebrochen
@@ -5764,7 +6004,7 @@ function SkelettTrefferZeile() {
    Ladezustand. Darunter waere das Aufblitzen stoerender als hilfreich. */
 const ZEILEN_LADEN_AB_MS = 400;
 
-function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerten, onAbgebrochen, onCancel }) {
+function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = false, onOeffnen, onWatchlist, onBewerten, onAbgebrochen, onCancel }) {
   const [text, setText] = useState("");
   const [treffer, setTreffer] = useState(null); // null = noch nicht gesucht
   const [gesuchtNach, setGesuchtNach] = useState("");
@@ -5857,7 +6097,9 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
      Pruefung. Gibt es den Titel schon, wird erst gefragt; sonst geht es
      unveraendert weiter wie bisher. */
   function anstossen(kandidat, aktion) {
-    const treffer = findeDuplikat(kandidat, bekannt);
+    /* Mit Bestand (alle Kategorien und Listen, erst ueber die Kennung)
+       wird dort nachgesehen; sonst wie bisher nur in der Kategorie. */
+    const treffer = bestand ? findeImBestand(bestand, kandidat, category) : findeDuplikat(kandidat, bekannt);
     if (treffer) {
       setWarnung({ kandidat, aktion, treffer });
       return;
@@ -5965,10 +6207,15 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
               unten von Hand übernehmen.
             </div>
           ) : (
-            treffer.map((t, i) => (
+            treffer.map((t, i) => {
+              const schonDa = bestand ? findeImBestand(bestand, t, category) : null;
+              return (
               <TrefferZeile
                 key={t.title + "::" + i}
                 treffer={t}
+                vorhanden={!!schonDa && !vorgemerkt.has(kandidatSchluessel(t)) && !abgelegt.has(kandidatSchluessel(t))}
+                vorhandenText={bestandStatusText(schonDa, category, sterne)}
+                onOeffnen={schonDa && !schonDa.abgebrochen && onOeffnen ? () => onOeffnen(schonDa) : undefined}
                 vorgemerkt={vorgemerkt.has(kandidatSchluessel(t))}
                 abgelegt={abgelegt.has(kandidatSchluessel(t))}
                 langsam={langsam.has(kandidatSchluessel(t))}
@@ -5977,7 +6224,8 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
                 onBewerten={() => anstossen(t, "bewerten")}
                 onAbgebrochen={onAbgebrochen ? () => anstossen(t, "abgebrochen") : undefined}
               />
-            ))
+              );
+            })
           )}
 
           {/* Eigener Titel: fuer alles, was keine Quelle kennt. */}
@@ -6036,6 +6284,15 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
  * Warnung ein Raetsel.
  */
 function duplikatText(warnung, categoryLabel, category) {
+  /* Liegt der Titel in einer anderen Kategorie, wird die genannt. */
+  const andereKat =
+    warnung.treffer.category && warnung.treffer.category !== category
+      ? CATEGORIES.find((c) => c.key === warnung.treffer.category)
+      : null;
+  if (andereKat) {
+    categoryLabel = andereKat.singular;
+    category = andereKat.key;
+  }
   const gefunden = warnung.treffer.title;
   const gesucht = warnung.kandidat.title;
   /* Drei Faelle, und mehrere koennen zugleich zutreffen: ein
@@ -6629,6 +6886,8 @@ function abgebrochenAusBackup(parsed) {
         typeof e.abgebrochenAm === "number" && Number.isFinite(e.abgebrochenAm) && e.abgebrochenAm > 0
           ? e.abgebrochenAm
           : undefined,
+      // Feste Kennungen, wo das Backup sie hat (aeltere haben sie nicht).
+      ...kennungenFelder(e),
     });
   }
   return raus;
@@ -7063,8 +7322,9 @@ function speichereEmpfehlungen(category, eintrag) {
    Bewertungen samt Schlagworten kommen und bei Kinderserien und Adult
    Animation zusaetzlich eine Alterspruefung durchlaufen. Ein alter
    Stand wird dadurch einmal verworfen; am Monatsrhythmus selbst aendert
-   das nichts. */
-const EMPFEHLUNGS_FASSUNG = 3;
+   das nichts. Fassung 4: Die Vorschlaege tragen feste Kennungen, die
+   Regie zaehlt nur noch bei echter Regie, und Kurzfilme fallen heraus. */
+const EMPFEHLUNGS_FASSUNG = 4;
 
 /**
  * Ist der gespeicherte Stand noch gueltig?
@@ -7314,12 +7574,17 @@ function vorschlagSchluessel(vorschlag) {
  * sie sofort verschwinden, spraenge die Liste bei jedem Klick und man
  * saehe nie eine Bestaetigung.
  */
-function sichtbareVorschlaege(vorschlaege, bekannt, vorgemerkt, grenze) {
+function sichtbareVorschlaege(vorschlaege, bekannt, vorgemerkt, grenze, bestand, category) {
   const raus = [];
   for (const v of vorschlaege) {
     if (!v || !v.title) continue;
     const schluessel = vorschlagSchluessel(v);
-    if (!schluessel.some((s) => vorgemerkt.has(s)) && schluessel.some((s) => bekannt.has(s))) {
+    /* Bekannt ist, was ueber einen Titel in dieser Kategorie passt —
+       oder, mit Bestand, was findeImBestand findet (Kennung, Titel mit
+       Jahr, Kurzform). */
+    const istBekannt =
+      schluessel.some((s) => bekannt.has(s)) || (!!bestand && !!findeImBestand(bestand, v, category));
+    if (!schluessel.some((s) => vorgemerkt.has(s)) && istBekannt) {
       continue;
     }
     raus.push(v);
@@ -7366,7 +7631,7 @@ function EmpfehlungsZeile({ vorschlag, busy, vorgemerkt, onWatchlist }) {
   );
 }
 
-function Empfehlungen({ category, profil, bekannt, busy, onWatchlist }) {
+function Empfehlungen({ category, profil, bekannt, bestand, busy, onWatchlist }) {
   const [zustand, setZustand] = useState({ laeuft: false, vorschlaege: [], hinweis: "", fehler: "" });
   // Was in diesem Durchgang vorgemerkt wurde — dieselbe Kennung wie in
   // der Titelsuche, damit der Haken am Titel haengt und nicht an der
@@ -7436,9 +7701,11 @@ function Empfehlungen({ category, profil, bekannt, busy, onWatchlist }) {
         zustand.vorschlaege,
         bekannt,
         vorgemerkt,
-        (EMPFEHLUNGEN_SICHTBAR[category] || 10) + vorgemerkt.size
+        (EMPFEHLUNGEN_SICHTBAR[category] || 10) + vorgemerkt.size,
+        bestand,
+        category
       ),
-    [zustand.vorschlaege, bekannt, vorgemerkt, category]
+    [zustand.vorschlaege, bekannt, vorgemerkt, category, bestand]
   );
 
   if (!hatProfil && !zustand.laeuft) {
@@ -13839,6 +14106,12 @@ export default function App() {
          (aeltere Server-Antwort, Backup), gibt es keine — die Liste
          sortiert dann wie bisher. */
       reihenfolge: reihenfolgeNormalisiert(e.reihenfolge),
+      /* Feste Kennungen der Quellen (siehe ensureKennungen in
+         api/_db.js). null heisst "noch nicht bekannt" — dann traegt
+         das Nachladen sie nach. */
+      quellId: typeof e.quellId === "string" && e.quellId ? e.quellId : null,
+      tmdbId: typeof e.tmdbId === "string" && e.tmdbId ? e.tmdbId : null,
+      imdbId: typeof e.imdbId === "string" && e.imdbId ? e.imdbId : null,
     };
   }
 
@@ -13897,6 +14170,7 @@ export default function App() {
   const angabenAttempted = useRef(new Set());
   const genreAttempted = useRef(new Set());
   const laufzeitAttempted = useRef(new Set());
+  const kennungAttempted = useRef(new Set());
   const nachladeZaehler = useRef(0);
   const zusatzZaehler = useRef(0);
 
@@ -13927,6 +14201,7 @@ export default function App() {
         const ohneAngaben = ladeOhneAngaben();
         const ohneGenre = ladeOhneGenre();
         const ohneLaufzeit = ladeOhneLaufzeit();
+        const ohneKennung = ladeOhneKennung();
 
         const offenJeKategorie = CATEGORY_KEYS.map((catKey) => {
           const liste = [];
@@ -13953,8 +14228,16 @@ export default function App() {
               laufzeitFehlt(entry) &&
               !laufzeitAttempted.current.has(entry.id) &&
               !ohneLaufzeit.has(entry.id);
-            if (!posterFehlt && !angabenFehlen && !zusatzFehlt && !laufzeitOffen) continue;
-            liste.push({ catKey, entry, posterFehlt, angabenFehlen, zusatzFehlt, laufzeitOffen });
+            /* Die festen Kennungen werden einmalig fuer den Bestand
+               nachgetragen — ueber dasselbe Kontingent wie die
+               Zusatzdaten, batch-weise mit Pausen. */
+            const kennungOffen =
+              unterstuetztAngaben(catKey) &&
+              !entry.quellId &&
+              !kennungAttempted.current.has(entry.id) &&
+              !ohneKennung.has(entry.id);
+            if (!posterFehlt && !angabenFehlen && !zusatzFehlt && !laufzeitOffen && !kennungOffen) continue;
+            liste.push({ catKey, entry, posterFehlt, angabenFehlen, zusatzFehlt, laufzeitOffen, kennungOffen });
           }
           return liste;
         });
@@ -14011,10 +14294,14 @@ export default function App() {
           if (job.angabenFehlen) angabenAttempted.current.add(job.entry.id);
           if (job.zusatzFehlt) genreAttempted.current.add(job.entry.id);
           if (job.laufzeitOffen) laufzeitAttempted.current.add(job.entry.id);
+          if (job.kennungOffen) kennungAttempted.current.add(job.entry.id);
 
           // Ein Aufruf deckt beides ab — Poster und Angaben stammen aus
           // demselben Treffer und koennen so nicht auseinanderfallen.
-          const gefunden = (await api.findMedia(job.entry.title, job.catKey)) || {};
+          // Fehlen NUR die Kennungen, bleibt OMDb aussen vor.
+          const nurKennung =
+            job.kennungOffen && !job.posterFehlt && !job.angabenFehlen && !job.zusatzFehlt && !job.laufzeitOffen;
+          const gefunden = (await api.findMedia(job.entry.title, job.catKey, nurKennung)) || {};
           if (nachladeEnde.current) return;
 
           const aenderung = {};
@@ -14110,6 +14397,16 @@ export default function App() {
             // Laufzeit gar nicht und darf den Eintrag nicht blockieren.
             const echterVersuch = gefunden.angabenVersion === ANGABEN_VERSION;
             if (echterVersuch && !minuten) merkeOhneLaufzeit(job.entry.id);
+          }
+
+          if (job.kennungOffen) {
+            /* Nur fehlende Kennungen, und nur wenn das Jahr passt (siehe
+               kennungenZumEintrag). Ohne passenden Treffer wird der
+               Eintrag gemerkt und nicht bei jedem Besuch neu gefragt. */
+            const kennungen = kennungenZumEintrag(job.entry, gefunden);
+            Object.assign(aenderung, kennungen);
+            const echterVersuch = gefunden.angabenVersion === ANGABEN_VERSION;
+            if (echterVersuch && !kennungen.quellId) merkeOhneKennung(job.entry.id);
           }
 
           if (!Object.keys(aenderung).length) continue;
@@ -14646,6 +14943,33 @@ export default function App() {
     return map;
   }, [items, category, abgebrochen]);
 
+  /* Der ganze Bestand ueber alle Kategorien und Listen — fuer Suche,
+     Duplikat-Warnung und Empfehlungen (siehe findeImBestand). */
+  const bestand = useMemo(() => {
+    const noten = new Map();
+    for (const cat of CATEGORY_KEYS) {
+      for (const f of rankedByCategory[cat] || []) noten.set(f.id, f.score);
+    }
+    return bestandAufbauen(items, abgebrochen, noten);
+  }, [items, abgebrochen, rankedByCategory]);
+
+  /* Einen vorhandenen Titel aus der Trefferliste oeffnen: bewertet ->
+     Detailansicht, vorgemerkt bzw. am Schauen -> die passende Liste. */
+  function vorhandenOeffnen(ref) {
+    if (!ref || ref.abgebrochen) return;
+    if (ref.status === "bewertet") {
+      eintragOeffnen(ref.category, ref.id);
+      return;
+    }
+    setCategory(ref.category);
+    setActiveTab(ref.category);
+    setSelectedId(null);
+    setSearch("");
+    setFilterState((f) => ({ ...f, genre: "", jahrzehnt: "", regie: "", reihe: "" }));
+    setUnterReiter(ref.status === "amSchauen" ? "amschauen" : "watchlist");
+    setMode("list");
+  }
+
   // ---- CRUD ----
   async function addEntry({ title, poster, values, personal, seasons }) {
     setBusy(true);
@@ -14658,6 +14982,8 @@ export default function App() {
         // Aus der Suche uebernommenes Jahr; sonst traegt es das
         // automatische Nachladen nach.
         releaseYear: gewaehlterTreffer ? gewaehlterTreffer.year : undefined,
+        // Feste Kennungen des gewaehlten Treffers, soweit die Quelle sie kennt.
+        ...kennungenFelder(gewaehlterTreffer),
         values,
         personal,
         seasons: seasons || [],
@@ -14683,7 +15009,7 @@ export default function App() {
      Zeilen der Trefferliste bedienbar bleiben. Ladezustand und Fehler
      gehoeren an die Zeile, die gedrueckt wurde — deshalb liefert die
      Funktion beides zurueck, statt es selbst anzuzeigen. */
-  async function watchlistHinzufuegen({ title, poster, year }) {
+  async function watchlistHinzufuegen({ title, poster, year, ...rest }) {
     const name = (title || "").trim();
     if (!name) return { ok: false, fehler: "Kein Titel." };
     try {
@@ -14693,6 +15019,7 @@ export default function App() {
         poster: poster || "",
         posterSource: poster ? "auto" : undefined,
         releaseYear: typeof year === "number" ? year : undefined,
+        ...kennungenFelder(rest),
         watchlist: true,
       });
       setItems((prev) => ({ ...prev, [category]: [normalizeEntry(created), ...prev[category]] }));
@@ -14705,11 +15032,13 @@ export default function App() {
   /* ---- Abgebrochen ----
      Wie beim Vormerken aus der Suche liefert das Anlegen Erfolg und
      Fehler zurueck, damit die Trefferzeile sie zeigen kann. */
-  async function abgebrochenAusSuche({ title, poster }) {
+  async function abgebrochenAusSuche({ title, poster, ...rest }) {
     const name = (title || "").trim();
     if (!name) return { ok: false, fehler: "Kein Titel." };
     try {
-      const { eintrag } = await api.abgebrochenAnlegen({ category, title: name, poster: poster || "" });
+      const { eintrag } = await api.abgebrochenAnlegen({
+        category, title: name, poster: poster || "", ...kennungenFelder(rest),
+      });
       setAbgebrochen((prev) => [eintrag, ...prev]);
       return { ok: true, fehler: "" };
     } catch (e) {
@@ -15462,6 +15791,7 @@ export default function App() {
            Feld nicht und ueberspringen es. */
         abgebrochen: abgebrochen.map((e) => ({
           category: e.category, title: e.title, poster: e.poster || "", abgebrochenAm: e.abgebrochenAm,
+          ...kennungenFelder(e),
         })),
       };
       downloadFile(`bewertungen-${scopeName}-${Date.now()}.json`, JSON.stringify(payload, null, 2), "application/json");
@@ -15561,6 +15891,9 @@ export default function App() {
                    Feldliste hier ist fest, deshalb muessen sie
                    ausdruecklich darin stehen; ein `...entry` gibt es
                    an dieser Stelle bewusst nicht. */
+                /* Feste Kennungen der Quellen. Aeltere Backups haben sie
+                   nicht — dann traegt das Nachladen sie nach. */
+                ...kennungenFelder(entry),
                 amSchauen: entry.amSchauen === true,
                 staffelNr:
                   typeof entry.staffelNr === "number" && entry.staffelNr >= 1
@@ -16853,9 +17186,12 @@ export default function App() {
               category={category}
               categoryLabel={catInfo.singular}
               bekannt={bekannteEintraege}
-              onWatchlist={(t) => watchlistHinzufuegen({ title: t.title, poster: t.poster, year: t.year })}
+              bestand={bestand}
+              sterne={sterneAnzeige}
+              onOeffnen={vorhandenOeffnen}
+              onWatchlist={(t) => watchlistHinzufuegen({ title: t.title, poster: t.poster, year: t.year, ...kennungenFelder(t) })}
               onBewerten={(t) => { setGewaehlterTreffer(t); setMode("form"); }}
-              onAbgebrochen={(t) => abgebrochenAusSuche({ title: t.title, poster: t.poster })}
+              onAbgebrochen={(t) => abgebrochenAusSuche({ title: t.title, poster: t.poster, ...kennungenFelder(t) })}
               onCancel={() => setMode("list")}
             />
           )}
@@ -17074,9 +17410,10 @@ export default function App() {
                   category={category}
                   profil={empfehlungsProfil}
                   bekannt={bekannteTitel}
+                  bestand={bestand}
                   busy={busy}
                   onWatchlist={(v) =>
-                    watchlistHinzufuegen({ title: v.title, poster: v.poster, year: v.year })
+                    watchlistHinzufuegen({ title: v.title, poster: v.poster, year: v.year, ...kennungenFelder(v) })
                   }
                 />
               )}
