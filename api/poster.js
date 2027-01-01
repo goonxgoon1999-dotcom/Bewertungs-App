@@ -56,7 +56,7 @@ const CACHE = new Map(); // einfacher Cache pro laufender Funktion
  * schickt das Frontend als `v` mit; sie hochzuzaehlen entwertet beide
  * Caches auf einen Schlag.
  */
-export const ANGABEN_VERSION = 4;
+export const ANGABEN_VERSION = 6;
 
 const RESULT_LIMIT = 15; // 10–15 Kandidaten pro Quelle
 const MIN_SIMILARITY = 0.6; // darunter: lieber null
@@ -863,6 +863,34 @@ export function jahrAus(datum) {
  * Laufzeit — bei Filmen `runtime`, bei Serien Episodenlaenge und
  * Episodenanzahl je Staffel.
  */
+/* ----------------------------------------------------------------
+   Regienamen in lateinischer Schrift
+
+   TMDB fuehrt Personen mit `name` und `original_name`. Bei japanischen
+   (auch chinesischen, koreanischen) Namen steht mal die eine, mal die
+   andere Schreibweise in `name` — je nachdem, was bei TMDB hinterlegt
+   ist. Angezeigt wird die lateinische, wenn es eine gibt; die andere
+   geht als `nativ` mit, damit die App einen frueher so gespeicherten
+   Namen wiedererkennen kann. Gibt es keine lateinische, bleibt es beim
+   Namen, wie er ist.
+   ---------------------------------------------------------------- */
+const NICHT_LATEINISCH = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af\u0400-\u04ff\u0590-\u06ff\u0e00-\u0e7f]/;
+
+export function istLateinisch(name) {
+  return typeof name === "string" && name.trim() !== "" && !NICHT_LATEINISCH.test(name);
+}
+
+/** { name, nativ } — `nativ` nur, wenn es eine zweite, nicht lateinische Schreibweise gibt. */
+export function personenName(person) {
+  const haupt = typeof person.name === "string" ? person.name.trim() : "";
+  const original = typeof person.original_name === "string" ? person.original_name.trim() : "";
+  if (istLateinisch(haupt)) {
+    return { name: haupt, nativ: original && original !== haupt && !istLateinisch(original) ? original : null };
+  }
+  if (istLateinisch(original)) return { name: original, nativ: haupt || null };
+  return { name: haupt || original, nativ: null };
+}
+
 async function tmdbAngaben(kind, id) {
   const response = await getJson(
     "https://api.themoviedb.org/3/" +
@@ -878,15 +906,21 @@ async function tmdbAngaben(kind, id) {
   const crew = d.credits && Array.isArray(d.credits.crew) ? d.credits.crew : [];
 
   let regie = null;
+  let regieNativ = null;
   for (const person of crew) {
     if (person && (person.job === "Director" || person.job === "Series Director") && person.name) {
-      regie = person.name;
+      const n = personenName(person);
+      regie = n.name;
+      regieNativ = n.nativ;
       break;
     }
   }
   if (!regie && Array.isArray(d.created_by)) {
-    const namen = d.created_by.map((p) => p && p.name).filter(Boolean);
-    if (namen.length) regie = namen.join(", ");
+    const namen = d.created_by.filter((p) => p && p.name).map(personenName);
+    if (namen.length) {
+      regie = namen.map((n) => n.name).join(", ");
+      if (namen.some((n) => n.nativ)) regieNativ = namen.map((n) => n.nativ || n.name).join(", ");
+    }
   }
 
   /* Laufzeit. Bei Filmen steht sie direkt in den Details; bei Serien
@@ -908,6 +942,9 @@ async function tmdbAngaben(kind, id) {
   return {
     year: jahrAus(d.release_date || d.first_air_date),
     director: regie,
+    // Die Schreibweise in Originalschrift, wenn TMDB sie neben der
+    // lateinischen fuehrt — nur zum Wiedererkennen alter Eintraege.
+    directorNativ: regieNativ,
     runtime: istTv ? null : positiveZahl(d.runtime),
     episodeRuntime,
     episodeCount: positiveZahl(ausStaffeln) || positiveZahl(d.number_of_episodes),
@@ -1086,13 +1123,25 @@ export default async function handler(req, res) {
   const title = (req.query.title || "").trim();
   const category = req.query.category || "movie";
   const debug = req.query.debug === "1";
+  /* Nur die festen Kennungen nachtragen (siehe ensureKennungen in
+     api/_db.js): dann bleibt OMDb aussen vor — dessen Tageslimit ist
+     knapp, und fuer die Kennungen braucht es OMDb nicht. */
+  const nurKennung = req.query.nurKennung === "1";
+  /* Film oder Serie — nur bei Dokus und Comedy (siehe ensureMedienart
+     in api/_db.js). Ist es bekannt, wird nur der passende TMDB-Bereich
+     gefragt: "Rush Hour" ist sonst ebenso gut die Serie von 2016. */
+  const art =
+    (category === "doku" || category === "comedy") && (req.query.art === "movie" || req.query.art === "tv")
+      ? req.query.art
+      : null;
 
   if (!title) return res.status(400).json({ error: "title fehlt." });
 
   // Der Cache-Schluessel traegt die Fassung der Angaben mit. Ohne das
   // wuerden nach einer Erweiterung noch tagelang alte Antworten aus dem
   // CDN ausgeliefert, in denen die neuen Felder schlicht fehlen.
-  const cacheKey = ANGABEN_VERSION + "::" + category + "::" + title.toLowerCase();
+  const cacheKey =
+    ANGABEN_VERSION + "::" + category + "::" + (art ? art + "::" : "") + (nurKennung ? "kennung::" : "") + title.toLowerCase();
   // Im Diagnose-Modus wird der Cache übersprungen — sonst käme eine
   // Antwort ohne jede Information darüber, was die Quellen gesagt haben.
   if (!debug && CACHE.has(cacheKey)) {
@@ -1133,10 +1182,10 @@ export default async function handler(req, res) {
        das Netz darunter. */
     chain = [];
     if (hasTmdb) {
-      chain.push(() => fromTmdb(title, "movie"));
-      chain.push(() => fromTmdb(title, "tv"));
+      if (art !== "tv") chain.push(() => fromTmdb(title, "movie"));
+      if (art !== "movie") chain.push(() => fromTmdb(title, "tv"));
     }
-    chain.push(() => fromItunes(title, "movie"));
+    if (art !== "tv") chain.push(() => fromItunes(title, "movie"));
   } else {
     // Filme laufen jetzt über TMDB; iTunes bleibt als Netz darunter.
     // Kein TVMaze — TVMaze kennt ausschließlich Serien.
@@ -1190,12 +1239,16 @@ export default async function handler(req, res) {
   // Kategorie-Quelle beisteuert, zuletzt die IMDb-Note.
   let year = null;
   let director = null;
+  let directorNativ = null;
   let imdbRating = null;
   let genres = [];
   let collection = null;
   let studio = null;
   let laufzeit = KEINE_LAUFZEIT;
   const angabenDebug = [];
+  let quellId = null;
+  let tmdbId = null;
+  let imdbId = null;
 
   if (willAngaben) {
     let tmdbInfo = null;
@@ -1211,6 +1264,7 @@ export default async function handler(req, res) {
       (eigenTreffer && eigenTreffer.year) ||
       null;
     director = (tmdbInfo && tmdbInfo.director) || null;
+    directorNativ = (tmdbInfo && tmdbInfo.directorNativ) || null;
 
     // Regie bzw. Ersteller bei der Kategorie-Quelle nachfragen, wenn
     // TMDB keinen nennt — bei Serien und Anime ist das die Regel. Der
@@ -1244,10 +1298,21 @@ export default async function handler(req, res) {
 
     laufzeit = await ermittleLaufzeit(category, tmdbInfo, eigenTreffer, angabenDebug);
 
+    /* Feste Kennungen: die TMDB-Kennung, wo TMDB getroffen hat, dazu
+       die der Kategorie-Quelle (TVMaze bzw. MyAnimeList ueber Jikan).
+       Bei Filmen, Dokus und Comedy ist TMDB selbst die Quelle. */
+    if (tmdbTreffer) tmdbId = "tmdb:" + tmdbTreffer.kind + ":" + tmdbTreffer.id;
+    if (eigenTreffer && eigenTreffer.id != null) {
+      quellId = (eigenTreffer.quelle === "tvmaze" ? "tvmaze:" : "mal:") + eigenTreffer.id;
+    } else {
+      quellId = tmdbId;
+    }
+    imdbId = (tmdbInfo && tmdbInfo.imdbId) || (eigenTreffer && eigenTreffer.imdbId) || null;
+
     // Die IMDb-Kennung ist der einzige eindeutige Weg zur Note. TMDB
     // und TVMaze liefern sie beide — die erste, die da ist, zaehlt.
     // Sonst bleibt die Titelsuche.
-    if (hasOmdb) {
+    if (hasOmdb && !nurKennung) {
       const omdb = await fromOmdb(title, category, {
         imdbId: (tmdbInfo && tmdbInfo.imdbId) || (eigenTreffer && eigenTreffer.imdbId) || null,
         originalTitle:
@@ -1264,6 +1329,10 @@ export default async function handler(req, res) {
     backdrop,
     year,
     director,
+    // Die Regie in Originalschrift, wenn `director` die lateinische ist
+    // (siehe personenName). Nur zum Ersetzen alter, automatisch
+    // gespeicherter Namen — angezeigt wird es nirgends.
+    directorNativ,
     imdbRating,
     // Zusatzdaten fuer Filter und Empfehlungen. Ohne Treffer bleibt die
     // Liste leer und die beiden Felder null.
@@ -1278,6 +1347,12 @@ export default async function handler(req, res) {
     episodeRuntime: laufzeit.episodeRuntime,
     episodeCount: laufzeit.episodeCount,
     episodesPerSeason: laufzeit.episodesPerSeason,
+    /* Feste Kennungen des Treffers (siehe ensureKennungen in
+       api/_db.js). Das Frontend uebernimmt sie nur, wenn das Jahr zum
+       Eintrag passt. */
+    quellId,
+    tmdbId,
+    imdbId: typeof imdbId === "string" && /^tt\d+$/.test(imdbId) ? imdbId : null,
     // Sagt dem Frontend, ob eine fehlende Note am fehlenden Schluessel
     // liegt — dann ist es kein erfolgloser Versuch.
     imdbVerfuegbar: willAngaben && hasOmdb,

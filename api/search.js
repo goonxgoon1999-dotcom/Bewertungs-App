@@ -48,6 +48,19 @@ function eintrag(title, year, poster, ...weitere) {
   return { title: name || null, year: year || null, poster: poster || null, titel };
 }
 
+/**
+ * Haengt die festen Kennungen an einen Treffer (siehe ensureKennungen in
+ * api/_db.js). Die App vergleicht zuerst darueber und speichert sie beim
+ * Hinzufuegen mit. Was die Quelle nicht kennt, bleibt weg.
+ */
+function mitKennungen(treffer, kennungen) {
+  const raus = { ...treffer };
+  for (const [feld, wert] of Object.entries(kennungen)) {
+    if (typeof wert === "string" && wert) raus[feld] = wert;
+  }
+  return raus;
+}
+
 async function tmdbSuche(title, kind) {
   const isTv = kind === "tv";
   const response = await getJson(
@@ -60,17 +73,23 @@ async function tmdbSuche(title, kind) {
   );
   const hits = ((response.data && response.data.results) || []).slice(0, MAX_TREFFER);
   return hits
-    .map((hit) =>
-      eintrag(
-        isTv ? hit.name || hit.original_name : hit.title || hit.original_title,
-        jahrAus(isTv ? hit.first_air_date : hit.release_date),
-        hit.poster_path ? TMDB_IMAGE_BASE + hit.poster_path : null,
-        // Der Originaltitel neben dem deutschen: In der Sammlung steht
-        // "Captain America: The Winter Soldier", TMDB antwortet mit
-        // "The Return of the First Avenger".
-        isTv ? hit.original_name : hit.original_title
-      )
-    )
+    .map((hit) => {
+      const kennung = hit.id != null ? "tmdb:" + (isTv ? "tv" : "movie") + ":" + hit.id : null;
+      return mitKennungen(
+        eintrag(
+          isTv ? hit.name || hit.original_name : hit.title || hit.original_title,
+          jahrAus(isTv ? hit.first_air_date : hit.release_date),
+          hit.poster_path ? TMDB_IMAGE_BASE + hit.poster_path : null,
+          // Der Originaltitel neben dem deutschen: In der Sammlung steht
+          // "Captain America: The Winter Soldier", TMDB antwortet mit
+          // "The Return of the First Avenger".
+          isTv ? hit.original_name : hit.original_title
+        ),
+        // `art`: Film oder Serie — in Dokus und Comedy steht beides
+        // nebeneinander, die App zeigt es klein an und merkt es sich.
+        { quellId: kennung, tmdbId: kennung, art: isTv ? "tv" : "movie" }
+      );
+    })
     .filter((e) => e.title);
 }
 
@@ -115,7 +134,12 @@ function mitTmdbTiteln(treffer, tmdbTreffer) {
       }
     }
     if (!beste || bester < MIN_ZUORDNUNG) return t;
-    return { ...t, titel: eintrag(t.title, t.year, t.poster, ...beste.titel).titel };
+    // Mit den Schreibweisen kommt auch die TMDB-Kennung mit — die
+    // Empfehlungen laufen ueber TMDB und werden daran wiedererkannt.
+    return mitKennungen(
+      { ...t, titel: eintrag(t.title, t.year, t.poster, ...beste.titel).titel },
+      { tmdbId: beste.tmdbId }
+    );
   });
 }
 
@@ -147,7 +171,11 @@ async function tvmazeSuche(title) {
       const show = e && e.show;
       if (!show || !show.name) return null;
       const img = show.image;
-      return eintrag(show.name, jahrAus(show.premiered), (img && (img.medium || img.original)) || null);
+      const imdb = show.externals && typeof show.externals.imdb === "string" ? show.externals.imdb : null;
+      return mitKennungen(
+        eintrag(show.name, jahrAus(show.premiered), (img && (img.medium || img.original)) || null),
+        { quellId: show.id != null ? "tvmaze:" + show.id : null, imdbId: imdb && /^tt\d+$/.test(imdb) ? imdb : null }
+      );
     })
     .filter(Boolean);
 }
@@ -169,11 +197,14 @@ async function jikanSuche(title) {
       if (Array.isArray(hit.titles)) for (const t of hit.titles) if (t && t.title) weitere.push(t.title);
       if (Array.isArray(hit.title_synonyms)) weitere.push(...hit.title_synonyms);
 
-      return eintrag(
-        hit.title,
-        typeof hit.year === "number" ? hit.year : jahrAus(hit.aired && hit.aired.from),
-        (img && (img.image_url || img.large_image_url)) || null,
-        ...weitere
+      return mitKennungen(
+        eintrag(
+          hit.title,
+          typeof hit.year === "number" ? hit.year : jahrAus(hit.aired && hit.aired.from),
+          (img && (img.image_url || img.large_image_url)) || null,
+          ...weitere
+        ),
+        { quellId: hit.mal_id != null ? "mal:" + hit.mal_id : null }
       );
     })
     .filter(Boolean);
@@ -215,10 +246,14 @@ async function fromItunes(title) {
   return hits
     .filter((hit) => hit && hit.trackName)
     .map((hit) =>
-      eintrag(
-        hit.trackName,
-        jahrAus(hit.releaseDate),
-        hit.artworkUrl100 ? hit.artworkUrl100.replace("100x100bb", "600x600bb") : null
+      mitKennungen(
+        eintrag(
+          hit.trackName,
+          jahrAus(hit.releaseDate),
+          hit.artworkUrl100 ? hit.artworkUrl100.replace("100x100bb", "600x600bb") : null
+        ),
+        // Die iTunes-Suche fragt ausschliesslich Filme ab.
+        { art: "movie" }
       )
     );
 }

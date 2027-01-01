@@ -329,6 +329,8 @@ async function init() {
   await ensureErstsichtung();
   await ensureManuelleReihenfolge();
   await ensureAbgebrochen();
+  await ensureKennungen();
+  await ensureMedienart();
 
   /* Hier endet der Start. Eine frische Datenbank bleibt in allen
      Kategorien leer.
@@ -1178,6 +1180,108 @@ async function ensureAbgebrochen() {
 }
 
 /* ----------------------------------------------------------------
+   Feste Kennungen je Titel
+
+   Titel allein reichen zum Wiedererkennen nicht: "Shang-Chi" und
+   "Shang-Chi and the Legend of the Ten Rings" sind derselbe Film, "Dune"
+   (1984) und "Dune" (2021) nicht. Deshalb bekommt jeder Eintrag die
+   Kennungen der Quellen, aus denen er stammt:
+
+     quell_id  die Kennung bei der Quelle der Kategorie, mit Vorsatz —
+               "tmdb:movie:27205", "tmdb:tv:1396", "tvmaze:169",
+               "mal:16498"
+     tmdb_id   die TMDB-Kennung, wo sie bekannt ist ("tmdb:tv:1396") —
+               bei Serien und Anime ist die Quelle eine andere, die
+               Empfehlungen kommen aber von TMDB
+     imdb_id   die IMDb-Kennung ("tt1375666")
+
+   Dieselben drei Spalten bekommt die Liste "Abgebrochen", damit auch
+   dort ueber die Kennung verglichen wird.
+
+   Wie alle Migrationen hier rein ergaenzend: Spalten kommen dazu,
+   keine bestehende Zeile wird angefasst. Leer heisst "noch nicht
+   bekannt" — nachgetragen wird im Frontend ueber das uebliche
+   Nachladen, und nur, wenn Titel und Jahr zum Eintrag passen.
+   ---------------------------------------------------------------- */
+async function ensureKennungen() {
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS quell_id TEXT`;
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS tmdb_id TEXT`;
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS imdb_id TEXT`;
+  await sql`ALTER TABLE abgebrochen ADD COLUMN IF NOT EXISTS quell_id TEXT`;
+  await sql`ALTER TABLE abgebrochen ADD COLUMN IF NOT EXISTS tmdb_id TEXT`;
+  await sql`ALTER TABLE abgebrochen ADD COLUMN IF NOT EXISTS imdb_id TEXT`;
+}
+
+/* ----------------------------------------------------------------
+   Film oder Serie — bei Dokus und Comedy
+
+   In diesen beiden Reitern stehen Filme und Serien nebeneinander
+   (Rush Hour neben The Office). Damit Laufzeit, IMDb-Note und
+   Streaming aus der richtigen Quelle kommen, merkt sich der Eintrag,
+   welche Art er ist: 'movie' oder 'tv'. Leer heisst "nicht bekannt" —
+   dann bleibt es bei der bisherigen Suche ueber beide Bereiche.
+
+   Rein ergaenzend: eine Spalte kommt dazu, keine Zeile wird angefasst.
+   ---------------------------------------------------------------- */
+async function ensureMedienart() {
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS medienart TEXT`;
+}
+
+/** 'movie' | 'tv' | null */
+export function medienartFeld(wert) {
+  return wert === "movie" || wert === "tv" ? wert : null;
+}
+
+/** Gueltige Formen der drei Kennungen; alles andere wird zu null. */
+const QUELL_ID_FORM = /^(?:tmdb:(?:movie|tv):\d+|tvmaze:\d+|mal:\d+)$/;
+const TMDB_ID_FORM = /^tmdb:(?:movie|tv):\d+$/;
+const IMDB_ID_FORM = /^tt\d{5,10}$/;
+
+function kennungFeld(wert, form) {
+  if (typeof wert !== "string") return null;
+  const sauber = wert.trim();
+  return form.test(sauber) ? sauber : null;
+}
+
+/**
+ * Die drei Kennungen aus einer Anfrage.
+ *
+ * `mitgeschickt` sagt, ob ueberhaupt eine davon in der Anfrage stand —
+ * wie bei Laufzeit und Erstsichtung: Ein aelterer Client oder ein
+ * Backup ohne die Felder laesst die gespeicherten Werte stehen.
+ */
+export function kennungenAusAnfrage(body) {
+  const b = body || {};
+  return {
+    mitgeschickt:
+      b.quellId !== undefined || b.tmdbId !== undefined || b.imdbId !== undefined || b.medienart !== undefined,
+    quellId: kennungFeld(b.quellId, QUELL_ID_FORM),
+    tmdbId: kennungFeld(b.tmdbId, TMDB_ID_FORM),
+    imdbId: kennungFeld(b.imdbId, IMDB_ID_FORM),
+    quellIdDa: b.quellId !== undefined,
+    tmdbIdDa: b.tmdbId !== undefined,
+    imdbIdDa: b.imdbId !== undefined,
+    // Film oder Serie (nur Dokus/Comedy, siehe ensureMedienart).
+    medienart: medienartFeld(b.medienart),
+    medienartDa: b.medienart !== undefined,
+  };
+}
+
+/** Zeile -> die drei Kennungen (null, wo nicht bekannt). */
+export function kennungenAusZeile(r) {
+  return {
+    quellId: (r && r.quell_id) || null,
+    tmdbId: (r && r.tmdb_id) || null,
+    imdbId: (r && r.imdb_id) || null,
+  };
+}
+
+/** Zeile -> 'movie' | 'tv' | null. */
+export function medienartAusZeile(r) {
+  return medienartFeld(r && r.medienart);
+}
+
+/* ----------------------------------------------------------------
    Manuelle Reihenfolge bei Gleichstand
 
    Titel mit gleicher Note lassen sich in der Rangliste untereinander
@@ -1495,6 +1599,11 @@ export function rowToItem(r) {
     /* Manuelle Reihenfolge bei Gleichstand, je Anzeigeart. null heisst
        "keine gespeicherte Position" — dann sortiert die Liste wie
        bisher. */
+    /* Feste Kennungen der Quellen (siehe ensureKennungen). null heisst
+       "noch nicht bekannt". */
+    ...kennungenAusZeile(r),
+    /* Film oder Serie — nur bei Dokus und Comedy gesetzt. */
+    medienart: medienartAusZeile(r),
     reihenfolge: {
       zahl: reihenfolgeAus(r.rang_zahl, r.rang_zahl_gruppe),
       sterne: reihenfolgeAus(r.rang_sterne, r.rang_sterne_gruppe),

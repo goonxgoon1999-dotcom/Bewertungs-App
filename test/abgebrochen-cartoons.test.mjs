@@ -111,8 +111,9 @@ async function ruf(req, { leer = false } = {}) {
 
 test("DB: die Tabelle abgebrochen kommt nur ergaenzend dazu", () => {
   const zurTabelle = startAnweisungen.filter((a) => /abgebrochen/i.test(a.text));
-  assert.equal(zurTabelle.length, 1);
   assert.match(zurTabelle[0].text, /^\s*CREATE TABLE IF NOT EXISTS abgebrochen \(/);
+  // Danach nur noch ergaenzte Spalten (die festen Kennungen).
+  for (const a of zurTabelle.slice(1)) assert.match(a.text, /^ALTER TABLE abgebrochen ADD COLUMN IF NOT EXISTS \w+ TEXT$/);
   for (const a of startAnweisungen) assert.ok(!/DROP TABLE|TRUNCATE|DELETE FROM/i.test(a.text), a.text.slice(0, 80));
 });
 
@@ -125,7 +126,7 @@ test("GET /api/items liest die Tabelle abgebrochen nicht — Sammlung und alles 
 test("GET ?liste=abgebrochen liefert die Liste, neueste zuerst", async () => {
   const { res, anweisungen } = await ruf({ method: "GET", query: { liste: "abgebrochen" } });
   assert.equal(res.status_, 200);
-  assert.deepEqual(res.body, { eintraege: [{ id: "ab_2", category: "kids", title: "Alt", poster: "p", abgebrochenAm: 9 }] });
+  assert.deepEqual(res.body, { eintraege: [{ id: "ab_2", category: "kids", title: "Alt", poster: "p", abgebrochenAm: 9, quellId: null, tmdbId: null, imdbId: null }] });
   assert.match(anweisungen[0].text, /SELECT \* FROM abgebrochen ORDER BY abgebrochen_am DESC/);
 });
 
@@ -136,7 +137,7 @@ test("Aus Watchlist/Am Schauen: eine Anweisung, die nur vorgemerkte Eintraege au
   assert.equal(anweisungen.length, 1, "alles in einer Anweisung");
   const t = anweisungen[0].text;
   assert.match(t, /DELETE FROM media_items WHERE id = \$1 AND watchlist = TRUE/);
-  assert.match(t, /INSERT INTO abgebrochen \(id, category, title, poster, abgebrochen_am\)\s+SELECT [\s\S]* FROM weg/);
+  assert.match(t, /INSERT INTO abgebrochen \(id, category, title, poster, abgebrochen_am, quell_id, tmdb_id, imdb_id\)\s+SELECT [\s\S]* FROM weg/);
   assert.equal(anweisungen[0].werte[0], "movie_7");
 });
 
@@ -156,7 +157,7 @@ test("Neu aus der Suche: geprueft und nur in abgebrochen geschrieben", async () 
   assert.equal(gut.res.status_, 201);
   assert.equal(gut.anweisungen.length, 1);
   assert.match(gut.anweisungen[0].text, /^\s*INSERT INTO abgebrochen/);
-  assert.deepEqual(gut.anweisungen[0].werte.slice(1), ["adultanim", "Smiling Friends", "https://x/p.jpg", 123]);
+  assert.deepEqual(gut.anweisungen[0].werte.slice(1), ["adultanim", "Smiling Friends", "https://x/p.jpg", 123, null, null, null]);
 });
 
 test("Zurueck in die Watchlist: eine Anweisung, neuer vorgemerkter Eintrag ohne Bewertung", async () => {
@@ -168,7 +169,7 @@ test("Zurueck in die Watchlist: eine Anweisung, neuer vorgemerkter Eintrag ohne 
   assert.equal(anweisungen.length, 1);
   const t = anweisungen[0].text;
   assert.match(t, /DELETE FROM abgebrochen WHERE id = \$1/);
-  assert.match(t, /INSERT INTO media_items \(id, category, title, poster, poster_source, watchlist, created_at, updated_at\)/);
+  assert.match(t, /INSERT INTO media_items \(id, category, title, poster, poster_source, watchlist, created_at, updated_at,\s+quell_id, tmdb_id, imdb_id\)/);
   assert.match(t, /TRUE,/);
   const nichtDa = await ruf({ method: "POST", query: { liste: "abgebrochen", aktion: "zurueck" }, body: { id: "weg" } }, { leer: true });
   assert.equal(nichtDa.res.status_, 404);
@@ -277,15 +278,15 @@ test("Suche: dritte, dezente Option 'Abgebrochen' neben '+ Watchlist' und 'Bewer
   assert.ok(abgelegt.includes("✓ abgebrochen") && !abgelegt.includes("+ Watchlist"));
 });
 
-test("Watchlist- und Am-Schauen-Zeile: 'Abbrechen' nur an vorgemerkten Eintraegen", () => {
+test("Watchlist- und Am-Schauen-Zeile: 'Abgebrochen' nur an vorgemerkten Eintraegen", () => {
   const vorgemerkt = { id: "a", category: "series", title: "X", watchlist: true, amSchauen: true, seasons: [] };
   const bewertet = { ...vorgemerkt, watchlist: false, personal: 8 };
   const wl = html(createElement(app.WatchlistZeile, { eintrag: vorgemerkt, merkliste: "Watchlist", amSchauenLabelText: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(wl.includes(">Abbrechen<"));
+  assert.ok(wl.includes(">Abgebrochen<"));
   const schauenVorgemerkt = html(createElement(app.AmSchauenZeile, { eintrag: vorgemerkt, akzent: "#fff", ausLabel: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(schauenVorgemerkt.includes(">Abbrechen<"));
+  assert.ok(schauenVorgemerkt.includes(">Abgebrochen<"));
   const schauenBewertet = html(createElement(app.AmSchauenZeile, { eintrag: bewertet, akzent: "#fff", ausLabel: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(!schauenBewertet.includes(">Abbrechen<"), "ein bewerteter Rewatch wandert nicht nach Abgebrochen");
+  assert.ok(!schauenBewertet.includes(">Abgebrochen<"), "ein bewerteter Rewatch wandert nicht nach Abgebrochen");
 });
 
 test("Liste: leerer Zustand und gruppierte, gedaempfte Zeilen mit beiden Aktionen", () => {

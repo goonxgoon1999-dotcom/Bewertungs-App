@@ -273,8 +273,8 @@ test("Alte Bewertung bearbeiten: unberuehrte Kriterien behalten ihre Einzelwerte
   for (const key of ["unterhaltung", "emotion", "inszenierung", "schauspiel", "sound"]) assert.equal(neu[key], BESTAND[key], key);
 });
 
-test("Schnell-Bewertung: einheitlicher Wert, Endnote exakt — in allen sechs Kategorien", () => {
-  for (const cat of [...AV, "kids", "game"]) {
+test("Schnell-Bewertung: einheitlicher Wert, Endnote exakt — in allen acht Kategorien", () => {
+  for (const cat of [...AV, "kids", "game", "doku", "comedy"]) {
     const { values, personal } = app.schnellBewertungWerte(cat, 3.5, app.emptyValues(cat));
     const gespeichert = app.mitKonsistenzFeldern(cat, values);
     for (const key of [...app.speicherFelder(cat), ...app.entfalleneFelder(cat)]) assert.equal(gespeichert[key], 7, cat + " " + key);
@@ -283,21 +283,38 @@ test("Schnell-Bewertung: einheitlicher Wert, Endnote exakt — in allen sechs Ka
   }
 });
 
-test("Dokus und Sitcoms/Comedy bleiben unveraendert", () => {
-  const erwartet = {
-    doku: [["emotion", 0.25], ["story", 0.2], ["charaktere", 0.15], ["inszenierung", 0.15], ["unterhaltung", 0.1], ["schauspiel", 0.1], ["sound", 0.05]],
-    comedy: [["unterhaltung", 0.25], ["charaktere", 0.2], ["inszenierung", 0.15], ["emotion", 0.15], ["story", 0.1], ["schauspiel", 0.1], ["sound", 0.05]],
-  };
-  for (const [cat, liste] of Object.entries(erwartet)) {
-    const k = app.criteriaFor(cat);
-    assert.deepEqual(k.map((c) => [c.key, c.weight]), liste, cat);
-    assert.ok(k.every((c) => !c.teile), cat + " hat keine zusammengesetzten Kriterien");
-    assert.deepEqual(app.speicherFelder(cat), liste.map(([key]) => key), cat);
-    const v = {};
-    let erwarteteNote = 0;
-    liste.forEach(([key, w], i) => { v[key] = 5 + i * 0.7; erwarteteNote += v[key] * w; });
-    assert.equal(app.computeCriteriaScore(v, cat), Math.round(erwarteteNote * 100) / 100, cat);
-  }
+test("Dokus und Comedy: zwei Kriterien nach den vorgegebenen Formeln", () => {
+  const doku = app.criteriaFor("doku");
+  assert.deepEqual(doku.map((c) => [c.label, c.weight]), [["Inhalt & Erzählweise", 0.55], ["Darstellung & Wirkung", 0.45]]);
+  const comedy = app.criteriaFor("comedy");
+  assert.deepEqual(comedy.map((c) => [c.label, c.weight]), [["Humor & Wiederschauwert", 0.55], ["Charaktere & Umsetzung", 0.45]]);
+
+  // Doku: inhalt = (info*25 + glaubw*10 + aufbau*20)/55, darstellung = (prot*15 + insz*15 + unt*10 + sound*5)/45
+  const d = { emotion: 9, schauspiel: 6, story: 8, charaktere: 7, inszenierung: 8, unterhaltung: 5, sound: 4 };
+  const inhalt = (9 * 25 + 6 * 10 + 8 * 20) / 55;
+  const darst = (7 * 15 + 8 * 15 + 5 * 10 + 4 * 5) / 45;
+  assert.equal(app.computeCriteriaScore(d, "doku"), Math.round((inhalt * 0.55 + darst * 0.45) * 100) / 100);
+  assert.deepEqual(app.entfalleneFelder("doku"), []);
+
+  // Comedy: Story und Musik zaehlen nicht mehr.
+  assert.deepEqual(app.entfalleneFelder("comedy"), ["story", "sound"]);
+  const c = { unterhaltung: 9, inszenierung: 8, emotion: 7, charaktere: 6, schauspiel: 9, story: 1, sound: 1 };
+  const humor = (9 * 25 + 8 * 15 + 7 * 15) / 55;
+  const chars = (6 * 20 + 9 * 10) / 30;
+  assert.equal(app.computeCriteriaScore(c, "comedy"), Math.round((humor * 0.55 + chars * 0.45) * 100) / 100);
+  assert.equal(app.computeCriteriaScore({ ...c, story: 10, sound: 10 }, "comedy"), app.computeCriteriaScore(c, "comedy"));
+});
+
+test("Kontrollwert Rush Hour: ungerundet 9,69375 — die App zeigt 9,70 (ohne Duell-Zuschlag)", () => {
+  // Vorausfuellung beim Verschieben: Humor-Gruppe = alter Wert unterhaltung,
+  // charaktere/schauspiel bleiben -> (9*20 + 9,5*10)/30.
+  const v = { unterhaltung: 10, inszenierung: 10, emotion: 10, charaktere: 9, schauspiel: 9.5 };
+  const ungerundet = 0.75 * (10 * 0.55 + ((9 * 20 + 9.5 * 10) / 30) * 0.45) + 0.25 * 9.9;
+  assert.ok(Math.abs(ungerundet - 9.69375) < 1e-9);
+  // Die App rundet die Kriteriennote wie bei jeder Bewertung zuerst auf
+  // zwei Stellen (9,625 -> 9,63); daraus 0,75 * 9,63 + 0,25 * 9,9 = 9,6975.
+  assert.equal(app.computeCriteriaScore(app.mitKonsistenzFeldern("comedy", v), "comedy"), 9.63);
+  assert.equal(app.computeFinalScore(app.mitKonsistenzFeldern("comedy", v), 9.9, "comedy"), 9.7);
 });
 
 test("Bewertungsformular: 2 bzw. 3 Kriterien-Schieber plus Bauchgefuehl", () => {

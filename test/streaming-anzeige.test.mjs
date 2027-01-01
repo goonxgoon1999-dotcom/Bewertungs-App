@@ -32,6 +32,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const GEPRUEFT = [
+  "AnbieterChip",
   "automatischeRegion",
   "regionAus",
   "streamingAnfrage",
@@ -136,9 +137,9 @@ test("Eine feste Einstellung uebergeht die Automatik", () => {
 
 const WOCHE = 7 * 24 * 60 * 60 * 1000;
 
-const NETFLIX = { id: "8", name: "Netflix", logo: "https://x/n.jpg" };
-const WOW = { id: "30", name: "WOW", logo: null };
-const PRIME = { id: "119", name: "Amazon Prime Video", logo: null };
+const NETFLIX = { id: "8", name: "Netflix", logo: "https://x/n.jpg", link: "https://www.themoviedb.org/movie/27205/watch?locale=DE" };
+const WOW = { id: "30", name: "WOW", logo: null, link: null };
+const PRIME = { id: "119", name: "Amazon Prime Video", logo: null, link: null };
 const DISNEY = { id: "337", name: "Disney Plus", logo: null };
 const PARAMOUNT = { id: "531", name: "Paramount Plus", logo: null };
 
@@ -331,4 +332,20 @@ test("Die Einstellung nennt die erkannte Region", () => {
     createElement(app.RegionEinstellung, { wahl: "auto", erkannt: "IT", onAendern() {} })
   );
   assert.match(html, /erkannt: IT/);
+});
+
+test("Kacheln: Listen ohne Verweis-Feld (alter Zwischenspeicher) werden einmal nachgefragt", () => {
+  const jetzt = Date.now();
+  assert.equal(app.streamingFrisch({ zeit: jetzt, anbieter: [{ id: "8", name: "Netflix", logo: null }] }), false);
+  assert.equal(app.streamingFrisch({ zeit: jetzt, anbieter: [{ id: "8", name: "Netflix", logo: null, link: null }] }), true);
+  assert.equal(app.streamingFrisch({ zeit: jetzt, anbieter: [] }), true);
+});
+
+test("Kacheln in der Detailansicht verlinken auf die TMDB-Seite, in Listen nicht", () => {
+  const detail = renderToStaticMarkup(createElement(app.AnbieterChip, { anbieter: NETFLIX, verlinkt: true }));
+  assert.match(detail, /<a href="https:\/\/www\.themoviedb\.org\/movie\/27205\/watch\?locale=DE" target="_blank" rel="noopener noreferrer"/);
+  const liste = renderToStaticMarkup(createElement(app.AnbieterChip, { anbieter: NETFLIX, klein: true }));
+  assert.ok(!liste.includes("<a "));
+  const ohne = renderToStaticMarkup(createElement(app.AnbieterChip, { anbieter: WOW, verlinkt: true }));
+  assert.ok(!ohne.includes("<a "));
 });

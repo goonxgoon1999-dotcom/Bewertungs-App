@@ -1,4 +1,4 @@
-# Bewertungs-App — Filme, Serien, Anime, Kinderserien, Cartoons, Dokus, Sitcoms/Comedy, Spiele
+# Bewertungs-App — Filme, Serien, Anime, Kinderserien, Cartoons, Dokus, Comedy, Spiele
 
 Persönliche Bewertungs-App mit gewichteten Kriterien je Kategorie
 (sechs oder sieben, je nach Kategorie) + Bauchgefühl,
@@ -8,7 +8,7 @@ getrennten Rankings, Filtern, Statistik, Postern und echter Datenbank.
 - **Backend:** Vercel Serverless Functions (Ordner `api/`)
 - **Datenbank:** Neon Postgres (kostenloser Plan)
 - **Kategorien:** Filme, Serien, Anime, Kinderserien, Cartoons,
-  Dokus, Sitcoms/Comedy und Spiele — je mit eigenen Kriterien
+  Dokus, Comedy und Spiele — je mit eigenen Kriterien
 - **Poster:** automatisch über TMDB / Jikan / TVMaze / iTunes, Spiele über SteamGridDB
 - **Angaben zum Werk:** Erscheinungsjahr und Regie über TMDB, IMDb-Note als
   Vergleichswert über OMDb — überall außer bei Spielen
@@ -233,7 +233,7 @@ Hinweis: Wie die App selbst ist auch `/api/share` ohne Anmeldung
 erreichbar — wer die Adresse kennt, kann die Sammlung lesen.
 
 **Schnell-Bewertung mit Sternen.** Ist die Sterne-Anzeige an, bietet das
-Bewertungsformular bei Filmen, Serien, Anime und Cartoons oben
+Bewertungsformular in allen acht Kategorien oben
 zwei Reiter: „Ausführlich" (Vorgabe, alle Kriterien-Schieber) und
 „Schnell (Sterne)". Dort werden nur 0 bis 5 Sterne vergeben (halbe
 erlaubt: linke Hälfte eines Sterns antippen). Sterne × 2 geht in jedes
@@ -243,47 +243,54 @@ stehen dann auf dem einheitlichen Wert. Mit Staffeln gibt es nur die
 ausführliche Bewertung. Gilt für alle Wege ins Formular (Suche,
 Watchlist/„Am Schauen", Bearbeiten).
 
-**Dokus** (eigene Kriterien und eigene Gewichte):
+**Dokus** (zwei Kriterien plus Bauchgefühl):
 
-| Kriterium | Gewicht |
-|-----------|---------|
-| Informationsgehalt / Erkenntnisgewinn | 25 % |
-| Aufbau & Erzählweise | 20 % |
-| Protagonisten & Wirkung | 15 % |
-| Inszenierung / Bildsprache | 15 % |
-| Unterhaltung / Spannung | 10 % |
-| Glaubwürdigkeit & Recherche | 10 % |
-| Sound & Sprecher | 5 % |
+| Kriterium | Gewicht | setzt sich zusammen aus |
+|-----------|---------|-------------------------|
+| Inhalt & Erzählweise | 55 % | (Informationsgehalt×25 + Glaubwürdigkeit×10 + Aufbau×20) / 55 |
+| Darstellung & Wirkung | 45 % | (Protagonisten×15 + Inszenierung×15 + Unterhaltung×10 + Sound×5) / 45 |
 
-Wie bei Anime und Kinderserien wechselt nur die Beschriftung, nicht die
-Datenspalte: Informationsgehalt liegt in `emotion`, Aufbau in `story`,
-Protagonisten in `charaktere`, Bildsprache in `inszenierung`,
-Unterhaltung in `unterhaltung`, Glaubwürdigkeit in `schauspiel` und
-Sound in `sound`. Eine neue Spalte braucht die Kategorie damit nicht.
+Gespeichert wird weiter in den sieben Feldern: Informationsgehalt in
+`emotion`, Glaubwürdigkeit in `schauspiel`, Aufbau in `story`,
+Protagonisten in `charaktere`, dazu `inszenierung`, `unterhaltung` und
+`sound`. Alle sieben zählen mit. Eine neue Bewertung schreibt den Wert
+eines Schiebers in alle seine Felder.
 
 Einzeldokus und Doku-Serien stehen in **einem** Reiter. Staffeln gibt es
 dort nicht: Auch eine Doku-Serie bekommt genau eine Gesamtnote.
 
-**Sitcoms/Comedy** (eigene Kriterien und eigene Gewichte):
+**Comedy** (früher „Comedy"; zwei Kriterien plus Bauchgefühl):
 
-| Kriterium | Gewicht |
-|-----------|---------|
-| Humor / Gag-Dichte | 25 % |
-| Charaktere & Ensemble | 20 % |
-| Dialoge & Timing | 15 % |
-| Wiederschauwert | 15 % |
-| Story / roter Faden | 10 % |
-| Schauspiel | 10 % |
-| Musik & Sound | 5 % |
+| Kriterium | Gewicht | setzt sich zusammen aus |
+|-----------|---------|-------------------------|
+| Humor & Wiederschauwert | 55 % | (Humor×25 + Dialoge & Timing×15 + Wiederschauwert×15) / 55 |
+| Charaktere & Umsetzung | 45 % | (Charaktere×20 + Schauspiel×10) / 30 |
 
-Wie bei Anime, Kinderserien und Dokus wechselt nur die Beschriftung,
-nicht die Datenspalte: Humor liegt in `unterhaltung`, Ensemble in
-`charaktere`, Dialoge & Timing in `inszenierung`, Wiederschauwert in
-`emotion`, Story in `story`, Schauspiel in `schauspiel` und Musik in
-`sound`. Eine neue Spalte braucht die Kategorie damit nicht.
+Humor liegt in `unterhaltung`, Dialoge & Timing in `inszenierung`,
+Wiederschauwert in `emotion`. Story und Musik (`story`, `sound`) zählen
+nicht mehr mit; bei neuen Bewertungen bekommen sie den Mittelwert der
+beiden Schieber, gespeicherte Werte bleiben stehen. Der interne Schlüssel
+bleibt `comedy`, ebenso Farbe und Datenbank.
 
 Comedy-Serien und Comedy-Filme stehen in **einem** Reiter. Staffeln gibt
-es dort nicht: Auch eine Sitcom bekommt genau eine Gesamtnote.
+es dort nicht: Auch eine Sitcom bekommt genau eine Gesamtnote. Bei
+Dokus und Comedy zeigt die Suche an jedem Treffer klein „Film" oder
+„Serie", und der Eintrag merkt sich die Art (`medienart`, siehe
+`ensureMedienart`) — damit kommen Poster, Laufzeit, IMDb-Note und
+Streaming aus dem richtigen TMDB-Bereich.
+
+**Nach Comedy verschieben:** In der Detailansicht von Filmen und Serien
+steht unauffällig „Nach Comedy verschieben". Es öffnet das
+Comedy-Formular, vorausgefüllt und frei verstellbar: Humor &
+Wiederschauwert = der bisherige Wert „Unterhaltung", Charaktere &
+Umsetzung = (Charaktere×20 + Schauspiel×10) / 30, Bauchgefühl
+unverändert; bei Serien mit Staffeln aus dem bisherigen
+Gesamtdurchschnitt. Erst beim Speichern wechselt der Eintrag die
+Kategorie, Abbrechen ändert nichts. Poster, Jahr, Regie, IMDb-Note,
+Kennungen, Anzahl geschaut und „Erstmals geschaut" bleiben erhalten; Elo
+und Duelle beginnen beim Startwert. Staffel-Zeilen in der Datenbank
+bleiben unangetastet, werden in Comedy aber weder gezeigt noch
+eingerechnet.
 
 **Kinderserien** (eigene Kriterien, drei):
 
@@ -458,15 +465,15 @@ Quellen, jeweils in dieser Reihenfolge:
 | Anime | Jikan → TMDB |
 | Kinderserien | TVMaze → TMDB → iTunes |
 | Cartoons | TVMaze → TMDB → iTunes |
-| Dokus | TMDB (movie) → TMDB (tv) → iTunes |
-| Sitcoms/Comedy | TMDB (movie) → TMDB (tv) → iTunes |
+| Dokus | TMDB (movie) → TMDB (tv) → iTunes (mit bekannter Art nur der passende Bereich) |
+| Comedy | TMDB (movie) → TMDB (tv) → iTunes (mit bekannter Art nur der passende Bereich) |
 | Spiele | SteamGridDB |
 
 Kinderserien und Cartoons laufen über dieselbe Kette wie Serien:
 Für TVMaze und TMDB sind es schlicht Serien, eigene Kategorien sind sie
 nur in dieser App.
 
-Dokus und Sitcoms/Comedy fragen TMDB in **beiden** Bereichen — erst
+Dokus und Comedy fragen TMDB in **beiden** Bereichen — erst
 `movie`, dann `tv`. In beiden Reitern stehen Filme und Serien
 nebeneinander (Einzeldokus neben Doku-Serien, Comedy-Filme neben
 Comedy-Serien), und nur eine Suche über beide Bereiche findet beides.
@@ -527,6 +534,15 @@ Poster ermittelt (`api/poster.js`), drei weitere Angaben mit:
 | Erscheinungsjahr | TMDB (`release_date` / `first_air_date`), sonst TVMaze (`premiered`) bzw. Jikan (`year`) |
 | Regie | TMDB-Credits; bei Serien ersatzweise die Schöpfer (`created_by`), sonst TVMaze `/crew` (Creator) bzw. Jikan `/staff` (Director) |
 | IMDb-Note | OMDb, über die IMDb-Kennung aus TMDB oder aus TVMaze (`externals.imdb`) |
+
+**Regienamen in lateinischer Schrift.** TMDB führt Personen mit zwei
+Schreibweisen (`name`, `original_name`); bei japanischen, chinesischen
+oder koreanischen Namen steht mal die eine, mal die andere vorn.
+Übernommen wird die lateinische, wenn es eine gibt. Schon gespeicherte
+Namen in Originalschrift werden nur ersetzt, wenn sie **genau** der
+Originalschreibweise der Quelle entsprechen — dann stammen sie
+nachweislich von dort. Von Hand eingetragene Namen bleiben immer stehen
+(die Nachlade-Schleife füllt die Regie ohnehin nur, wenn sie leer ist).
 
 Serien und Anime hängen damit nicht mehr an TMDB: TVMaze und Jikan
 bringen Jahr und Ersteller selbst mit, TVMaze sogar die IMDb-Kennung.
@@ -595,6 +611,40 @@ die Zahl steckt im Cache-Schlüssel und hängt als `v` an jeder Anfrage.
 Wird `ANGABEN_VERSION` in `api/poster.js` erhöht, muss dieselbe Zahl in
 `src/App.jsx` mitgezogen werden — dann sind beide Caches auf einen Schlag
 entwertet.
+
+### Feste Kennungen und Erkennung vorhandener Titel
+
+Jeder Eintrag trägt, sobald bekannt, die Kennungen seiner Quellen:
+`quellId` (die Quelle der Kategorie, etwa `tmdb:movie:27205`,
+`tvmaze:169` oder `mal:16498`), `tmdbId` (die TMDB-Kennung, auch bei
+Serien und Anime) und `imdbId` (`tt…`). Neue Einträge bekommen sie beim
+Hinzufügen aus der Suche bzw. einer Empfehlung; der Bestand wird einmalig
+über die Nachlade-Schleife ergänzt — im Kontingent der Zusatzdaten und,
+wenn nur die Kennungen fehlen, ohne OMDb (`nurKennung=1`), damit dessen
+Tageslimit geschont wird. Übernommen wird nur, wenn der Titel passt (wie
+beim Poster, Ähnlichkeit ab 0,6) und das Jahr höchstens ein Jahr vom
+Jahr des Eintrags abweicht; sonst bleibt das Feld leer.
+
+Abgeglichen wird überall gleich — in der Suche, bei der Duplikat-Warnung
+und bei den Empfehlungen — und über alle Kategorien und Listen
+(Bewertet, Am Schauen, Watchlist, Abgebrochen):
+
+1. **Kennung:** Eine gemeinsame Kennung entscheidet allein.
+2. **Titel und Jahr:** jede Schreibweise des Treffers gegen den Titel
+   des Eintrags; sind beide Jahre bekannt, dürfen sie höchstens ein Jahr
+   auseinanderliegen. Tragen beide eine Kennung derselben Quelle und sind
+   die verschieden, ist es nicht derselbe Titel.
+3. **Kurzform:** „Shang-Chi" und „Shang-Chi and the Legend of the Ten
+   Rings" — nur bei gleichem, bekanntem Jahr.
+
+In den Suchergebnissen stehen bei einem vorhandenen Titel statt der
+Knöpfe sein Stand: „✓ bewertet 9.00" (bei Sternen „✓ bewertet 4,5 ★"),
+„✓ vorgemerkt", „✓ am Schauen" oder „abgebrochen", aus einer anderen
+Kategorie mit deren Namen („✓ in Filme bewertet 8.67"). Antippen öffnet
+die Detailansicht bzw. die passende Liste; bei „abgebrochen" gibt es
+dafür keine Ansicht. Die Zeile „Nicht dabei? Mit dem eingegebenen Titel
+anlegen" behält ihre Knöpfe und die bisherige Rückfrage — dort gibt es
+weder Jahr noch Kennung.
 
 ### OMDb-Schlüssel für die IMDb-Note (optional)
 
@@ -742,6 +792,14 @@ Angezeigt werden **ausschließlich Abo-Anbieter** (`flatrate`). Leihen
 heißen „ohne weiteres Geld anschaltbar".
 
 Betroffen sind alle Kategorien **außer Spielen** — TMDB kennt sie nicht.
+
+**Kacheln verlinkt.** In der Detailansicht öffnet ein Tipp auf eine
+Anbieter-Kachel die Seite, die TMDB für Titel und Region selbst angibt
+(`results[region].link` — die „Wo läuft es"-Übersicht von JustWatch).
+Selbst gebaute Adressen zu Netflix & Co. gibt es bewusst nicht. Die
+kleinen Chips in den Listenzeilen bleiben ohne Verweis (die Zeile selbst
+öffnet ja schon den Eintrag). Zwischengespeicherte Listen aus der Zeit
+davor werden einmal nachgefragt.
 
 **Die Titelzuordnung ist keine neue.** Der Endpunkt nimmt
 `tmdbKennungFuer()` aus `api/poster.js`, also genau die Zuordnung, aus
@@ -954,6 +1012,30 @@ den Titel zu wenig übrig.
 
 ---
 
+## In Stremio öffnen
+
+In der Detailansicht und in **Am Schauen** steht „In Stremio öffnen" —
+in allen Kategorien außer Spielen. Es ist ein normaler Verweis mit dem
+Schema `stremio://`; ist die App installiert, öffnet das System sie.
+Bleibt die Seite danach sichtbar, erscheint kurz der Hinweis, dass die
+App wohl nicht installiert ist (im Browser lässt sich das nicht sicher
+erkennen).
+
+| Fall | Adresse |
+|------|---------|
+| Film | `stremio:///detail/movie/{imdb}/{imdb}` |
+| Serienseite | `stremio:///detail/series/{imdb}` |
+| nächste Folge | `stremio:///detail/series/{imdb}/{imdb}:{staffel}:{folge}` |
+| ohne IMDb-Kennung | `stremio:///search?search={Titel}` |
+
+In „Am Schauen" verlinken Serien, Kinderserien, Cartoons und
+Comedy-Serien die **nächste** Folge und zeigen sie im Knopf
+(„Stremio · S3 F8"): Der gespeicherte Stand ist die zuletzt gesehene
+Folge, am Staffelende geht es auf Folge 1 der nächsten Staffel — wie
+bei „+1". Ist die Serie durch oder der Stand unbekannt, öffnet die
+Serienseite. Anime öffnen immer nur die Serienseite, Doku-Serien
+ebenso.
+
 ## Am Schauen
 
 Der dritte Unter-Reiter jeder Kategorie: **Am Schauen** — bei Spielen
@@ -1026,8 +1108,18 @@ einzelner Film sagt über den Geschmack nichts aus.
 | Kinderserien | TMDB `/discover/tv` | wie Serien, Profil aus der eigenen Kategorie |
 | Cartoons | TMDB `/discover/tv` | wie Serien, Profil aus der eigenen Kategorie |
 | Dokus | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
-| Sitcoms/Comedy | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
+| Comedy | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
 | Anime | Jikan `/anime` | Genres, Jahrzehnt, nach Note sortiert, Mindestnote 7, zwei Seiten je Abfrage |
+
+`with_crew` trifft jede Rolle im Stab, auch Produzenten. Deshalb zählt
+die Regie für Begründung und Bewertung nur, wenn die Person beim
+Kandidaten tatsächlich mit `job = "Director"` geführt wird (geprüft über
+die Mitwirkenden beim Anreichern) — „Everything Everywhere All at Once"
+wird nicht mehr mit Joe Russo begründet. **Kurzfilme** fallen heraus:
+Filme mit bekannter Laufzeit unter 40 Minuten werden nicht vorgeschlagen;
+ist die Laufzeit unbekannt, bleibt der Titel, steht aber weiter hinten.
+Jeder Vorschlag trägt seine festen Kennungen mit (siehe „Feste
+Kennungen"), daran erkennt die App Bekanntes auch unter anderem Titel.
 
 Bei Serien gibt es keine Abfrage nach Regie: TMDBs Entdecken-Endpunkt für
 Serien kennt `with_crew` nicht. Bei Anime ersetzt dieser Weg den früheren
@@ -2057,18 +2149,20 @@ Kriteriennote = Nostalgie×0.40 + Humor×0.30 + Intro×0.30
 Dokus:
 
 ```
-Kriteriennote = Informationsgehalt×0.25 + Aufbau×0.20
-              + Protagonisten×0.15 + Bildsprache×0.15
-              + Unterhaltung×0.10 + Glaubwürdigkeit×0.10
-              + Sound×0.05
+InhaltErzaehlweise  = (Informationsgehalt×25 + Glaubwürdigkeit×10 + Aufbau×20) / 55
+DarstellungWirkung  = (Protagonisten×15 + Inszenierung×15 + Unterhaltung×10 + Sound×5) / 45
+
+Kriteriennote = InhaltErzaehlweise×0.55 + DarstellungWirkung×0.45
 ```
 
-Sitcoms/Comedy:
+Comedy:
 
 ```
-Kriteriennote = Humor×0.25 + Ensemble×0.20 + Dialoge×0.15
-              + Wiederschauwert×0.15 + Story×0.10 + Schauspiel×0.10
-              + Musik×0.05
+HumorWiederschauwert = (Humor×25 + DialogeTiming×15 + Wiederschauwert×15) / 55
+CharaktereUmsetzung  = (Charaktere×20 + Schauspiel×10) / 30
+
+Kriteriennote = HumorWiederschauwert×0.55 + CharaktereUmsetzung×0.45
+(Story und Musik zählen nicht mehr)
 ```
 
 Spiele:

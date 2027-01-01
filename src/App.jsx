@@ -133,63 +133,68 @@ const KIDS_CRITERIA = [
   { key: "sound", label: "Intro & Musik", weight: 0.30, hint: "Titellied, Themen, Geräuschkulisse" },
 ];
 
-/* Dokus haben eigene Kriterien und eigene Gewichte: Bei einer Doku
-   zaehlt zuerst, was man aus ihr mitnimmt — nicht, wie gut gespielt
-   wird. Sieben Kriterien, wie bei Film/Serie/Anime.
+/* Dokus: zwei Kriterien plus Bauchgefuehl, nach demselben Prinzip wie
+   bei Filmen und Spielen. Gespeichert wird weiterhin in den sieben
+   Feldern von Film, Serie und Anime (siehe DOKU_KEYS in api/_db.js) —
+   jedes Kriterium setzt sich aus mehreren davon zusammen, im
+   Verhaeltnis der frueheren Gewichte:
 
-   Wie bei Anime und Kinderserien wechselt nur die Beschriftung, nicht
-   die Datenspalte: gespeichert wird weiterhin in den sieben Feldern
-   von Film, Serie und Anime (siehe DOKU_KEYS in api/_db.js). Damit
-   braucht auch diese Kategorie keine einzige neue Spalte.
+     Inhalt & Erzählweise   55 %  = (informationsgehalt x 25
+                                     + glaubwuerdigkeit x 10 + aufbau x 20) / 55
+     Darstellung & Wirkung  45 %  = (protagonisten x 15 + inszenierung x 15
+                                     + unterhaltung x 10 + sound x 5) / 45
 
-     emotion      -> "Informationsgehalt / Erkenntnisgewinn"
-     story        -> "Aufbau & Erzählweise"
-     charaktere   -> "Protagonisten & Wirkung"
-     inszenierung -> "Inszenierung / Bildsprache"
-     unterhaltung -> "Unterhaltung / Spannung"
-     schauspiel   -> "Glaubwürdigkeit & Recherche"
-     sound        -> "Sound & Sprecher"
+   Die Felder dahinter: informationsgehalt = emotion, glaubwuerdigkeit =
+   schauspiel, aufbau = story, protagonisten = charaktere. Alle sieben
+   zaehlen weiter mit; es entfaellt keines. Frueher sieben einzelne
+   Kriterien (Informationsgehalt 25 %, Aufbau 20 %, Protagonisten 15 %,
+   Inszenierung 15 %, Unterhaltung 10 %, Glaubwürdigkeit 10 %, Sound 5 %).
 
    Staffeln gibt es hier bewusst nicht: Auch eine Doku-Serie bekommt
    genau eine Gesamtnote (siehe SEASON_CATEGORIES). */
 const DOKU_CRITERIA = [
-  { key: "emotion", label: "Informationsgehalt / Erkenntnisgewinn", weight: 0.25, hint: "Was bleibt an Wissen? Neue Einsichten, Tiefe des Themas" },
-  { key: "story", label: "Aufbau & Erzählweise", weight: 0.20, hint: "Roter Faden, Dramaturgie, Tempo" },
-  { key: "charaktere", label: "Protagonisten & Wirkung", weight: 0.15, hint: "Wer kommt zu Wort? Nähe, Glaubwürdigkeit, Präsenz" },
-  { key: "inszenierung", label: "Inszenierung / Bildsprache", weight: 0.15, hint: "Kamera, Schnitt, Archivmaterial, Atmosphäre" },
-  { key: "unterhaltung", label: "Unterhaltung / Spannung", weight: 0.10, hint: "Wie fesselnd ist es trotz Sachthema?" },
-  { key: "schauspiel", label: "Glaubwürdigkeit & Recherche", weight: 0.10, hint: "Quellen, Einordnung, Ausgewogenheit" },
-  { key: "sound", label: "Sound & Sprecher", weight: 0.05, hint: "Musik, Geräuschkulisse, Kommentarstimme" },
+  {
+    key: "emotion", label: "Inhalt & Erzählweise", weight: 0.55,
+    hint: "Informationsgehalt, Glaubwürdigkeit & Recherche — Aufbau, roter Faden, Dramaturgie",
+    teile: [{ key: "emotion", anteil: 25 }, { key: "schauspiel", anteil: 10 }, { key: "story", anteil: 20 }],
+  },
+  {
+    key: "charaktere", label: "Darstellung & Wirkung", weight: 0.45,
+    hint: "Protagonisten, Inszenierung & Bildsprache — Spannung, Sound & Sprecher",
+    teile: [
+      { key: "charaktere", anteil: 15 }, { key: "inszenierung", anteil: 15 },
+      { key: "unterhaltung", anteil: 10 }, { key: "sound", anteil: 5 },
+    ],
+  },
 ];
 
-/* Sitcoms/Comedy haben eigene Kriterien und eigene Gewichte: Bei einer
-   Comedy zaehlt zuerst, ob sie zum Lachen bringt — nicht, wie tief die
-   Handlung reicht. Sieben Kriterien, wie bei Film/Serie/Anime.
+/* Comedy: zwei Kriterien plus Bauchgefuehl, gleiches Prinzip.
+   Gespeichert wird weiterhin in den sieben Feldern (siehe COMEDY_KEYS
+   in api/_db.js):
 
-   Wie bei Anime, Kinderserien und Dokus wechselt nur die Beschriftung,
-   nicht die Datenspalte: gespeichert wird weiterhin in den sieben
-   Feldern von Film, Serie und Anime (siehe COMEDY_KEYS in api/_db.js).
-   Damit braucht auch diese Kategorie keine einzige neue Spalte.
+     Humor & Wiederschauwert  55 %  = (humor x 25 + dialoge_timing x 15
+                                       + wiederschauwert x 15) / 55
+     Charaktere & Umsetzung   45 %  = (charaktere x 20 + schauspiel x 10) / 30
 
-     unterhaltung -> "Humor / Gag-Dichte"
-     charaktere   -> "Charaktere & Ensemble"
-     inszenierung -> "Dialoge & Timing"
-     emotion      -> "Wiederschauwert"
-     story        -> "Story / roter Faden"
-     schauspiel   -> "Schauspiel"
-     sound        -> "Musik & Sound"
+   Die Felder dahinter: humor = unterhaltung, dialoge_timing =
+   inszenierung, wiederschauwert = emotion. Story und Musik (story,
+   sound) zaehlen nicht mehr mit (siehe ENTFALLENE_FELDER). Frueher
+   sieben einzelne Kriterien.
 
    Ein gemeinsamer Reiter fuer Comedy-Serien und Comedy-Filme. Staffeln
    gibt es hier bewusst nicht: Auch eine Sitcom bekommt genau eine
    Gesamtnote (siehe SEASON_CATEGORIES). */
 const COMEDY_CRITERIA = [
-  { key: "unterhaltung", label: "Humor / Gag-Dichte", weight: 0.25, hint: "Wie oft und wie gut wird gelacht? Tempo der Pointen" },
-  { key: "charaktere", label: "Charaktere & Ensemble", weight: 0.20, hint: "Figuren, Eigenheiten, Zusammenspiel der Truppe" },
-  { key: "inszenierung", label: "Dialoge & Timing", weight: 0.15, hint: "Wortwitz, Schlagfertigkeit, Rhythmus der Szenen" },
-  { key: "emotion", label: "Wiederschauwert", weight: 0.15, hint: "Läuft es nebenbei immer wieder? Zitierbarkeit" },
-  { key: "story", label: "Story / roter Faden", weight: 0.10, hint: "Handlung und Aufbau über die Folgen hinweg" },
-  { key: "schauspiel", label: "Schauspiel", weight: 0.10, hint: "Leistungen, Chemie, Performance" },
-  { key: "sound", label: "Musik & Sound", weight: 0.05, hint: "Titellied, Musik, Geräuschkulisse" },
+  {
+    key: "unterhaltung", label: "Humor & Wiederschauwert", weight: 0.55,
+    hint: "Gag-Dichte, Dialoge & Timing — läuft es immer wieder, Zitierbarkeit",
+    teile: [{ key: "unterhaltung", anteil: 25 }, { key: "inszenierung", anteil: 15 }, { key: "emotion", anteil: 15 }],
+  },
+  {
+    key: "charaktere", label: "Charaktere & Umsetzung", weight: 0.45,
+    hint: "Figuren, Ensemble, Zusammenspiel — Schauspiel, Chemie",
+    teile: [{ key: "charaktere", anteil: 20 }, { key: "schauspiel", anteil: 10 }],
+  },
 ];
 
 /* Spiele: zwei Kriterien. Story & Charaktere im Verhaeltnis 25:15,
@@ -226,6 +231,7 @@ const ENTFALLENE_FELDER = {
   anime: AV_ENTFALLEN,
   adultanim: AV_ENTFALLEN,
   kids: ["story", "charaktere", "inszenierung"],
+  comedy: ["story", "sound"],
   game: ["gameplay", "wiederspielwert", "sound"],
 };
 
@@ -328,7 +334,9 @@ const CATEGORIES = [
      bleiben die von adultanim. */
   { key: "adultanim", label: "Cartoons", singular: "Cartoon" },
   { key: "doku", label: "Dokus", singular: "Doku" },
-  { key: "comedy", label: "Sitcoms/Comedy", singular: "Sitcom/Comedy" },
+  /* Angezeigt als "Comedy" (frueher "Sitcoms/Comedy"). Nur der Name
+     hat sich geaendert: Schluessel, Datenbank und Farbe bleiben. */
+  { key: "comedy", label: "Comedy", singular: "Comedy" },
   { key: "game", label: "Spiele", singular: "Spiel" },
 ];
 
@@ -608,6 +616,10 @@ const PODEST_ZAHL = {
   3: { fontSize: 20, color: "#C9B0F5", textShadow: "0 0 8px rgba(150, 110, 220, 0.30)" },
 };
 
+/* Jahr und Regie auf den Podest-Plaetzen: heller als das uebliche
+   #77746c, das auf der Flaeche zu schwach wurde. */
+const PODEST_ANGABEN_FARBE = "#B9B5AC";
+
 function podestSchmuck(platz) {
   const zahl = PODEST_ZAHL[platz];
   if (!zahl) return null;
@@ -828,6 +840,59 @@ function entryPersonal(entry) {
   const summe = brauchbar.reduce((s, sn) => s + seasonWeight(sn), 0);
   if (!brauchbar.length || summe <= 0) return null;
   return brauchbar.reduce((s, sn) => s + sn.personal * seasonWeight(sn), 0) / summe;
+}
+
+/* ------------------------------------------------------------
+   Nach Comedy verschieben
+
+   Filme und Serien, die eigentlich Komoedien sind, ziehen nach Comedy
+   um, ohne neu angelegt zu werden. Vorausgefuellt wird das Comedy-
+   Formular so:
+
+     Humor & Wiederschauwert = der bisherige Wert "unterhaltung"
+     Charaktere & Umsetzung  = (charaktere x 20 + schauspiel x 10) / 30
+     Bauchgefuehl            = unveraendert
+
+   Die Felder charaktere und schauspiel bleiben dafuer einfach stehen —
+   das Kriterium rechnet genau diese Formel. Die Humor-Gruppe
+   (unterhaltung, inszenierung, emotion) bekommt den alten
+   Unterhaltungswert. Story und Sound bleiben, wie sie gespeichert sind;
+   in Comedy zaehlen sie nicht mit.
+
+   Bei Serien mit Staffelbewertung zaehlt der bisherige
+   Gesamtdurchschnitt: je Feld das nach Staffelgewicht gemittelte, beim
+   Bauchgefuehl dasselbe wie in der Detailansicht (entryPersonal).
+   ------------------------------------------------------------ */
+const NACH_COMEDY_AUS = ["movie", "series"];
+
+/** Gemittelter Wert eines Feldes ueber die Staffeln (nach Gewicht). */
+function staffelFeldMittel(entry, key) {
+  const brauchbar = entry.seasons.filter((sn) => sn.values && typeof sn.values[key] === "number");
+  const summe = brauchbar.reduce((s, sn) => s + seasonWeight(sn), 0);
+  if (!brauchbar.length || summe <= 0) return null;
+  return brauchbar.reduce((s, sn) => s + sn.values[key] * seasonWeight(sn), 0) / summe;
+}
+
+/** -> { values, personal } fuer das Comedy-Formular. */
+function comedyVorbelegung(entry) {
+  const feld = (key) => {
+    const v = hasSeasons(entry) ? staffelFeldMittel(entry, key) : entry.values && entry.values[key];
+    return typeof v === "number" ? Math.round(v * 100) / 100 : null;
+  };
+  const humor = feld("unterhaltung");
+  return {
+    values: {
+      unterhaltung: humor,
+      inszenierung: humor,
+      emotion: humor,
+      charaktere: feld("charaktere"),
+      schauspiel: feld("schauspiel"),
+      // Bleiben, wie sie sind — in Comedy zaehlen sie nicht mit.
+      story: feld("story"),
+      sound: feld("sound"),
+    },
+    personal: entryPersonal(entry),
+  };
 }
 
 /** Leere Staffel mit den Werten eines Eintrags vorbelegen. */
@@ -2869,6 +2934,71 @@ function vergissOhneGenre(id) {
   } catch (e) {}
 }
 
+/* Und fuer die festen Kennungen (TMDB, TVMaze bzw. MAL, IMDb): Wer
+   einmal ohne passenden Treffer blieb, wird nicht bei jedem Besuch neu
+   gefragt. Wieder getrennt von den uebrigen Listen. */
+const OHNE_KENNUNG_SCHLUESSEL = "bewertungsapp.ohneKennung";
+
+function ladeOhneKennung() {
+  try {
+    const roh = window.localStorage.getItem(OHNE_KENNUNG_SCHLUESSEL);
+    return new Set(roh ? JSON.parse(roh) : []);
+  } catch (e) {
+    return new Set();
+  }
+}
+
+function merkeOhneKennung(id) {
+  try {
+    const menge = ladeOhneKennung();
+    menge.add(id);
+    window.localStorage.setItem(OHNE_KENNUNG_SCHLUESSEL, JSON.stringify([...menge]));
+  } catch (e) {}
+}
+
+/**
+ * Die Kennungen aus einer Antwort von /api/poster, die an einen Eintrag
+ * duerfen: nur fehlende, und nur wenn das Jahr passt. Der Titel ist auf
+ * dem Server schon geprueft (Aehnlichkeit mindestens 0,6); ist das Jahr
+ * am Eintrag bekannt und weicht das des Treffers um mehr als ein Jahr
+ * ab, ist es ein anderes Werk — dann bleibt alles leer.
+ */
+/* ------------------------------------------------------------
+   Regienamen in lateinischer Schrift
+
+   Neue Eintraege bekommen die lateinische Schreibweise schon vom
+   Server (siehe personenName in api/poster.js). Fuer schon
+   gespeicherte Namen in Originalschrift gilt: ersetzt wird nur, wenn
+   der gespeicherte Name GENAU die Originalschreibweise ist, die die
+   Quelle liefert — dann stammt er nachweislich von dort. Alles andere,
+   insbesondere ein von Hand eingetragener Name, bleibt stehen.
+   ------------------------------------------------------------ */
+const NICHT_LATEINISCHE_SCHRIFT = /[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uac00-\ud7af\u0400-\u04ff\u0590-\u06ff\u0e00-\u0e7f]/;
+
+function regieNichtLateinisch(name) {
+  return typeof name === "string" && NICHT_LATEINISCHE_SCHRIFT.test(name);
+}
+
+/** Der lateinische Name, der den gespeicherten ersetzen darf — oder null. */
+function lateinischeRegie(entry, gefunden) {
+  if (!entry || !gefunden || !regieNichtLateinisch(entry.director)) return null;
+  const neu = typeof gefunden.director === "string" ? gefunden.director.trim() : "";
+  const nativ = typeof gefunden.directorNativ === "string" ? gefunden.directorNativ : "";
+  if (!neu || regieNichtLateinisch(neu) || !nativ) return null;
+  const glatt = (x) => x.replace(/\s+/g, "");
+  return glatt(entry.director) === glatt(nativ) ? neu : null;
+}
+
+function kennungenZumEintrag(entry, gefunden) {
+  const raus = {};
+  if (!entry || !gefunden) return raus;
+  if (!jahrePassen(entry.releaseYear, typeof gefunden.year === "number" ? gefunden.year : null)) return raus;
+  for (const feld of KENNUNG_FELDER) {
+    if (!entry[feld] && typeof gefunden[feld] === "string" && gefunden[feld]) raus[feld] = gefunden[feld];
+  }
+  return raus;
+}
+
 function vergissAlleOhneGenre() {
   try {
     window.localStorage.removeItem(OHNE_GENRE_SCHLUESSEL);
@@ -3234,6 +3364,113 @@ function fortschrittWeiter(stand) {
   return null;
 }
 
+/* ------------------------------------------------------------
+   IN STREMIO OEFFNEN
+
+   Ein normaler Verweis mit dem Schema stremio:// — ist die App
+   installiert, oeffnet das System sie; sonst passiert nichts, und ein
+   kurzer Hinweis erklaert das (siehe StremioKnopf). Adressen:
+
+     Film          stremio:///detail/movie/{imdb}/{imdb}
+     Serienseite   stremio:///detail/series/{imdb}
+     Folge         stremio:///detail/series/{imdb}/{imdb}:{staffel}:{folge}
+     ohne IMDb     stremio:///search?search={Titel}
+
+   Die Folge gibt es nur in "Am Schauen" und nur bei Serien,
+   Kinderserien, Cartoons und Comedy-Serien: dort ist folgeNr die
+   zuletzt gesehene Folge (0 = noch keine), verlinkt wird also die
+   naechste — am Staffelende Folge 1 der naechsten Staffel, genau wie
+   "+1" (fortschrittWeiter). Ist die Serie durch oder der Stand
+   unbekannt, geht es auf die Serienseite. Anime immer nur auf die
+   Serienseite: Stremio zaehlt dort Staffeln oft anders als die Quellen.
+   Spiele haben keinen Knopf.
+   ------------------------------------------------------------ */
+const STREMIO_FOLGE_KATEGORIEN = ["series", "kids", "adultanim", "comedy"];
+
+/** 'movie' | 'series' | null — wie Stremio den Eintrag fuehrt. */
+function stremioArt(entry, category) {
+  if (category === "game") return null;
+  if (category === "movie") return "movie";
+  if (category === "doku" || category === "comedy") {
+    const art = medienartVon(category, entry);
+    if (art === "movie") return "movie";
+    if (art === "tv") return "series";
+    // Unbekannt: Wer Staffeln hat, ist eine Serie; sonst offen.
+    return Array.isArray(entry.episodesPerSeason) && entry.episodesPerSeason.length ? "series" : null;
+  }
+  return "series";
+}
+
+/** { href, label } oder null (Spiele). `mitFolge`: in "Am Schauen". */
+function stremioZiel(entry, category, mitFolge = false) {
+  if (!entry || category === "game") return null;
+  const imdb = typeof entry.imdbId === "string" && /^tt\d+$/.test(entry.imdbId) ? entry.imdbId : null;
+  const art = stremioArt(entry, category);
+  const basis = "In Stremio öffnen";
+  if (!imdb || !art) {
+    return { href: "stremio:///search?search=" + encodeURIComponent(entry.title || ""), label: basis };
+  }
+  if (art === "movie") return { href: "stremio:///detail/movie/" + imdb + "/" + imdb, label: basis };
+  if (mitFolge && STREMIO_FOLGE_KATEGORIEN.includes(category)) {
+    const naechste = fortschrittWeiter(fortschrittStand(entry));
+    if (naechste) {
+      return {
+        href: "stremio:///detail/series/" + imdb + "/" + imdb + ":" + naechste.staffelNr + ":" + naechste.folgeNr,
+        label: "Stremio · S" + naechste.staffelNr + " F" + naechste.folgeNr,
+      };
+    }
+  }
+  return { href: "stremio:///detail/series/" + imdb, label: basis };
+}
+
+/* Der Knopf. Ein echter Verweis (kein window.open), damit das System
+   das Schema an die App gibt. Bleibt die Seite danach sichtbar, war
+   vermutlich keine App da — dann ein kurzer Hinweis. Sicher erkennen
+   laesst sich das im Browser nicht, deshalb ist er vorsichtig
+   formuliert. */
+function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
+  const ziel = stremioZiel(entry, category, mitFolge);
+  const [hinweis, setHinweis] = useState(false);
+  const zeitRef = useRef(null);
+  useEffect(() => () => clearTimeout(zeitRef.current), []);
+  if (!ziel) return null;
+  function geklickt() {
+    clearTimeout(zeitRef.current);
+    setHinweis(false);
+    const vorher = Date.now();
+    zeitRef.current = setTimeout(() => {
+      // Hat die App uebernommen, war die Seite zwischendurch verdeckt.
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && Date.now() - vorher < 4000) {
+        setHinweis(true);
+        zeitRef.current = setTimeout(() => setHinweis(false), 6000);
+      }
+    }, 1800);
+  }
+  return (
+    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: klein ? "flex-start" : "stretch", gap: 4, minWidth: 0 }}>
+      <a
+        href={ziel.href}
+        onClick={geklickt}
+        style={{
+          display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
+          padding: klein ? "4px 9px" : "12px 14px", borderRadius: klein ? 6 : 8,
+          border: "1px solid #33333a", color: "#9A968C", background: "transparent",
+          fontSize: klein ? 11.5 : 14, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap",
+          fontFamily: klein ? "'JetBrains Mono', monospace" : "inherit",
+        }}
+      >
+        <span aria-hidden="true" style={{ fontSize: klein ? 9 : 11 }}>▶</span>
+        {ziel.label}
+      </a>
+      {hinweis && (
+        <span role="status" style={{ fontSize: 11, color: "#77746c", lineHeight: 1.4 }}>
+          Öffnet sich nichts? Dann ist die Stremio-App auf diesem Gerät wohl nicht installiert.
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** "S2 · 4/10" — der Stand in einer Zeile. */
 function fortschrittText(stand) {
   return "S" + stand.staffel + " · " + stand.folge + "/" + stand.gesamt;
@@ -3489,7 +3726,7 @@ function zeilenMeta(eintrag) {
 /* Fassung der Angaben, muss zu ANGABEN_VERSION in api/poster.js passen.
    Sie haengt an jeder Anfrage, damit eine aeltere Antwort aus dem CDN
    nicht faelschlich als "nichts gefunden" durchgeht. */
-const ANGABEN_VERSION = 4;
+const ANGABEN_VERSION = 6;
 
 /** Wechselabstand der Kopfbilder. */
 const BACKDROP_INTERVAL = 8000;
@@ -3937,11 +4174,15 @@ const api = {
   },
   /* Ein Aufruf liefert alles, was automatisch ermittelt wird: Poster,
      Breitbild und — ausser bei Spielen — Jahr, Regie und IMDb-Note. */
-  async findMedia(title, category) {
+  async findMedia(title, category, nurKennung, art) {
     const res = await fetch(
       "/api/poster?title=" + encodeURIComponent(title) +
         "&category=" + encodeURIComponent(category) +
-        "&v=" + ANGABEN_VERSION
+        "&v=" + ANGABEN_VERSION +
+        // Nur Kennungen: der Server laesst dann OMDb aus (Tageslimit).
+        (nurKennung ? "&nurKennung=1" : "") +
+        // Film oder Serie (Dokus, Comedy): nur der passende Bereich.
+        (art === "movie" || art === "tv" ? "&art=" + art : "")
     );
     if (!res.ok) return null;
     return res.json();
@@ -4640,7 +4881,7 @@ const ZIEH_TEMPO_FRISCH_MS = 120;
    aufgehoben: der Bereich fasst weiter, verschiebt aber nichts. */
 const ZIEH_GRIFF_LUFT_PX = 12;
 
-function BottomSheet({ title, onClose, children }) {
+function BottomSheet({ title, onClose, children, fuss }) {
   const reducedMotion = usePrefersReducedMotion();
   const [geht, setGeht] = useState(false);
   /* Wird das Blatt weggezogen, laeuft die Aus-Bewegung aus der
@@ -4752,6 +4993,9 @@ function BottomSheet({ title, onClose, children }) {
           background: "#1D1D21", border: "1px solid #2A2A2E", borderRadius: "14px 14px 0 0",
           padding: 22, width: "100%", maxWidth: 520, boxSizing: "border-box",
           maxHeight: "85vh", overflowY: "auto", WebkitOverflowScrolling: "touch",
+          /* Mit festem Fuss (Filter): Kopf und Fuss stehen, nur die
+             Mitte rollt — siehe unten. */
+          ...(fuss ? { display: "flex", flexDirection: "column", overflowY: "hidden" } : {}),
         }}
       >
         {/* Griffleiste und Titel bilden zusammen den Ziehbereich.
@@ -4772,7 +5016,25 @@ function BottomSheet({ title, onClose, children }) {
           <div style={{ width: 36, height: 4, background: "#33333a", borderRadius: 2, margin: "0 auto 16px" }} />
           {title && <h3 style={{ fontFamily: "'Playfair Display', serif", fontSize: 20, margin: "0 0 16px" }}>{title}</h3>}
         </div>
-        {typeof children === "function" ? children(schliessen) : children}
+        {fuss ? (
+          <>
+            <div
+              style={{
+                flex: "1 1 auto", minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch",
+                margin: "0 -22px", padding: "0 22px",
+              }}
+            >
+              {typeof children === "function" ? children(schliessen) : children}
+            </div>
+            <div style={{ flexShrink: 0, paddingTop: 14, borderTop: "1px solid #2A2A2E" }}>
+              {typeof fuss === "function" ? fuss(schliessen) : fuss}
+            </div>
+          </>
+        ) : typeof children === "function" ? (
+          children(schliessen)
+        ) : (
+          children
+        )}
       </div>
     </div>
   );
@@ -5510,7 +5772,14 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
         </div>
       )}
 
-      <div style={{ fontSize: 13, color: "#9A968C", marginBottom: 18, textAlign: "center" }}>
+      </>
+  );
+
+  /* Zaehler und die beiden Knoepfe: im Blatt ein fester Fuss (nur
+     die Mitte rollt), in der Seitenleiste einfach darunter. */
+  const fussInhalt = (schliessen) => (
+      <>
+      <div style={{ fontSize: 13, color: "#9A968C", marginBottom: 14, textAlign: "center" }}>
         <strong style={{ color: "#EDEAE3" }}>{previewCount}</strong> von {totalCount} Einträgen
       </div>
 
@@ -5539,12 +5808,13 @@ function FilterSheet({ initial, totalCount, allInCategory, category, onApply, on
     return (
       <div className="filter-seitenleiste">
         {inhalt((fn) => { if (fn) fn(); })}
+        <div style={{ marginTop: 4 }}>{fussInhalt((fn) => { if (fn) fn(); })}</div>
       </div>
     );
   }
 
   return (
-    <BottomSheet title="Filter" onClose={onClose}>
+    <BottomSheet title="Filter" onClose={onClose} fuss={fussInhalt}>
       {inhalt}
     </BottomSheet>
   );
@@ -5628,6 +5898,210 @@ function findeDuplikat(treffer, bekannt) {
   return null;
 }
 
+/* ------------------------------------------------------------
+   Der Bestand: alles, was schon da ist — ueber ALLE Kategorien und
+   alle Listen (Bewertet, Am Schauen, Watchlist, Abgebrochen).
+
+   Verglichen wird ueberall gleich (Suche, Duplikat-Warnung,
+   Empfehlungen) und in dieser Reihenfolge:
+
+     1. Feste Kennung: TMDB, TVMaze bzw. MyAnimeList, IMDb (siehe
+        ensureKennungen in api/_db.js). Eine gemeinsame Kennung
+        entscheidet allein.
+     2. Titel: jede Schreibweise des Treffers gegen den Titel des
+        Eintrags, dazu das Jahr — sind beide Jahre bekannt, duerfen sie
+        hoechstens ein Jahr auseinanderliegen ("Dune" 1984 ist nicht
+        "Dune" 2021). Tragen beide eine Kennung derselben Quelle und
+        sind die verschieden, ist es nicht derselbe Titel.
+     3. Kurzform: Der eine Titel ist der Anfang des anderen
+        ("Shang-Chi" / "Shang-Chi and the Legend of the Ten Rings") —
+        nur bei GLEICHEM, bekanntem Jahr.
+
+   Ein Treffer in der eigenen Kategorie geht einem in einer anderen vor.
+   ------------------------------------------------------------ */
+
+const KENNUNG_FELDER = ["quellId", "tmdbId", "imdbId"];
+
+/** Alle festen Kennungen eines Eintrags oder Treffers. */
+function kennungenVon(x) {
+  const raus = [];
+  if (!x) return raus;
+  for (const feld of KENNUNG_FELDER) {
+    const wert = x[feld];
+    if (typeof wert === "string" && wert && !raus.includes(wert)) raus.push(wert);
+  }
+  return raus;
+}
+
+/** Nur die Kennungsfelder, die gesetzt sind — zum Mitschicken. */
+function kennungenFelder(x) {
+  const raus = {};
+  if (!x) return raus;
+  for (const feld of KENNUNG_FELDER) {
+    if (typeof x[feld] === "string" && x[feld]) raus[feld] = x[feld];
+  }
+  return raus;
+}
+
+/* Kategorien, in denen Filme und Serien nebeneinander stehen. */
+const FILM_UND_SERIE = ["doku", "comedy"];
+
+/**
+ * Film oder Serie ('movie' | 'tv') eines Treffers oder Eintrags — nur in
+ * Dokus und Comedy, sonst undefined. Kommt aus dem Feld selbst, aus der
+ * Art des Suchtreffers oder aus der TMDB-Kennung.
+ */
+function medienartVon(category, x) {
+  if (!FILM_UND_SERIE.includes(category) || !x) return undefined;
+  for (const wert of [x.medienart, x.art]) if (wert === "movie" || wert === "tv") return wert;
+  for (const k of [x.tmdbId, x.quellId]) {
+    const m = typeof k === "string" ? /^tmdb:(movie|tv):/.exec(k) : null;
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
+/** { medienart } zum Mitschicken, oder nichts. */
+function medienartFeld(category, x) {
+  const art = medienartVon(category, x);
+  return art ? { medienart: art } : {};
+}
+
+/** Die Quelle einer Kennung: "tmdb:movie", "tvmaze", "mal", "imdb". */
+function kennungsQuelle(kennung) {
+  return /^tt\d/.test(kennung) ? "imdb" : kennung.replace(/:\d+$/, "");
+}
+
+/** Tragen beide eine Kennung derselben Quelle, die verschieden ist? */
+function kennungenWidersprechen(a, b) {
+  for (const x of a) {
+    for (const y of b) {
+      if (x !== y && kennungsQuelle(x) === kennungsQuelle(y)) return true;
+    }
+  }
+  return false;
+}
+
+function jahrePassen(a, b) {
+  return typeof a !== "number" || typeof b !== "number" || Math.abs(a - b) <= 1;
+}
+
+/** "shang chi" ist die Kurzform von "shang chi and the legend ...". */
+function istKurzform(kurz, lang) {
+  return kurz.length >= 4 && lang.length > kurz.length && lang.startsWith(kurz + " ");
+}
+
+/**
+ * Baut den Bestand einmal auf.
+ *
+ * `noten` ordnet Eintrags-IDs ihre Endnote zu (fuer "✓ bewertet 9.00").
+ */
+function bestandAufbauen(items, abgebrochen, noten) {
+  const refs = [];
+  for (const cat of CATEGORY_KEYS) {
+    for (const f of (items && items[cat]) || []) {
+      const vorgemerkt = istVorgemerkt(f);
+      refs.push({
+        id: f.id,
+        category: cat,
+        title: f.title,
+        year: typeof f.releaseYear === "number" ? f.releaseYear : null,
+        kennungen: kennungenVon(f),
+        watchlist: vorgemerkt,
+        amSchauen: istAmSchauen(f),
+        status: !vorgemerkt ? "bewertet" : istAmSchauen(f) ? "amSchauen" : "vorgemerkt",
+        score: noten && noten.has(f.id) ? noten.get(f.id) : null,
+      });
+    }
+  }
+  for (const e of abgebrochen || []) {
+    refs.push({
+      id: e.id,
+      category: e.category,
+      title: e.title,
+      year: null,
+      kennungen: kennungenVon(e),
+      abgebrochen: true,
+      status: "abgebrochen",
+      score: null,
+    });
+  }
+  const nachKennung = new Map();
+  const nachTitel = new Map();
+  for (const r of refs) {
+    r.schluessel = titelSchluessel(r.title);
+    for (const k of r.kennungen) {
+      if (!nachKennung.has(k)) nachKennung.set(k, []);
+      nachKennung.get(k).push(r);
+    }
+    if (r.schluessel) {
+      if (!nachTitel.has(r.schluessel)) nachTitel.set(r.schluessel, []);
+      nachTitel.get(r.schluessel).push(r);
+    }
+  }
+  return { refs, nachKennung, nachTitel };
+}
+
+/**
+ * Der vorhandene Eintrag zu einem Treffer (Suche oder Empfehlung) —
+ * oder null. Reihenfolge siehe oben.
+ */
+function findeImBestand(bestand, kandidat, category) {
+  if (!bestand || !kandidat) return null;
+  const eigene = (liste) =>
+    liste.find((r) => r.category === category && !r.abgebrochen) ||
+    liste.find((r) => r.category === category) ||
+    liste[0] ||
+    null;
+  const einmal = (liste) => Array.from(new Set(liste));
+
+  const kennungen = kennungenVon(kandidat);
+  const perKennung = einmal(kennungen.flatMap((k) => bestand.nachKennung.get(k) || []));
+  if (perKennung.length) return eigene(perKennung);
+
+  const jahr = typeof kandidat.year === "number" ? kandidat.year : null;
+  const schluessel = trefferSchluessel(kandidat);
+  const perTitel = einmal(schluessel.flatMap((k) => bestand.nachTitel.get(k) || [])).filter(
+    (r) => jahrePassen(r.year, jahr) && !kennungenWidersprechen(r.kennungen, kennungen)
+  );
+  if (perTitel.length) return eigene(perTitel);
+
+  if (jahr != null) {
+    const kurz = bestand.refs.filter(
+      (r) =>
+        r.year === jahr &&
+        r.schluessel &&
+        !kennungenWidersprechen(r.kennungen, kennungen) &&
+        schluessel.some((k) => istKurzform(r.schluessel, k) || istKurzform(k, r.schluessel))
+    );
+    if (kurz.length) return eigene(kurz);
+  }
+  return null;
+}
+
+/**
+ * Der Status eines vorhandenen Titels, wie er in der Trefferliste
+ * steht: "✓ bewertet 9.00", "✓ vorgemerkt", "✓ am Schauen",
+ * "abgebrochen" — liegt er in einer anderen Kategorie, mit deren
+ * Namen ("✓ in Filme bewertet 9.00").
+ */
+function bestandStatusText(ref, category, sterne) {
+  if (!ref) return "";
+  const anders = ref.category !== category;
+  const kat = CATEGORIES.find((c) => c.key === ref.category);
+  const inKat = anders && kat ? "in " + kat.label + " " : "";
+  if (ref.status === "abgebrochen") return (anders && kat ? "in " + kat.label + " " : "") + "abgebrochen";
+  if (ref.status === "vorgemerkt") return "✓ " + inKat + "vorgemerkt";
+  if (ref.status === "amSchauen") return "✓ " + inKat + amSchauenLabelKlein(ref.category);
+  let note = "";
+  if (typeof ref.score === "number") {
+    note = sterne
+      ? " " + sterneText(sterneAusNote(ref.score)) + " ★"
+      : " " + anzeigeNote(ref.score).toFixed(2);
+  }
+  return "✓ " + inKat + "bewertet" + note;
+}
+
 /**
  * Eine Zeile der Trefferliste.
  *
@@ -5641,7 +6115,7 @@ function findeDuplikat(treffer, bekannt) {
  * Ein globales `busy` gibt es hier bewusst nicht mehr: ein laufender
  * Vorgang in einer Zeile darf die anderen nicht sperren.
  */
-function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, onWatchlist, onBewerten, onAbgebrochen }) {
+function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, vorhanden, vorhandenText, onOeffnen, artLabel, onWatchlist, onBewerten, onAbgebrochen }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid #232326" }}>
       <Poster url={treffer.poster} title={treffer.title} size={40} />
@@ -5663,9 +6137,12 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
         >
           {treffer.title}
         </div>
-        {treffer.year && (
+        {(treffer.year || artLabel) && (
           <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#77746c", marginTop: 2 }}>
             {treffer.year}
+            {/* In Dokus und Comedy: klein, ob es ein Film oder eine Serie ist. */}
+            {treffer.year && artLabel ? " · " : ""}
+            {artLabel}
           </div>
         )}
         {/* Fehlermeldung an der Zeile, nicht oben am Bildschirmrand. */}
@@ -5674,16 +6151,37 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
         )}
         {/* Eigene Reihe unter dem Titel, rechtsbuendig — Groesse und
             Stil der Knoepfe bleiben unveraendert. */}
-        {/* flexWrap zusammen mit nowrap in den Knoepfen: wird es ganz
+        {/* Bei 390 px stehen alle drei Knoepfe in einer Reihe (Abstand
+            und Innenabstand dafuer knapp gehalten).
+            flexWrap zusammen mit nowrap in den Knoepfen: wird es ganz
             eng (320 px im eingerueckten "eigener Titel"-Kasten),
             rutscht der zweite Knopf in die naechste Reihe, statt dass
             die Beschriftung "+ Watchlist" mitten im Wort umbricht.
             Groesse und Stil der Knoepfe bleiben unveraendert. */}
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", flexWrap: "wrap", gap: 4, marginTop: 8 }}>
           {vorgemerkt ? (
             <span style={{ fontSize: 12.5, color: "#77746c", opacity: langsam ? 0.5 : 1 }}>
               ✓ vorgemerkt
             </span>
+          ) : vorhanden ? (
+            /* Schon da (siehe findeImBestand): statt der Knoepfe der
+               Status. Antippen oeffnet den Eintrag, wo es eine Ansicht
+               dafuer gibt — bei "Abgebrochen" nicht. */
+            onOeffnen ? (
+              <button
+                onClick={onOeffnen}
+                style={{
+                  padding: "8px 4px", fontSize: 12.5, cursor: "pointer", background: "transparent",
+                  border: "none", color: "var(--accent, #C9A227)", whiteSpace: "nowrap",
+                }}
+              >
+                {vorhandenText}
+              </button>
+            ) : (
+              <span style={{ padding: "8px 4px", fontSize: 12.5, color: "#77746c", whiteSpace: "nowrap" }}>
+                {vorhandenText}
+              </span>
+            )
           ) : abgelegt ? (
             <span style={{ fontSize: 12.5, color: "#55524c", opacity: langsam ? 0.5 : 1 }}>
               ✓ abgebrochen
@@ -5697,7 +6195,7 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
                 <button
                   onClick={onAbgebrochen}
                   style={{
-                    padding: "8px 6px", borderRadius: 6, fontSize: 12, cursor: "pointer",
+                    padding: "8px 3px", borderRadius: 6, fontSize: 12, cursor: "pointer",
                     background: "transparent", color: "#77746c", border: "none",
                     whiteSpace: "nowrap",
                   }}
@@ -5708,7 +6206,7 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
               <button
                 onClick={onWatchlist}
                 style={{
-                  padding: "8px 10px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
+                  padding: "8px 8px", borderRadius: 6, fontSize: 12.5, cursor: "pointer",
                   background: "transparent", color: "var(--accent, #C9A227)",
                   border: "1px solid var(--accent, #C9A227)", fontWeight: 600,
                   whiteSpace: "nowrap",
@@ -5764,7 +6262,7 @@ function SkelettTrefferZeile() {
    Ladezustand. Darunter waere das Aufblitzen stoerender als hilfreich. */
 const ZEILEN_LADEN_AB_MS = 400;
 
-function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerten, onAbgebrochen, onCancel }) {
+function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = false, onOeffnen, onWatchlist, onBewerten, onAbgebrochen, onCancel }) {
   const [text, setText] = useState("");
   const [treffer, setTreffer] = useState(null); // null = noch nicht gesucht
   const [gesuchtNach, setGesuchtNach] = useState("");
@@ -5857,7 +6355,9 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
      Pruefung. Gibt es den Titel schon, wird erst gefragt; sonst geht es
      unveraendert weiter wie bisher. */
   function anstossen(kandidat, aktion) {
-    const treffer = findeDuplikat(kandidat, bekannt);
+    /* Mit Bestand (alle Kategorien und Listen, erst ueber die Kennung)
+       wird dort nachgesehen; sonst wie bisher nur in der Kategorie. */
+    const treffer = bestand ? findeImBestand(bestand, kandidat, category) : findeDuplikat(kandidat, bekannt);
     if (treffer) {
       setWarnung({ kandidat, aktion, treffer });
       return;
@@ -5965,10 +6465,16 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
               unten von Hand übernehmen.
             </div>
           ) : (
-            treffer.map((t, i) => (
+            treffer.map((t, i) => {
+              const schonDa = bestand ? findeImBestand(bestand, t, category) : null;
+              return (
               <TrefferZeile
                 key={t.title + "::" + i}
                 treffer={t}
+                vorhanden={!!schonDa && !vorgemerkt.has(kandidatSchluessel(t)) && !abgelegt.has(kandidatSchluessel(t))}
+                vorhandenText={bestandStatusText(schonDa, category, sterne)}
+                artLabel={medienartVon(category, t) === "tv" ? "Serie" : medienartVon(category, t) === "movie" ? "Film" : null}
+                onOeffnen={schonDa && !schonDa.abgebrochen && onOeffnen ? () => onOeffnen(schonDa) : undefined}
                 vorgemerkt={vorgemerkt.has(kandidatSchluessel(t))}
                 abgelegt={abgelegt.has(kandidatSchluessel(t))}
                 langsam={langsam.has(kandidatSchluessel(t))}
@@ -5977,7 +6483,8 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
                 onBewerten={() => anstossen(t, "bewerten")}
                 onAbgebrochen={onAbgebrochen ? () => anstossen(t, "abgebrochen") : undefined}
               />
-            ))
+              );
+            })
           )}
 
           {/* Eigener Titel: fuer alles, was keine Quelle kennt. */}
@@ -6036,6 +6543,15 @@ function NeuerEintrag({ category, categoryLabel, bekannt, onWatchlist, onBewerte
  * Warnung ein Raetsel.
  */
 function duplikatText(warnung, categoryLabel, category) {
+  /* Liegt der Titel in einer anderen Kategorie, wird die genannt. */
+  const andereKat =
+    warnung.treffer.category && warnung.treffer.category !== category
+      ? CATEGORIES.find((c) => c.key === warnung.treffer.category)
+      : null;
+  if (andereKat) {
+    categoryLabel = andereKat.singular;
+    category = andereKat.key;
+  }
   const gefunden = warnung.treffer.title;
   const gesucht = warnung.kandidat.title;
   /* Drei Faelle, und mehrere koennen zugleich zutreffen: ein
@@ -6094,7 +6610,7 @@ const ZEILEN_META = {
 
 /* Die Knopfreihe ganz unten: der breite Knopf nimmt den uebrigen
    Platz, die Symbolknoepfe behalten ihre Kantenlaenge. */
-const ZEILEN_KNOPFREIHE = { display: "flex", alignItems: "center", gap: 8, marginTop: 10 };
+const ZEILEN_KNOPFREIHE = { display: "flex", alignItems: "center", flexWrap: "nowrap", gap: 8, marginTop: 10 };
 
 /* Mindest-Antippflaeche eines reinen Symbolknopfs. */
 const SYMBOL_KNOPF_GROESSE = 44;
@@ -6122,6 +6638,12 @@ function bewertenKnopfStil(busy) {
   return {
     flex: "1 1 auto",
     minWidth: 0,
+    /* "✓ Ansehen" bleibt eine Zeile; wird es zu eng, wird gekuerzt
+       statt umbrochen — so behalten alle Knoepfe der Reihe dieselbe
+       Hoehe. */
+    whiteSpace: "nowrap",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
     minHeight: SYMBOL_KNOPF_GROESSE,
     padding: "8px 12px",
     borderRadius: 6,
@@ -6295,6 +6817,12 @@ function streamingStand(streaming, id, region) {
 /** Ist der gespeicherte Stand noch brauchbar? */
 function streamingFrisch(stand) {
   if (!stand) return false;
+  /* Listen aus der Zeit vor den verlinkten Kacheln tragen keinen
+     Verweis-Feld. Sie gelten einmal als veraltet und werden nachgefragt —
+     die TMDB-Kennung ist dann schon bekannt, es kostet einen Aufruf.
+     Neue Listen tragen das Feld immer (notfalls null), fragen also
+     nicht endlos nach. */
+  if (Array.isArray(stand.anbieter) && stand.anbieter.some((a) => a && !("link" in a))) return false;
   const frist = Array.isArray(stand.anbieter) ? STREAMING_TTL_MS : STREAMING_TTL_FEHLER_MS;
   return Date.now() - stand.zeit < frist;
 }
@@ -6318,6 +6846,15 @@ function anbieterFuer(streaming, id, region) {
  * Spielen gehoert. Bewertetes und Vorgemerktes gleichermassen — beide
  * zeigen die Anbieter an.
  */
+/* Die feste TMDB-Kennung eines Eintrags (siehe ensureKennungen), in
+   der Form des Streaming-Endpunkts: Art und Zahl. So kommt Streaming
+   aus der richtigen Quelle, ohne dass ueber den Titel gesucht wird. */
+function tmdbTeile(eintrag) {
+  const k = eintrag && (eintrag.tmdbId || eintrag.quellId);
+  const m = typeof k === "string" ? /^tmdb:(movie|tv):(\d+)$/.exec(k) : null;
+  return m ? { art: m[1], id: m[2] } : { art: null, id: null };
+}
+
 function streamingAnfrage(items, streaming, region, sichtbar = CATEGORY_KEYS) {
   const bekannt = (streaming && streaming.stand) || {};
   const raus = [];
@@ -6334,8 +6871,8 @@ function streamingAnfrage(items, streaming, region, sichtbar = CATEGORY_KEYS) {
         title: eintrag.title,
         // Die Kennung aus einem frueheren Durchgang spart die Suche.
         // Sie haengt nicht an der Region und gilt deshalb fuer beide.
-        quellArt: (frueher && frueher.quellArt) || null,
-        quellId: (frueher && frueher.quellId) || null,
+        quellArt: (frueher && frueher.quellArt) || tmdbTeile(eintrag).art,
+        quellId: (frueher && frueher.quellId) || tmdbTeile(eintrag).id,
       });
     }
   }
@@ -6386,10 +6923,16 @@ function streamingEinarbeiten(alt, region, treffer) {
 /* Ein Anbieter-Chip im vorhandenen Chip-Stil (vgl. FilterChip):
    abgerundet, gedaempfte Schrift, duenner Rahmen. Das Logo steht als
    kleines Quadrat davor; fehlt es, bleibt nur der Name. */
-function AnbieterChip({ anbieter, klein = false }) {
+function AnbieterChip({ anbieter, klein = false, verlinkt = false }) {
+  /* In der Detailansicht ist die Kachel ein Verweis — auf die Seite,
+     die TMDB fuer Titel und Region angibt (siehe api/streaming.js).
+     Ohne Verweis bleibt sie, was sie war. */
+  const link = verlinkt && typeof anbieter.link === "string" && /^https:\/\//.test(anbieter.link) ? anbieter.link : null;
+  const Tag = link ? "a" : "span";
   return (
-    <span
-      title={anbieter.name}
+    <Tag
+      {...(link ? { href: link, target: "_blank", rel: "noopener noreferrer" } : {})}
+      title={link ? anbieter.name + " — wo es läuft (TMDB/JustWatch)" : anbieter.name}
       style={{
         display: "inline-flex", alignItems: "center", gap: klein ? 4 : 6,
         padding: klein ? "3px 7px" : "6px 10px",
@@ -6399,6 +6942,8 @@ function AnbieterChip({ anbieter, klein = false }) {
         color: "#9A968C",
         border: "1px solid #33333a",
         maxWidth: "100%",
+        textDecoration: "none",
+        cursor: link ? "pointer" : "default",
       }}
     >
       {anbieter.logo && (
@@ -6415,7 +6960,7 @@ function AnbieterChip({ anbieter, klein = false }) {
       <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
         {anbieter.name}
       </span>
-    </span>
+    </Tag>
   );
 }
 
@@ -6508,7 +7053,7 @@ function VerfuegbarKarte({ anbieter, region }) {
         {anbieter.length === 0 ? (
           <KeinAboChip />
         ) : (
-          anbieter.map((a) => <AnbieterChip key={a.id} anbieter={a} />)
+          anbieter.map((a) => <AnbieterChip key={a.id} anbieter={a} verlinkt />)
         )}
       </div>
     </div>
@@ -6583,11 +7128,13 @@ function AbbrechenKnopf({ titel, busy, onClick }) {
       style={{
         flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "0 4px",
         background: "transparent", border: "none", color: "#55524c",
-        fontSize: 11.5, fontFamily: "inherit",
+        fontSize: 11.5, fontFamily: "inherit", whiteSpace: "nowrap",
         cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
       }}
     >
-      Abbrechen
+      {/* Heisst wie die Liste, in die der Titel wandert — "Abbrechen"
+          las sich wie "Vorgang abbrechen". */}
+      Abgebrochen
     </button>
   );
 }
@@ -6629,6 +7176,8 @@ function abgebrochenAusBackup(parsed) {
         typeof e.abgebrochenAm === "number" && Number.isFinite(e.abgebrochenAm) && e.abgebrochenAm > 0
           ? e.abgebrochenAm
           : undefined,
+      // Feste Kennungen, wo das Backup sie hat (aeltere haben sie nicht).
+      ...kennungenFelder(e),
     });
   }
   return raus;
@@ -6796,7 +7345,7 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
    Zeilen, siehe kannBewerten), rechts "+1" und das Beenden-Kreuz als
    Symbolknoepfe.
    ============================================================ */
-function AmSchauenZeile({ eintrag, busy, akzent, onWeiter, onStand, onAus, onBewerten, onAbbrechen, ausLabel, bewertenLabel, reihe = 0, vorrang = false }) {
+function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, onAus, onBewerten, onAbbrechen, ausLabel, bewertenLabel, reihe = 0, vorrang = false }) {
   const stand = fortschrittStand(eintrag);
   /* Die Eingabe von Hand — gebraucht, wenn ein Titel mitten in einer
      Staffel aufgenommen wird. Sie oeffnet sich mit einem Druck auf den
@@ -6873,6 +7422,13 @@ function AmSchauenZeile({ eintrag, busy, akzent, onWeiter, onStand, onAus, onBew
             >
               {fortschrittText(stand)}
             </button>
+          </div>
+        )}
+        {/* Weiterschauen in Stremio — bei Serien gleich die naechste
+            Folge (siehe stremioZiel). */}
+        {!offen && category && category !== "game" && (
+          <div style={{ marginTop: 8 }}>
+            <StremioKnopf entry={eintrag} category={category} mitFolge klein />
           </div>
         )}
         {stand && offen && (
@@ -7063,8 +7619,9 @@ function speichereEmpfehlungen(category, eintrag) {
    Bewertungen samt Schlagworten kommen und bei Kinderserien und Adult
    Animation zusaetzlich eine Alterspruefung durchlaufen. Ein alter
    Stand wird dadurch einmal verworfen; am Monatsrhythmus selbst aendert
-   das nichts. */
-const EMPFEHLUNGS_FASSUNG = 3;
+   das nichts. Fassung 4: Die Vorschlaege tragen feste Kennungen, die
+   Regie zaehlt nur noch bei echter Regie, und Kurzfilme fallen heraus. */
+const EMPFEHLUNGS_FASSUNG = 4;
 
 /**
  * Ist der gespeicherte Stand noch gueltig?
@@ -7314,12 +7871,17 @@ function vorschlagSchluessel(vorschlag) {
  * sie sofort verschwinden, spraenge die Liste bei jedem Klick und man
  * saehe nie eine Bestaetigung.
  */
-function sichtbareVorschlaege(vorschlaege, bekannt, vorgemerkt, grenze) {
+function sichtbareVorschlaege(vorschlaege, bekannt, vorgemerkt, grenze, bestand, category) {
   const raus = [];
   for (const v of vorschlaege) {
     if (!v || !v.title) continue;
     const schluessel = vorschlagSchluessel(v);
-    if (!schluessel.some((s) => vorgemerkt.has(s)) && schluessel.some((s) => bekannt.has(s))) {
+    /* Bekannt ist, was ueber einen Titel in dieser Kategorie passt —
+       oder, mit Bestand, was findeImBestand findet (Kennung, Titel mit
+       Jahr, Kurzform). */
+    const istBekannt =
+      schluessel.some((s) => bekannt.has(s)) || (!!bestand && !!findeImBestand(bestand, v, category));
+    if (!schluessel.some((s) => vorgemerkt.has(s)) && istBekannt) {
       continue;
     }
     raus.push(v);
@@ -7366,7 +7928,7 @@ function EmpfehlungsZeile({ vorschlag, busy, vorgemerkt, onWatchlist }) {
   );
 }
 
-function Empfehlungen({ category, profil, bekannt, busy, onWatchlist }) {
+function Empfehlungen({ category, profil, bekannt, bestand, busy, onWatchlist }) {
   const [zustand, setZustand] = useState({ laeuft: false, vorschlaege: [], hinweis: "", fehler: "" });
   // Was in diesem Durchgang vorgemerkt wurde — dieselbe Kennung wie in
   // der Titelsuche, damit der Haken am Titel haengt und nicht an der
@@ -7436,9 +7998,11 @@ function Empfehlungen({ category, profil, bekannt, busy, onWatchlist }) {
         zustand.vorschlaege,
         bekannt,
         vorgemerkt,
-        (EMPFEHLUNGEN_SICHTBAR[category] || 10) + vorgemerkt.size
+        (EMPFEHLUNGEN_SICHTBAR[category] || 10) + vorgemerkt.size,
+        bestand,
+        category
       ),
-    [zustand.vorschlaege, bekannt, vorgemerkt, category]
+    [zustand.vorschlaege, bekannt, vorgemerkt, category, bestand]
   );
 
   if (!hatProfil && !zustand.laeuft) {
@@ -7720,15 +8284,16 @@ function NeueStaffelBadge() {
 
    Statt aller Kriterien wird nur die Endnote als 0 bis 5 Sterne
    (halbe erlaubt) vergeben. Angeboten wird sie nur, wenn die
-   Sterne-Anzeige eingeschaltet ist, nur bei Film/Serie/Anime/Adult
-   Animation und nur ohne Staffeln.
+   Sterne-Anzeige eingeschaltet ist, und nur ohne Staffeln — in allen
+   acht Kategorien (frueher nur Film/Serie/Anime/Cartoons; Kinderserien,
+   Dokus, Comedy und Spiele hatten den Reiter nicht).
 
    Gespeichert wird ganz normal: Sterne x 2 geht in JEDES gespeicherte
    Kriterienfeld und ins Bauchgefuehl. Die 75/25-Formel ergibt dann
    exakt diese Endnote, und der Eintrag laesst sich spaeter ausfuehrlich
    weiterbearbeiten — die Schieber stehen auf dem einheitlichen Wert.
    ------------------------------------------------------------ */
-const SCHNELL_KATEGORIEN = ["movie", "series", "anime", "adultanim"];
+const SCHNELL_KATEGORIEN = CATEGORY_KEYS;
 
 function schnellBewertungMoeglich(category) {
   return SCHNELL_KATEGORIEN.includes(category);
@@ -8209,7 +8774,7 @@ function RatingForm({ category, categoryLabel, hinweis, initialTitle, initialPos
    unterhalb der Schwelle steht sie auf display: none und nimmt keinen
    Punkt ein. Die Rangliste in der Statistik setzt das Kennzeichen
    nicht und bleibt dadurch in jeder Breite unveraendert. */
-function AngabenZeile({ eintrag, mitImdb }) {
+function AngabenZeile({ eintrag, mitImdb, farbe }) {
   if (!unterstuetztAngaben(eintrag.category)) return null;
 
   const teile = [];
@@ -8229,7 +8794,8 @@ function AngabenZeile({ eintrag, mitImdb }) {
       style={{
         fontFamily: "'JetBrains Mono', monospace",
         fontSize: 11,
-        color: "#77746c",
+        // Heller nur auf den Podest-Plaetzen (siehe Rangliste).
+        color: farbe || "#77746c",
         marginTop: 2,
         whiteSpace: "nowrap",
         overflow: "hidden",
@@ -8607,7 +9173,7 @@ function ZaehlerFeld({ label, wert, busy, onChange }) {
   );
 }
 
-function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen }) {
+function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen, onNachComedy }) {
   const criteria = criteriaFor(category);
   const criteriaScore = entryCriteriaScore(entry, category);
   const staffeln = hasSeasons(entry) ? entry.seasons : null;
@@ -8946,6 +9512,11 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
           )}
         </div>
 
+        {category !== "game" && (
+          <div style={{ display: "flex", flexDirection: "column", marginBottom: 10 }}>
+            <StremioKnopf entry={entry} category={category} />
+          </div>
+        )}
         <div style={{ display: "flex", gap: 10 }}>
           <button
             onClick={onEdit}
@@ -8960,6 +9531,23 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             Löschen
           </button>
         </div>
+        {/* Unauffaellig darunter: Filme und Serien koennen nach Comedy
+            umziehen (siehe comedyVorbelegung). Erst das Speichern im
+            Formular wechselt die Kategorie. */}
+        {onNachComedy && NACH_COMEDY_AUS.includes(category) && (
+          <div style={{ textAlign: "center", marginTop: 14 }}>
+            <button
+              onClick={onNachComedy}
+              disabled={busy}
+              style={{
+                background: "transparent", border: "none", color: "#77746c", fontSize: 12.5,
+                cursor: busy ? "default" : "pointer", padding: "6px 8px", fontFamily: "inherit",
+              }}
+            >
+              Nach Comedy verschieben
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -9658,17 +10246,22 @@ function statsZeitText(sehzeit) {
 /* Eine Zeile der Rangliste — dasselbe Format wie ueberall:
    Rang, Poster, Titel, Endnote. */
 function RanglistenZeile({ platz, eintrag }) {
+  /* Derselbe Abstand zur Note wie in der Rangliste (gap 10): lange
+     Titel und Regienamen werden davor gekuerzt, statt an die
+     Noten-Pille zu stossen. */
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "8px 0", borderBottom: "1px solid #232326" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, padding: "8px 0", borderBottom: "1px solid #232326" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
         <span style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 12, color: "#55524c", width: 18, flexShrink: 0 }}>{platz}</span>
         <Poster url={eintrag.poster} title={eintrag.title} size={28} />
-        <div style={{ minWidth: 0 }}>
+        <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ fontSize: 13.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{eintrag.title}</div>
           <AngabenZeile eintrag={eintrag} />
         </div>
       </div>
-      <ScoreBadge score={eintrag.score} />
+      <span style={{ flexShrink: 0, display: "flex" }}>
+        <ScoreBadge score={eintrag.score} />
+      </span>
     </div>
   );
 }
@@ -13623,6 +14216,8 @@ export default function App() {
   // Der vorgemerkte Eintrag, der gerade bewertet wird.
   const [bewerteVorgemerkt, setBewerteVorgemerkt] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
+  // Der Eintrag, der gerade nach Comedy umziehen soll (Formular offen).
+  const [nachComedy, setNachComedy] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   /* Die Rueckfrage nach dem Speichern einer auffaelligen Bewertung:
      { catKey, id }, solange sie offen steht. Zurueckgesetzt wird nur
@@ -13839,6 +14434,14 @@ export default function App() {
          (aeltere Server-Antwort, Backup), gibt es keine — die Liste
          sortiert dann wie bisher. */
       reihenfolge: reihenfolgeNormalisiert(e.reihenfolge),
+      /* Feste Kennungen der Quellen (siehe ensureKennungen in
+         api/_db.js). null heisst "noch nicht bekannt" — dann traegt
+         das Nachladen sie nach. */
+      quellId: typeof e.quellId === "string" && e.quellId ? e.quellId : null,
+      tmdbId: typeof e.tmdbId === "string" && e.tmdbId ? e.tmdbId : null,
+      imdbId: typeof e.imdbId === "string" && e.imdbId ? e.imdbId : null,
+      /* Film oder Serie — nur in Dokus und Comedy, sonst null. */
+      medienart: e.medienart === "movie" || e.medienart === "tv" ? e.medienart : null,
     };
   }
 
@@ -13897,6 +14500,8 @@ export default function App() {
   const angabenAttempted = useRef(new Set());
   const genreAttempted = useRef(new Set());
   const laufzeitAttempted = useRef(new Set());
+  const kennungAttempted = useRef(new Set());
+  const regieAttempted = useRef(new Set());
   const nachladeZaehler = useRef(0);
   const zusatzZaehler = useRef(0);
 
@@ -13927,6 +14532,7 @@ export default function App() {
         const ohneAngaben = ladeOhneAngaben();
         const ohneGenre = ladeOhneGenre();
         const ohneLaufzeit = ladeOhneLaufzeit();
+        const ohneKennung = ladeOhneKennung();
 
         const offenJeKategorie = CATEGORY_KEYS.map((catKey) => {
           const liste = [];
@@ -13953,8 +14559,23 @@ export default function App() {
               laufzeitFehlt(entry) &&
               !laufzeitAttempted.current.has(entry.id) &&
               !ohneLaufzeit.has(entry.id);
-            if (!posterFehlt && !angabenFehlen && !zusatzFehlt && !laufzeitOffen) continue;
-            liste.push({ catKey, entry, posterFehlt, angabenFehlen, zusatzFehlt, laufzeitOffen });
+            /* Die festen Kennungen werden einmalig fuer den Bestand
+               nachgetragen — ueber dasselbe Kontingent wie die
+               Zusatzdaten, batch-weise mit Pausen. */
+            const kennungOffen =
+              unterstuetztAngaben(catKey) &&
+              !entry.quellId &&
+              !kennungAttempted.current.has(entry.id) &&
+              !ohneKennung.has(entry.id);
+            /* Regie in Originalschrift (etwa japanisch): einmal je
+               Besuch nachsehen, ob die Quelle eine lateinische
+               Schreibweise hat (siehe lateinischeRegie). */
+            const regieOffen =
+              unterstuetztAngaben(catKey) &&
+              regieNichtLateinisch(entry.director) &&
+              !regieAttempted.current.has(entry.id);
+            if (!posterFehlt && !angabenFehlen && !zusatzFehlt && !laufzeitOffen && !kennungOffen && !regieOffen) continue;
+            liste.push({ catKey, entry, posterFehlt, angabenFehlen, zusatzFehlt, laufzeitOffen, kennungOffen, regieOffen });
           }
           return liste;
         });
@@ -14011,13 +14632,25 @@ export default function App() {
           if (job.angabenFehlen) angabenAttempted.current.add(job.entry.id);
           if (job.zusatzFehlt) genreAttempted.current.add(job.entry.id);
           if (job.laufzeitOffen) laufzeitAttempted.current.add(job.entry.id);
+          if (job.kennungOffen) kennungAttempted.current.add(job.entry.id);
+          if (job.regieOffen) regieAttempted.current.add(job.entry.id);
 
           // Ein Aufruf deckt beides ab — Poster und Angaben stammen aus
           // demselben Treffer und koennen so nicht auseinanderfallen.
-          const gefunden = (await api.findMedia(job.entry.title, job.catKey)) || {};
+          // Fehlen NUR die Kennungen, bleibt OMDb aussen vor.
+          const nurKennung =
+            (job.kennungOffen || job.regieOffen) &&
+            !job.posterFehlt && !job.angabenFehlen && !job.zusatzFehlt && !job.laufzeitOffen;
+          const gefunden =
+            (await api.findMedia(job.entry.title, job.catKey, nurKennung, medienartVon(job.catKey, job.entry))) || {};
           if (nachladeEnde.current) return;
 
           const aenderung = {};
+
+          if (job.regieOffen) {
+            const latein = lateinischeRegie(job.entry, gefunden);
+            if (latein) aenderung.director = latein;
+          }
 
           if (job.posterFehlt) {
             // Leere Felder sind "", die Suche liefert aber null. Ohne
@@ -14110,6 +14743,18 @@ export default function App() {
             // Laufzeit gar nicht und darf den Eintrag nicht blockieren.
             const echterVersuch = gefunden.angabenVersion === ANGABEN_VERSION;
             if (echterVersuch && !minuten) merkeOhneLaufzeit(job.entry.id);
+          }
+
+          if (job.kennungOffen) {
+            /* Nur fehlende Kennungen, und nur wenn das Jahr passt (siehe
+               kennungenZumEintrag). Ohne passenden Treffer wird der
+               Eintrag gemerkt und nicht bei jedem Besuch neu gefragt. */
+            const kennungen = kennungenZumEintrag(job.entry, gefunden);
+            Object.assign(aenderung, kennungen);
+            // Dokus und Comedy: die Art aus dem Treffer, wenn sie fehlt.
+            if (!job.entry.medienart && kennungen.tmdbId) Object.assign(aenderung, medienartFeld(job.catKey, kennungen));
+            const echterVersuch = gefunden.angabenVersion === ANGABEN_VERSION;
+            if (echterVersuch && !kennungen.quellId) merkeOhneKennung(job.entry.id);
           }
 
           if (!Object.keys(aenderung).length) continue;
@@ -14646,6 +15291,33 @@ export default function App() {
     return map;
   }, [items, category, abgebrochen]);
 
+  /* Der ganze Bestand ueber alle Kategorien und Listen — fuer Suche,
+     Duplikat-Warnung und Empfehlungen (siehe findeImBestand). */
+  const bestand = useMemo(() => {
+    const noten = new Map();
+    for (const cat of CATEGORY_KEYS) {
+      for (const f of rankedByCategory[cat] || []) noten.set(f.id, f.score);
+    }
+    return bestandAufbauen(items, abgebrochen, noten);
+  }, [items, abgebrochen, rankedByCategory]);
+
+  /* Einen vorhandenen Titel aus der Trefferliste oeffnen: bewertet ->
+     Detailansicht, vorgemerkt bzw. am Schauen -> die passende Liste. */
+  function vorhandenOeffnen(ref) {
+    if (!ref || ref.abgebrochen) return;
+    if (ref.status === "bewertet") {
+      eintragOeffnen(ref.category, ref.id);
+      return;
+    }
+    setCategory(ref.category);
+    setActiveTab(ref.category);
+    setSelectedId(null);
+    setSearch("");
+    setFilterState((f) => ({ ...f, genre: "", jahrzehnt: "", regie: "", reihe: "" }));
+    setUnterReiter(ref.status === "amSchauen" ? "amschauen" : "watchlist");
+    setMode("list");
+  }
+
   // ---- CRUD ----
   async function addEntry({ title, poster, values, personal, seasons }) {
     setBusy(true);
@@ -14658,6 +15330,10 @@ export default function App() {
         // Aus der Suche uebernommenes Jahr; sonst traegt es das
         // automatische Nachladen nach.
         releaseYear: gewaehlterTreffer ? gewaehlterTreffer.year : undefined,
+        // Feste Kennungen des gewaehlten Treffers, soweit die Quelle sie kennt.
+        ...kennungenFelder(gewaehlterTreffer),
+        // Film oder Serie (nur Dokus und Comedy).
+        ...medienartFeld(category, gewaehlterTreffer),
         values,
         personal,
         seasons: seasons || [],
@@ -14683,7 +15359,7 @@ export default function App() {
      Zeilen der Trefferliste bedienbar bleiben. Ladezustand und Fehler
      gehoeren an die Zeile, die gedrueckt wurde — deshalb liefert die
      Funktion beides zurueck, statt es selbst anzuzeigen. */
-  async function watchlistHinzufuegen({ title, poster, year }) {
+  async function watchlistHinzufuegen({ title, poster, year, ...rest }) {
     const name = (title || "").trim();
     if (!name) return { ok: false, fehler: "Kein Titel." };
     try {
@@ -14693,6 +15369,8 @@ export default function App() {
         poster: poster || "",
         posterSource: poster ? "auto" : undefined,
         releaseYear: typeof year === "number" ? year : undefined,
+        ...kennungenFelder(rest),
+        ...medienartFeld(category, rest),
         watchlist: true,
       });
       setItems((prev) => ({ ...prev, [category]: [normalizeEntry(created), ...prev[category]] }));
@@ -14705,11 +15383,13 @@ export default function App() {
   /* ---- Abgebrochen ----
      Wie beim Vormerken aus der Suche liefert das Anlegen Erfolg und
      Fehler zurueck, damit die Trefferzeile sie zeigen kann. */
-  async function abgebrochenAusSuche({ title, poster }) {
+  async function abgebrochenAusSuche({ title, poster, ...rest }) {
     const name = (title || "").trim();
     if (!name) return { ok: false, fehler: "Kein Titel." };
     try {
-      const { eintrag } = await api.abgebrochenAnlegen({ category, title: name, poster: poster || "" });
+      const { eintrag } = await api.abgebrochenAnlegen({
+        category, title: name, poster: poster || "", ...kennungenFelder(rest),
+      });
       setAbgebrochen((prev) => [eintrag, ...prev]);
       return { ok: true, fehler: "" };
     } catch (e) {
@@ -14825,6 +15505,51 @@ export default function App() {
       setMode("list");
     } catch (e) {
       setSaveError("Bewertung nicht gespeichert: " + e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* Nach Comedy verschieben: erst hier, beim Speichern des Comedy-
+     Formulars, wechselt der Eintrag die Kategorie. Alles andere geht
+     unveraendert mit — Poster, Jahr, Regie, IMDb-Note, Kennungen,
+     Anzahl geschaut, Erstmals geschaut. Elo und Duelle beginnen beim
+     Startwert: Die Vergleiche stammen aus einer anderen Kategorie.
+     Staffeln schickt der Umzug nicht mit; der Server laesst sie in
+     Comedy unangetastet (siehe update in api/items.js). */
+  async function nachComedySpeichern(eintrag, { title, poster, values, personal }) {
+    const von = eintrag.category;
+    const current = (items[von] || []).find((f) => f.id === eintrag.id);
+    if (!current) return;
+    setBusy(true);
+    try {
+      const saved = await api.update(current.id, {
+        ...current,
+        category: "comedy",
+        title,
+        poster,
+        posterSource: poster && poster !== current.poster ? "manual" : current.posterSource,
+        values,
+        personal,
+        seasons: [],
+        watchCount: entryWatchCount(current),
+        medienart: von === "series" ? "tv" : "movie",
+        elo: ELO_START,
+        duels: 0,
+        siege: 0,
+      });
+      const neu = normalizeEntry(saved);
+      setItems((prev) => ({
+        ...prev,
+        [von]: (prev[von] || []).filter((f) => f.id !== current.id),
+        comedy: [neu, ...(prev.comedy || []).filter((f) => f.id !== current.id)],
+      }));
+      setSaveError("");
+      setNachComedy(null);
+      // Gleich dort weiter, wo der Eintrag jetzt steht.
+      eintragOeffnen("comedy", current.id);
+    } catch (e) {
+      setSaveError("Nicht verschoben: " + e.message);
     } finally {
       setBusy(false);
     }
@@ -15462,6 +16187,7 @@ export default function App() {
            Feld nicht und ueberspringen es. */
         abgebrochen: abgebrochen.map((e) => ({
           category: e.category, title: e.title, poster: e.poster || "", abgebrochenAm: e.abgebrochenAm,
+          ...kennungenFelder(e),
         })),
       };
       downloadFile(`bewertungen-${scopeName}-${Date.now()}.json`, JSON.stringify(payload, null, 2), "application/json");
@@ -15561,6 +16287,10 @@ export default function App() {
                    Feldliste hier ist fest, deshalb muessen sie
                    ausdruecklich darin stehen; ein `...entry` gibt es
                    an dieser Stelle bewusst nicht. */
+                /* Feste Kennungen der Quellen. Aeltere Backups haben sie
+                   nicht — dann traegt das Nachladen sie nach. */
+                ...kennungenFelder(entry),
+                ...medienartFeld(catKey, entry),
                 amSchauen: entry.amSchauen === true,
                 staffelNr:
                   typeof entry.staffelNr === "number" && entry.staffelNr >= 1
@@ -16853,9 +17583,12 @@ export default function App() {
               category={category}
               categoryLabel={catInfo.singular}
               bekannt={bekannteEintraege}
-              onWatchlist={(t) => watchlistHinzufuegen({ title: t.title, poster: t.poster, year: t.year })}
+              bestand={bestand}
+              sterne={sterneAnzeige}
+              onOeffnen={vorhandenOeffnen}
+              onWatchlist={(t) => watchlistHinzufuegen({ title: t.title, poster: t.poster, year: t.year, ...kennungenFelder(t), art: t.art })}
               onBewerten={(t) => { setGewaehlterTreffer(t); setMode("form"); }}
-              onAbgebrochen={(t) => abgebrochenAusSuche({ title: t.title, poster: t.poster })}
+              onAbgebrochen={(t) => abgebrochenAusSuche({ title: t.title, poster: t.poster, ...kennungenFelder(t) })}
               onCancel={() => setMode("list")}
             />
           )}
@@ -16879,6 +17612,20 @@ export default function App() {
               initialPoster={bewerteVorgemerkt.poster}
               onSave={(payload) => watchlistBewerten(bewerteVorgemerkt.id, payload)}
               onCancel={() => { setBewerteVorgemerkt(null); setMode("list"); }}
+            />
+          )}
+
+          {mode === "nach-comedy" && nachComedy && (
+            <RatingForm
+              category="comedy"
+              categoryLabel={(CATEGORIES.find((c) => c.key === "comedy") || {}).singular || "Comedy"}
+              hinweis={"Aus " + catInfo.label + " nach Comedy — erst beim Speichern zieht der Eintrag um. Die Duell-Wertung beginnt dort neu."}
+              initialTitle={nachComedy.title}
+              initialPoster={nachComedy.poster}
+              initialValues={comedyVorbelegung(nachComedy).values}
+              initialPersonal={comedyVorbelegung(nachComedy).personal}
+              onSave={(payload) => nachComedySpeichern(nachComedy, payload)}
+              onCancel={() => { setNachComedy(null); setMode("list"); }}
             />
           )}
 
@@ -16987,6 +17734,7 @@ export default function App() {
                   <AmSchauenZeile
                     key={f.id}
                     eintrag={f}
+                    category={category}
                     reihe={i}
                     vorrang={i < 10}
                     akzent={accent}
@@ -17074,9 +17822,10 @@ export default function App() {
                   category={category}
                   profil={empfehlungsProfil}
                   bekannt={bekannteTitel}
+                  bestand={bestand}
                   busy={busy}
                   onWatchlist={(v) =>
-                    watchlistHinzufuegen({ title: v.title, poster: v.poster, year: v.year })
+                    watchlistHinzufuegen({ title: v.title, poster: v.poster, year: v.year, ...kennungenFelder(v) })
                   }
                 />
               )}
@@ -17192,7 +17941,10 @@ export default function App() {
                           <span style={{ fontSize: 15, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.title}</span>
                           {neueStaffelIds.has(f.id) && <NeueStaffelBadge />}
                         </div>
-                        <AngabenZeile eintrag={f} mitImdb />
+                        {/* Platz 1-3: Jahr und Regie etwas heller, damit sie
+                            auf der bewegten Podest-Flaeche lesbar bleiben.
+                            Die Flaeche selbst bleibt, wie sie ist. */}
+                        <AngabenZeile eintrag={f} mitImdb farbe={rang.klasse ? PODEST_ANGABEN_FARBE : undefined} />
                       </div>
                     </div>
                     {/* Auffaellige Bewertung: das Zeichen steht als
@@ -17293,6 +18045,7 @@ export default function App() {
           onAmSchauen={(an) => amSchauenSchalten(selectedEntry.id, an)}
           onEloZuruecksetzen={() => eloZuruecksetzen(category, selectedEntry.id)}
           onVerrechnen={() => setVerrechnenOffen(selectedEntry.id)}
+          onNachComedy={() => { setNachComedy(selectedEntry); setMode("nach-comedy"); }}
         />
       )}
 
