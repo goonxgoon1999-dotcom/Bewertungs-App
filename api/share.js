@@ -30,6 +30,9 @@ export const FREIGEGEBENE_FELDER = [
   "values", "personal", "seasons", "elo",
   "watchlist", "amSchauen", "staffelNr", "folgeNr", "episodesPerSeason",
   "createdAt", "updatedAt",
+  // Manuelle Reihenfolge bei Gleichstand — damit die Rangliste hier
+  // genauso steht wie in der App.
+  "reihenfolge",
 ];
 
 /** Ein Eintrag, beschnitten auf die freigegebenen Felder. */

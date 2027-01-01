@@ -4,7 +4,7 @@ import {
   normalizeWatchCount, WATCH_COUNT_DEFAULT, genresZuText,
   normalizeElo, normalizeDuels, normalizeSiege, ELO_START,
   episodenZuText, positiveZahl, logFehler, fehlerBeschreibung,
-  normalizeStaffelNr, normalizeFolgeNr,
+  normalizeStaffelNr, normalizeFolgeNr, reihenfolgeFehler,
 } from "./_db.js";
 
 /**
@@ -316,6 +316,12 @@ export default async function handler(req, res) {
 
     if (req.method === "GET") return await list(req, res);
     if (req.method === "POST") return await create(req, res);
+    /* Reihenfolge bei Gleichstand: ein eigener, schmaler Schreibweg.
+       Er erkennt sich am Feld `reihenfolge` und faellt sonst auf das
+       bisherige Bearbeiten zurueck. */
+    if (req.method === "PATCH" && req.body && req.body.reihenfolge) {
+      return await reihenfolgeSpeichern(req, res);
+    }
     if (req.method === "PUT" || req.method === "PATCH") return await update(req, res);
     if (req.method === "DELETE") return await remove(req, res);
 
@@ -325,6 +331,47 @@ export default async function handler(req, res) {
     logFehler("API-Fehler (/api/items " + req.method + ")", err);
     return res.status(500).json({ error: "Serverfehler: " + fehlerBeschreibung(err) });
   }
+}
+
+/**
+ * PATCH /api/items  { reihenfolge: { modus, gruppe, ids: [...] } }
+ *   -> { modus, gruppe, ids: [...] }
+ *
+ * Speichert die manuelle Reihenfolge EINER Gleichstands-Gruppe: `ids`
+ * in der neuen Reihenfolge, `gruppe` der Wert (Endnote bzw. Sterne),
+ * fuer den sie gilt, `modus` die Anzeigeart ("zahl" oder "sterne").
+ *
+ * Geschrieben werden ausschliesslich die beiden Spalten des Modus —
+ * rang_zahl/rang_zahl_gruppe bzw. rang_sterne/rang_sterne_gruppe. Keine
+ * Note, kein Bauchgefuehl, kein Elo und auch nicht `updated_at`: das
+ * Umsortieren ist keine Bearbeitung des Titels. Alles in einer
+ * Anweisung, also ganz oder gar nicht.
+ */
+async function reihenfolgeSpeichern(req, res) {
+  const body = req.body.reihenfolge;
+  const fehler = reihenfolgeFehler(body);
+  if (fehler.length) return res.status(400).json({ error: fehler.join(" ") });
+
+  const { modus, gruppe, ids } = body;
+  /* Spaltennamen lassen sich nicht als Parameter einsetzen — deshalb
+     zwei feste Fassungen derselben Anweisung. */
+  const zeilen =
+    modus === "sterne"
+      ? await sql`
+          UPDATE media_items AS m
+             SET rang_sterne = v.pos - 1, rang_sterne_gruppe = ${gruppe}
+            FROM unnest(${ids}::text[]) WITH ORDINALITY AS v(id, pos)
+           WHERE m.id = v.id
+          RETURNING m.id
+        `
+      : await sql`
+          UPDATE media_items AS m
+             SET rang_zahl = v.pos - 1, rang_zahl_gruppe = ${gruppe}
+            FROM unnest(${ids}::text[]) WITH ORDINALITY AS v(id, pos)
+           WHERE m.id = v.id
+          RETURNING m.id
+        `;
+  return res.status(200).json({ modus, gruppe, ids: zeilen.map((r) => r.id) });
 }
 
 /** GET /api/items -> { movie: [...], series: [...], anime: [...], ... } */

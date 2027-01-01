@@ -812,6 +812,7 @@ vercel dev          # startet Frontend + API zusammen
 | GET | `/api/items` | Alle Einträge, nach Kategorie gruppiert |
 | POST | `/api/items` | Neuen Eintrag anlegen |
 | PUT | `/api/items?id=…` | Eintrag ändern |
+| PATCH | `/api/items` | Manuelle Reihenfolge einer Gleichstands-Gruppe speichern (`{ reihenfolge: { modus: "zahl" \| "sterne", gruppe, ids } }`) — schreibt nur die `rang_*`-Spalten |
 | DELETE | `/api/items?id=…` | Eintrag löschen |
 | GET | `/api/poster?title=…&category=…` | Poster-URL suchen, dazu Jahr, Regie, IMDb-Note, Genre, Filmreihe und Studio (`&debug=1` für Diagnose) |
 | GET | `/api/search?title=…&category=…` | Mehrere Titel-Treffer zur Auswahl beim Anlegen |
@@ -1074,6 +1075,54 @@ garantiert: `ensureBewertetAm()` hat beim Backfill die Zeilen mit
 `rated_at` noch `first_watched_at`. Für sie greift die Regel still, ohne
 Hinweis in der Anzeige; der Jahresrückblick nennt dieselben Einträge in
 seiner Fußzeile.
+
+### Reihenfolge bei Gleichstand
+
+In der Rangliste (Reiter **Bewertet**, alle Kategorien) lassen sich Titel
+mit **gleicher Bewertung** untereinander umsortieren: **lang drücken**
+(ca. 400 ms) und senkrecht ziehen. Die anderen Titel der Gruppe rücken zur
+Seite, beim Loslassen ist die neue Reihenfolge sofort gespeichert. Am
+Aussehen der Liste ändert sich dadurch nichts — es gibt keine Griffe oder
+Markierungen, nur die gerade gezogene Zeile hebt sich mit einem Schatten
+leicht ab.
+
+- **Was Gleichstand ist**, entscheidet die Anzeige: im Zahlenmodus dieselbe
+  Endnote auf zwei Nachkommastellen (z. B. zweimal 8.55), im Sternemodus
+  derselbe Sternewert mit derselben Rundung wie bei der Anzeige
+  (`sterneAusNote`).
+- **Nur innerhalb der Gruppe.** Die gezogene Zeile stößt an der oberen und
+  unteren Gruppengrenze an; ein Titel mit niedrigerem Wert kommt nie über
+  einen mit höherem. Titel ohne Gleichstand reagieren auf langes Drücken
+  gar nicht.
+- **Scrollen bleibt Scrollen.** Wandert der Finger (oder die Maus) vor
+  Ablauf der 400 ms mehr als ca. 8 px, ist es kein langer Druck. Während des
+  Ziehens scrollt die Seite am oberen und unteren Rand mit. Wo das Gerät es
+  kann, vibriert es beim Start kurz.
+- **Nur bei der Standard-Sortierung** (Bewertung hoch → niedrig), ohne
+  Suche und ohne Filter. Sonst ist Ziehen abgeschaltet — die Positionen
+  wären dort nicht aussagekräftig. Angezeigt wird die gespeicherte
+  Reihenfolge bei der Standard-Sortierung trotzdem, auch mit Filter.
+- **Zwei getrennte Reihenfolgen**: eine für den Zahlen-, eine für den
+  Sternemodus. Im Sternemodus sind die Gruppen größer, die beiden
+  beeinflussen sich nicht.
+
+Sortiert wird so: 1. Endnote bzw. Sternewert wie bisher, 2. die
+gespeicherte Position, 3. die bisherige Reihenfolge. Ohne gespeicherte
+Position bleibt alles exakt wie vorher.
+
+Gespeichert werden je Titel und Modus eine **Position** und der
+**Gruppenwert**, für den sie gilt (Spalten `rang_zahl`/`rang_zahl_gruppe`
+und `rang_sterne`/`rang_sterne_gruppe`, ergänzt von
+`ensureManuelleReihenfolge()`). Ändert sich die Bewertung eines Titels so,
+dass der Gruppenwert nicht mehr passt, wird seine Position ignoriert — er
+steht dann hinter den Titeln seiner neuen Gruppe, die eine gültige
+Position haben. Überschrieben oder gelöscht wird dabei nichts.
+
+Noten, Endnoten, Elo und alle Bewertungen bleiben unberührt. Die
+Rangnummern und die Optik der ersten zehn Plätze folgen der Liste, also
+auch der manuellen Reihenfolge. Die Top 10 gesamt in der Statistik, der
+Export und die Paarungen im Head-to-Head rechnen weiter nur nach Note. Die
+Teilen-Ansicht (`/teilen/`) zeigt dieselbe Reihenfolge, nur lesend.
 
 ### Filter
 

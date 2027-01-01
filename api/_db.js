@@ -327,6 +327,7 @@ async function init() {
   await ensureHighscores();
   await ensureAmSchauen();
   await ensureErstsichtung();
+  await ensureManuelleReihenfolge();
 
   /* Hier endet der Start. Eine frische Datenbank bleibt in allen
      Kategorien leer.
@@ -1147,6 +1148,78 @@ async function ensureErstsichtung() {
   await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS first_watched_at BIGINT`;
 }
 
+/* ----------------------------------------------------------------
+   Manuelle Reihenfolge bei Gleichstand
+
+   Titel mit gleicher Note lassen sich in der Rangliste untereinander
+   umsortieren. Das ist ein zusaetzliches Sortierkriterium und sonst
+   nichts: Noten, Bauchgefuehl, Elo und alle anderen Spalten bleiben
+   davon unberuehrt.
+
+   Je Anzeigeart gibt es ein eigenes Spaltenpaar, weil die Gruppen im
+   Sternemodus groesser sind als im Zahlenmodus:
+
+     rang_zahl / rang_zahl_gruppe      — Position und die Endnote
+                                         (2 Nachkommastellen), fuer die
+                                         sie gilt
+     rang_sterne / rang_sterne_gruppe  — Position und der Sternewert
+                                         (halbe Sterne), fuer den sie gilt
+
+   Passt der gespeicherte Gruppenwert nicht mehr zur aktuellen Note,
+   ignoriert die App die Position (siehe manuelleReihenfolge in
+   src/App.jsx). Geloescht oder umgeschrieben wird dabei nichts.
+
+   Wie alle Migrationen hier rein strukturell: vier NULL-bare Spalten
+   kommen dazu, keine bestehende Zeile wird angefasst. NULL heisst
+   "keine manuelle Position" — die Liste sortiert dann wie bisher.
+   ---------------------------------------------------------------- */
+async function ensureManuelleReihenfolge() {
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS rang_zahl INTEGER`;
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS rang_zahl_gruppe DOUBLE PRECISION`;
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS rang_sterne INTEGER`;
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS rang_sterne_gruppe DOUBLE PRECISION`;
+}
+
+/** Die beiden Anzeigearten, fuer die es eine eigene Reihenfolge gibt. */
+export const REIHENFOLGE_MODI = ["zahl", "sterne"];
+
+/* Hoechstzahl der Titel in einer Gleichstands-Gruppe, die ein
+   Speichervorgang umfassen darf — eine Grenze gegen Unsinn, keine, an
+   die eine echte Sammlung stoesst. */
+export const MAX_REIHENFOLGE_IDS = 2000;
+
+/** Eine gespeicherte Position: { pos, gruppe } oder null. */
+function reihenfolgeAus(pos, gruppe) {
+  if (pos === null || pos === undefined || gruppe === null || gruppe === undefined) return null;
+  const p = Number(pos);
+  const g = Number(gruppe);
+  if (!Number.isFinite(p) || !Number.isFinite(g)) return null;
+  return { pos: p, gruppe: g };
+}
+
+/**
+ * Pruefung der Anfrage "Reihenfolge speichern":
+ *   { modus: "zahl" | "sterne", gruppe: Zahl, ids: [id, ...] }
+ * Liefert eine Fehlerliste; leer heisst gueltig.
+ */
+export function reihenfolgeFehler(body) {
+  const fehler = [];
+  if (!body || typeof body !== "object") return ["Ungültige Anfrage."];
+  if (!REIHENFOLGE_MODI.includes(body.modus)) fehler.push("Ungültiger Modus.");
+  if (typeof body.gruppe !== "number" || !Number.isFinite(body.gruppe) || body.gruppe < 0 || body.gruppe > 100) {
+    fehler.push("Ungültiger Gruppenwert.");
+  }
+  const ids = body.ids;
+  if (!Array.isArray(ids) || ids.length < 2 || ids.length > MAX_REIHENFOLGE_IDS) {
+    fehler.push("Die Gruppe braucht mindestens zwei Titel.");
+  } else if (!ids.every((id) => typeof id === "string" && id)) {
+    fehler.push("Ungültige ID.");
+  } else if (new Set(ids).size !== ids.length) {
+    fehler.push("Doppelte ID.");
+  }
+  return fehler;
+}
+
 /* Die Episodenanzahl je Staffel steht — wie die Genres — als eine
    Zeichenkette in der Spalte: "12|12|24" heisst drei Staffeln mit 12,
    12 und 24 Folgen. Eine eigene Tabelle waere sauberer, brachte hier
@@ -1390,6 +1463,13 @@ export function rowToItem(r) {
       r.first_watched_at === null || r.first_watched_at === undefined
         ? null
         : Number(r.first_watched_at),
+    /* Manuelle Reihenfolge bei Gleichstand, je Anzeigeart. null heisst
+       "keine gespeicherte Position" — dann sortiert die Liste wie
+       bisher. */
+    reihenfolge: {
+      zahl: reihenfolgeAus(r.rang_zahl, r.rang_zahl_gruppe),
+      sterne: reihenfolgeAus(r.rang_sterne, r.rang_sterne_gruppe),
+    },
   };
 }
 
