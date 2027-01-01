@@ -1,4 +1,4 @@
-# Bewertungs-App — Filme, Serien, Anime, Kinderserien, Cartoons, Dokus, Sitcoms/Comedy, Spiele
+# Bewertungs-App — Filme, Serien, Anime, Kinderserien, Cartoons, Dokus, Comedy, Spiele
 
 Persönliche Bewertungs-App mit gewichteten Kriterien je Kategorie
 (sechs oder sieben, je nach Kategorie) + Bauchgefühl,
@@ -8,7 +8,7 @@ getrennten Rankings, Filtern, Statistik, Postern und echter Datenbank.
 - **Backend:** Vercel Serverless Functions (Ordner `api/`)
 - **Datenbank:** Neon Postgres (kostenloser Plan)
 - **Kategorien:** Filme, Serien, Anime, Kinderserien, Cartoons,
-  Dokus, Sitcoms/Comedy und Spiele — je mit eigenen Kriterien
+  Dokus, Comedy und Spiele — je mit eigenen Kriterien
 - **Poster:** automatisch über TMDB / Jikan / TVMaze / iTunes, Spiele über SteamGridDB
 - **Angaben zum Werk:** Erscheinungsjahr und Regie über TMDB, IMDb-Note als
   Vergleichswert über OMDb — überall außer bei Spielen
@@ -243,47 +243,54 @@ stehen dann auf dem einheitlichen Wert. Mit Staffeln gibt es nur die
 ausführliche Bewertung. Gilt für alle Wege ins Formular (Suche,
 Watchlist/„Am Schauen", Bearbeiten).
 
-**Dokus** (eigene Kriterien und eigene Gewichte):
+**Dokus** (zwei Kriterien plus Bauchgefühl):
 
-| Kriterium | Gewicht |
-|-----------|---------|
-| Informationsgehalt / Erkenntnisgewinn | 25 % |
-| Aufbau & Erzählweise | 20 % |
-| Protagonisten & Wirkung | 15 % |
-| Inszenierung / Bildsprache | 15 % |
-| Unterhaltung / Spannung | 10 % |
-| Glaubwürdigkeit & Recherche | 10 % |
-| Sound & Sprecher | 5 % |
+| Kriterium | Gewicht | setzt sich zusammen aus |
+|-----------|---------|-------------------------|
+| Inhalt & Erzählweise | 55 % | (Informationsgehalt×25 + Glaubwürdigkeit×10 + Aufbau×20) / 55 |
+| Darstellung & Wirkung | 45 % | (Protagonisten×15 + Inszenierung×15 + Unterhaltung×10 + Sound×5) / 45 |
 
-Wie bei Anime und Kinderserien wechselt nur die Beschriftung, nicht die
-Datenspalte: Informationsgehalt liegt in `emotion`, Aufbau in `story`,
-Protagonisten in `charaktere`, Bildsprache in `inszenierung`,
-Unterhaltung in `unterhaltung`, Glaubwürdigkeit in `schauspiel` und
-Sound in `sound`. Eine neue Spalte braucht die Kategorie damit nicht.
+Gespeichert wird weiter in den sieben Feldern: Informationsgehalt in
+`emotion`, Glaubwürdigkeit in `schauspiel`, Aufbau in `story`,
+Protagonisten in `charaktere`, dazu `inszenierung`, `unterhaltung` und
+`sound`. Alle sieben zählen mit. Eine neue Bewertung schreibt den Wert
+eines Schiebers in alle seine Felder.
 
 Einzeldokus und Doku-Serien stehen in **einem** Reiter. Staffeln gibt es
 dort nicht: Auch eine Doku-Serie bekommt genau eine Gesamtnote.
 
-**Sitcoms/Comedy** (eigene Kriterien und eigene Gewichte):
+**Comedy** (früher „Comedy"; zwei Kriterien plus Bauchgefühl):
 
-| Kriterium | Gewicht |
-|-----------|---------|
-| Humor / Gag-Dichte | 25 % |
-| Charaktere & Ensemble | 20 % |
-| Dialoge & Timing | 15 % |
-| Wiederschauwert | 15 % |
-| Story / roter Faden | 10 % |
-| Schauspiel | 10 % |
-| Musik & Sound | 5 % |
+| Kriterium | Gewicht | setzt sich zusammen aus |
+|-----------|---------|-------------------------|
+| Humor & Wiederschauwert | 55 % | (Humor×25 + Dialoge & Timing×15 + Wiederschauwert×15) / 55 |
+| Charaktere & Umsetzung | 45 % | (Charaktere×20 + Schauspiel×10) / 30 |
 
-Wie bei Anime, Kinderserien und Dokus wechselt nur die Beschriftung,
-nicht die Datenspalte: Humor liegt in `unterhaltung`, Ensemble in
-`charaktere`, Dialoge & Timing in `inszenierung`, Wiederschauwert in
-`emotion`, Story in `story`, Schauspiel in `schauspiel` und Musik in
-`sound`. Eine neue Spalte braucht die Kategorie damit nicht.
+Humor liegt in `unterhaltung`, Dialoge & Timing in `inszenierung`,
+Wiederschauwert in `emotion`. Story und Musik (`story`, `sound`) zählen
+nicht mehr mit; bei neuen Bewertungen bekommen sie den Mittelwert der
+beiden Schieber, gespeicherte Werte bleiben stehen. Der interne Schlüssel
+bleibt `comedy`, ebenso Farbe und Datenbank.
 
 Comedy-Serien und Comedy-Filme stehen in **einem** Reiter. Staffeln gibt
-es dort nicht: Auch eine Sitcom bekommt genau eine Gesamtnote.
+es dort nicht: Auch eine Sitcom bekommt genau eine Gesamtnote. Bei
+Dokus und Comedy zeigt die Suche an jedem Treffer klein „Film" oder
+„Serie", und der Eintrag merkt sich die Art (`medienart`, siehe
+`ensureMedienart`) — damit kommen Poster, Laufzeit, IMDb-Note und
+Streaming aus dem richtigen TMDB-Bereich.
+
+**Nach Comedy verschieben:** In der Detailansicht von Filmen und Serien
+steht unauffällig „Nach Comedy verschieben". Es öffnet das
+Comedy-Formular, vorausgefüllt und frei verstellbar: Humor &
+Wiederschauwert = der bisherige Wert „Unterhaltung", Charaktere &
+Umsetzung = (Charaktere×20 + Schauspiel×10) / 30, Bauchgefühl
+unverändert; bei Serien mit Staffeln aus dem bisherigen
+Gesamtdurchschnitt. Erst beim Speichern wechselt der Eintrag die
+Kategorie, Abbrechen ändert nichts. Poster, Jahr, Regie, IMDb-Note,
+Kennungen, Anzahl geschaut und „Erstmals geschaut" bleiben erhalten; Elo
+und Duelle beginnen beim Startwert. Staffel-Zeilen in der Datenbank
+bleiben unangetastet, werden in Comedy aber weder gezeigt noch
+eingerechnet.
 
 **Kinderserien** (eigene Kriterien, drei):
 
@@ -458,15 +465,15 @@ Quellen, jeweils in dieser Reihenfolge:
 | Anime | Jikan → TMDB |
 | Kinderserien | TVMaze → TMDB → iTunes |
 | Cartoons | TVMaze → TMDB → iTunes |
-| Dokus | TMDB (movie) → TMDB (tv) → iTunes |
-| Sitcoms/Comedy | TMDB (movie) → TMDB (tv) → iTunes |
+| Dokus | TMDB (movie) → TMDB (tv) → iTunes (mit bekannter Art nur der passende Bereich) |
+| Comedy | TMDB (movie) → TMDB (tv) → iTunes (mit bekannter Art nur der passende Bereich) |
 | Spiele | SteamGridDB |
 
 Kinderserien und Cartoons laufen über dieselbe Kette wie Serien:
 Für TVMaze und TMDB sind es schlicht Serien, eigene Kategorien sind sie
 nur in dieser App.
 
-Dokus und Sitcoms/Comedy fragen TMDB in **beiden** Bereichen — erst
+Dokus und Comedy fragen TMDB in **beiden** Bereichen — erst
 `movie`, dann `tv`. In beiden Reitern stehen Filme und Serien
 nebeneinander (Einzeldokus neben Doku-Serien, Comedy-Filme neben
 Comedy-Serien), und nur eine Suche über beide Bereiche findet beides.
@@ -1060,7 +1067,7 @@ einzelner Film sagt über den Geschmack nichts aus.
 | Kinderserien | TMDB `/discover/tv` | wie Serien, Profil aus der eigenen Kategorie |
 | Cartoons | TMDB `/discover/tv` | wie Serien, Profil aus der eigenen Kategorie |
 | Dokus | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
-| Sitcoms/Comedy | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
+| Comedy | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
 | Anime | Jikan `/anime` | Genres, Jahrzehnt, nach Note sortiert, Mindestnote 7, zwei Seiten je Abfrage |
 
 `with_crew` trifft jede Rolle im Stab, auch Produzenten. Deshalb zählt
@@ -2101,18 +2108,20 @@ Kriteriennote = Nostalgie×0.40 + Humor×0.30 + Intro×0.30
 Dokus:
 
 ```
-Kriteriennote = Informationsgehalt×0.25 + Aufbau×0.20
-              + Protagonisten×0.15 + Bildsprache×0.15
-              + Unterhaltung×0.10 + Glaubwürdigkeit×0.10
-              + Sound×0.05
+InhaltErzaehlweise  = (Informationsgehalt×25 + Glaubwürdigkeit×10 + Aufbau×20) / 55
+DarstellungWirkung  = (Protagonisten×15 + Inszenierung×15 + Unterhaltung×10 + Sound×5) / 45
+
+Kriteriennote = InhaltErzaehlweise×0.55 + DarstellungWirkung×0.45
 ```
 
-Sitcoms/Comedy:
+Comedy:
 
 ```
-Kriteriennote = Humor×0.25 + Ensemble×0.20 + Dialoge×0.15
-              + Wiederschauwert×0.15 + Story×0.10 + Schauspiel×0.10
-              + Musik×0.05
+HumorWiederschauwert = (Humor×25 + DialogeTiming×15 + Wiederschauwert×15) / 55
+CharaktereUmsetzung  = (Charaktere×20 + Schauspiel×10) / 30
+
+Kriteriennote = HumorWiederschauwert×0.55 + CharaktereUmsetzung×0.45
+(Story und Musik zählen nicht mehr)
 ```
 
 Spiele:

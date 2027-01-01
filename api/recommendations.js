@@ -112,7 +112,8 @@ const NOMEN = {
   // Angezeigt als "Cartoons" (frueher "Adult Animation").
   adultanim: "Cartoons",
   doku: "Dokus",
-  comedy: "Sitcoms/Comedy",
+  // Angezeigt als "Comedy" (frueher "Sitcoms/Comedy").
+  comedy: "Comedy",
 };
 
 /* ---------------------------------------------------------------- *

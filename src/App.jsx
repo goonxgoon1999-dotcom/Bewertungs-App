@@ -133,63 +133,68 @@ const KIDS_CRITERIA = [
   { key: "sound", label: "Intro & Musik", weight: 0.30, hint: "Titellied, Themen, Geräuschkulisse" },
 ];
 
-/* Dokus haben eigene Kriterien und eigene Gewichte: Bei einer Doku
-   zaehlt zuerst, was man aus ihr mitnimmt — nicht, wie gut gespielt
-   wird. Sieben Kriterien, wie bei Film/Serie/Anime.
+/* Dokus: zwei Kriterien plus Bauchgefuehl, nach demselben Prinzip wie
+   bei Filmen und Spielen. Gespeichert wird weiterhin in den sieben
+   Feldern von Film, Serie und Anime (siehe DOKU_KEYS in api/_db.js) —
+   jedes Kriterium setzt sich aus mehreren davon zusammen, im
+   Verhaeltnis der frueheren Gewichte:
 
-   Wie bei Anime und Kinderserien wechselt nur die Beschriftung, nicht
-   die Datenspalte: gespeichert wird weiterhin in den sieben Feldern
-   von Film, Serie und Anime (siehe DOKU_KEYS in api/_db.js). Damit
-   braucht auch diese Kategorie keine einzige neue Spalte.
+     Inhalt & Erzählweise   55 %  = (informationsgehalt x 25
+                                     + glaubwuerdigkeit x 10 + aufbau x 20) / 55
+     Darstellung & Wirkung  45 %  = (protagonisten x 15 + inszenierung x 15
+                                     + unterhaltung x 10 + sound x 5) / 45
 
-     emotion      -> "Informationsgehalt / Erkenntnisgewinn"
-     story        -> "Aufbau & Erzählweise"
-     charaktere   -> "Protagonisten & Wirkung"
-     inszenierung -> "Inszenierung / Bildsprache"
-     unterhaltung -> "Unterhaltung / Spannung"
-     schauspiel   -> "Glaubwürdigkeit & Recherche"
-     sound        -> "Sound & Sprecher"
+   Die Felder dahinter: informationsgehalt = emotion, glaubwuerdigkeit =
+   schauspiel, aufbau = story, protagonisten = charaktere. Alle sieben
+   zaehlen weiter mit; es entfaellt keines. Frueher sieben einzelne
+   Kriterien (Informationsgehalt 25 %, Aufbau 20 %, Protagonisten 15 %,
+   Inszenierung 15 %, Unterhaltung 10 %, Glaubwürdigkeit 10 %, Sound 5 %).
 
    Staffeln gibt es hier bewusst nicht: Auch eine Doku-Serie bekommt
    genau eine Gesamtnote (siehe SEASON_CATEGORIES). */
 const DOKU_CRITERIA = [
-  { key: "emotion", label: "Informationsgehalt / Erkenntnisgewinn", weight: 0.25, hint: "Was bleibt an Wissen? Neue Einsichten, Tiefe des Themas" },
-  { key: "story", label: "Aufbau & Erzählweise", weight: 0.20, hint: "Roter Faden, Dramaturgie, Tempo" },
-  { key: "charaktere", label: "Protagonisten & Wirkung", weight: 0.15, hint: "Wer kommt zu Wort? Nähe, Glaubwürdigkeit, Präsenz" },
-  { key: "inszenierung", label: "Inszenierung / Bildsprache", weight: 0.15, hint: "Kamera, Schnitt, Archivmaterial, Atmosphäre" },
-  { key: "unterhaltung", label: "Unterhaltung / Spannung", weight: 0.10, hint: "Wie fesselnd ist es trotz Sachthema?" },
-  { key: "schauspiel", label: "Glaubwürdigkeit & Recherche", weight: 0.10, hint: "Quellen, Einordnung, Ausgewogenheit" },
-  { key: "sound", label: "Sound & Sprecher", weight: 0.05, hint: "Musik, Geräuschkulisse, Kommentarstimme" },
+  {
+    key: "emotion", label: "Inhalt & Erzählweise", weight: 0.55,
+    hint: "Informationsgehalt, Glaubwürdigkeit & Recherche — Aufbau, roter Faden, Dramaturgie",
+    teile: [{ key: "emotion", anteil: 25 }, { key: "schauspiel", anteil: 10 }, { key: "story", anteil: 20 }],
+  },
+  {
+    key: "charaktere", label: "Darstellung & Wirkung", weight: 0.45,
+    hint: "Protagonisten, Inszenierung & Bildsprache — Spannung, Sound & Sprecher",
+    teile: [
+      { key: "charaktere", anteil: 15 }, { key: "inszenierung", anteil: 15 },
+      { key: "unterhaltung", anteil: 10 }, { key: "sound", anteil: 5 },
+    ],
+  },
 ];
 
-/* Sitcoms/Comedy haben eigene Kriterien und eigene Gewichte: Bei einer
-   Comedy zaehlt zuerst, ob sie zum Lachen bringt — nicht, wie tief die
-   Handlung reicht. Sieben Kriterien, wie bei Film/Serie/Anime.
+/* Comedy: zwei Kriterien plus Bauchgefuehl, gleiches Prinzip.
+   Gespeichert wird weiterhin in den sieben Feldern (siehe COMEDY_KEYS
+   in api/_db.js):
 
-   Wie bei Anime, Kinderserien und Dokus wechselt nur die Beschriftung,
-   nicht die Datenspalte: gespeichert wird weiterhin in den sieben
-   Feldern von Film, Serie und Anime (siehe COMEDY_KEYS in api/_db.js).
-   Damit braucht auch diese Kategorie keine einzige neue Spalte.
+     Humor & Wiederschauwert  55 %  = (humor x 25 + dialoge_timing x 15
+                                       + wiederschauwert x 15) / 55
+     Charaktere & Umsetzung   45 %  = (charaktere x 20 + schauspiel x 10) / 30
 
-     unterhaltung -> "Humor / Gag-Dichte"
-     charaktere   -> "Charaktere & Ensemble"
-     inszenierung -> "Dialoge & Timing"
-     emotion      -> "Wiederschauwert"
-     story        -> "Story / roter Faden"
-     schauspiel   -> "Schauspiel"
-     sound        -> "Musik & Sound"
+   Die Felder dahinter: humor = unterhaltung, dialoge_timing =
+   inszenierung, wiederschauwert = emotion. Story und Musik (story,
+   sound) zaehlen nicht mehr mit (siehe ENTFALLENE_FELDER). Frueher
+   sieben einzelne Kriterien.
 
    Ein gemeinsamer Reiter fuer Comedy-Serien und Comedy-Filme. Staffeln
    gibt es hier bewusst nicht: Auch eine Sitcom bekommt genau eine
    Gesamtnote (siehe SEASON_CATEGORIES). */
 const COMEDY_CRITERIA = [
-  { key: "unterhaltung", label: "Humor / Gag-Dichte", weight: 0.25, hint: "Wie oft und wie gut wird gelacht? Tempo der Pointen" },
-  { key: "charaktere", label: "Charaktere & Ensemble", weight: 0.20, hint: "Figuren, Eigenheiten, Zusammenspiel der Truppe" },
-  { key: "inszenierung", label: "Dialoge & Timing", weight: 0.15, hint: "Wortwitz, Schlagfertigkeit, Rhythmus der Szenen" },
-  { key: "emotion", label: "Wiederschauwert", weight: 0.15, hint: "Läuft es nebenbei immer wieder? Zitierbarkeit" },
-  { key: "story", label: "Story / roter Faden", weight: 0.10, hint: "Handlung und Aufbau über die Folgen hinweg" },
-  { key: "schauspiel", label: "Schauspiel", weight: 0.10, hint: "Leistungen, Chemie, Performance" },
-  { key: "sound", label: "Musik & Sound", weight: 0.05, hint: "Titellied, Musik, Geräuschkulisse" },
+  {
+    key: "unterhaltung", label: "Humor & Wiederschauwert", weight: 0.55,
+    hint: "Gag-Dichte, Dialoge & Timing — läuft es immer wieder, Zitierbarkeit",
+    teile: [{ key: "unterhaltung", anteil: 25 }, { key: "inszenierung", anteil: 15 }, { key: "emotion", anteil: 15 }],
+  },
+  {
+    key: "charaktere", label: "Charaktere & Umsetzung", weight: 0.45,
+    hint: "Figuren, Ensemble, Zusammenspiel — Schauspiel, Chemie",
+    teile: [{ key: "charaktere", anteil: 20 }, { key: "schauspiel", anteil: 10 }],
+  },
 ];
 
 /* Spiele: zwei Kriterien. Story & Charaktere im Verhaeltnis 25:15,
@@ -226,6 +231,7 @@ const ENTFALLENE_FELDER = {
   anime: AV_ENTFALLEN,
   adultanim: AV_ENTFALLEN,
   kids: ["story", "charaktere", "inszenierung"],
+  comedy: ["story", "sound"],
   game: ["gameplay", "wiederspielwert", "sound"],
 };
 
@@ -328,7 +334,9 @@ const CATEGORIES = [
      bleiben die von adultanim. */
   { key: "adultanim", label: "Cartoons", singular: "Cartoon" },
   { key: "doku", label: "Dokus", singular: "Doku" },
-  { key: "comedy", label: "Sitcoms/Comedy", singular: "Sitcom/Comedy" },
+  /* Angezeigt als "Comedy" (frueher "Sitcoms/Comedy"). Nur der Name
+     hat sich geaendert: Schluessel, Datenbank und Farbe bleiben. */
+  { key: "comedy", label: "Comedy", singular: "Comedy" },
   { key: "game", label: "Spiele", singular: "Spiel" },
 ];
 
@@ -828,6 +836,59 @@ function entryPersonal(entry) {
   const summe = brauchbar.reduce((s, sn) => s + seasonWeight(sn), 0);
   if (!brauchbar.length || summe <= 0) return null;
   return brauchbar.reduce((s, sn) => s + sn.personal * seasonWeight(sn), 0) / summe;
+}
+
+/* ------------------------------------------------------------
+   Nach Comedy verschieben
+
+   Filme und Serien, die eigentlich Komoedien sind, ziehen nach Comedy
+   um, ohne neu angelegt zu werden. Vorausgefuellt wird das Comedy-
+   Formular so:
+
+     Humor & Wiederschauwert = der bisherige Wert "unterhaltung"
+     Charaktere & Umsetzung  = (charaktere x 20 + schauspiel x 10) / 30
+     Bauchgefuehl            = unveraendert
+
+   Die Felder charaktere und schauspiel bleiben dafuer einfach stehen —
+   das Kriterium rechnet genau diese Formel. Die Humor-Gruppe
+   (unterhaltung, inszenierung, emotion) bekommt den alten
+   Unterhaltungswert. Story und Sound bleiben, wie sie gespeichert sind;
+   in Comedy zaehlen sie nicht mit.
+
+   Bei Serien mit Staffelbewertung zaehlt der bisherige
+   Gesamtdurchschnitt: je Feld das nach Staffelgewicht gemittelte, beim
+   Bauchgefuehl dasselbe wie in der Detailansicht (entryPersonal).
+   ------------------------------------------------------------ */
+const NACH_COMEDY_AUS = ["movie", "series"];
+
+/** Gemittelter Wert eines Feldes ueber die Staffeln (nach Gewicht). */
+function staffelFeldMittel(entry, key) {
+  const brauchbar = entry.seasons.filter((sn) => sn.values && typeof sn.values[key] === "number");
+  const summe = brauchbar.reduce((s, sn) => s + seasonWeight(sn), 0);
+  if (!brauchbar.length || summe <= 0) return null;
+  return brauchbar.reduce((s, sn) => s + sn.values[key] * seasonWeight(sn), 0) / summe;
+}
+
+/** -> { values, personal } fuer das Comedy-Formular. */
+function comedyVorbelegung(entry) {
+  const feld = (key) => {
+    const v = hasSeasons(entry) ? staffelFeldMittel(entry, key) : entry.values && entry.values[key];
+    return typeof v === "number" ? Math.round(v * 100) / 100 : null;
+  };
+  const humor = feld("unterhaltung");
+  return {
+    values: {
+      unterhaltung: humor,
+      inszenierung: humor,
+      emotion: humor,
+      charaktere: feld("charaktere"),
+      schauspiel: feld("schauspiel"),
+      // Bleiben, wie sie sind — in Comedy zaehlen sie nicht mit.
+      story: feld("story"),
+      sound: feld("sound"),
+    },
+    personal: entryPersonal(entry),
+  };
 }
 
 /** Leere Staffel mit den Werten eines Eintrags vorbelegen. */
@@ -3976,13 +4037,15 @@ const api = {
   },
   /* Ein Aufruf liefert alles, was automatisch ermittelt wird: Poster,
      Breitbild und — ausser bei Spielen — Jahr, Regie und IMDb-Note. */
-  async findMedia(title, category, nurKennung) {
+  async findMedia(title, category, nurKennung, art) {
     const res = await fetch(
       "/api/poster?title=" + encodeURIComponent(title) +
         "&category=" + encodeURIComponent(category) +
         "&v=" + ANGABEN_VERSION +
         // Nur Kennungen: der Server laesst dann OMDb aus (Tageslimit).
-        (nurKennung ? "&nurKennung=1" : "")
+        (nurKennung ? "&nurKennung=1" : "") +
+        // Film oder Serie (Dokus, Comedy): nur der passende Bereich.
+        (art === "movie" || art === "tv" ? "&art=" + art : "")
     );
     if (!res.ok) return null;
     return res.json();
@@ -5714,6 +5777,30 @@ function kennungenFelder(x) {
   return raus;
 }
 
+/* Kategorien, in denen Filme und Serien nebeneinander stehen. */
+const FILM_UND_SERIE = ["doku", "comedy"];
+
+/**
+ * Film oder Serie ('movie' | 'tv') eines Treffers oder Eintrags — nur in
+ * Dokus und Comedy, sonst undefined. Kommt aus dem Feld selbst, aus der
+ * Art des Suchtreffers oder aus der TMDB-Kennung.
+ */
+function medienartVon(category, x) {
+  if (!FILM_UND_SERIE.includes(category) || !x) return undefined;
+  for (const wert of [x.medienart, x.art]) if (wert === "movie" || wert === "tv") return wert;
+  for (const k of [x.tmdbId, x.quellId]) {
+    const m = typeof k === "string" ? /^tmdb:(movie|tv):/.exec(k) : null;
+    if (m) return m[1];
+  }
+  return undefined;
+}
+
+/** { medienart } zum Mitschicken, oder nichts. */
+function medienartFeld(category, x) {
+  const art = medienartVon(category, x);
+  return art ? { medienart: art } : {};
+}
+
 /** Die Quelle einer Kennung: "tmdb:movie", "tvmaze", "mal", "imdb". */
 function kennungsQuelle(kennung) {
   return /^tt\d/.test(kennung) ? "imdb" : kennung.replace(/:\d+$/, "");
@@ -5862,7 +5949,7 @@ function bestandStatusText(ref, category, sterne) {
  * Ein globales `busy` gibt es hier bewusst nicht mehr: ein laufender
  * Vorgang in einer Zeile darf die anderen nicht sperren.
  */
-function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, vorhanden, vorhandenText, onOeffnen, onWatchlist, onBewerten, onAbgebrochen }) {
+function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, vorhanden, vorhandenText, onOeffnen, artLabel, onWatchlist, onBewerten, onAbgebrochen }) {
   return (
     <div style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "10px 0", borderBottom: "1px solid #232326" }}>
       <Poster url={treffer.poster} title={treffer.title} size={40} />
@@ -5884,9 +5971,12 @@ function TrefferZeile({ treffer, vorgemerkt, abgelegt = false, langsam, fehler, 
         >
           {treffer.title}
         </div>
-        {treffer.year && (
+        {(treffer.year || artLabel) && (
           <div style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 11, color: "#77746c", marginTop: 2 }}>
             {treffer.year}
+            {/* In Dokus und Comedy: klein, ob es ein Film oder eine Serie ist. */}
+            {treffer.year && artLabel ? " · " : ""}
+            {artLabel}
           </div>
         )}
         {/* Fehlermeldung an der Zeile, nicht oben am Bildschirmrand. */}
@@ -6215,6 +6305,7 @@ function NeuerEintrag({ category, categoryLabel, bekannt, bestand, sterne = fals
                 treffer={t}
                 vorhanden={!!schonDa && !vorgemerkt.has(kandidatSchluessel(t)) && !abgelegt.has(kandidatSchluessel(t))}
                 vorhandenText={bestandStatusText(schonDa, category, sterne)}
+                artLabel={medienartVon(category, t) === "tv" ? "Serie" : medienartVon(category, t) === "movie" ? "Film" : null}
                 onOeffnen={schonDa && !schonDa.abgebrochen && onOeffnen ? () => onOeffnen(schonDa) : undefined}
                 vorgemerkt={vorgemerkt.has(kandidatSchluessel(t))}
                 abgelegt={abgelegt.has(kandidatSchluessel(t))}
@@ -6575,6 +6666,15 @@ function anbieterFuer(streaming, id, region) {
  * Spielen gehoert. Bewertetes und Vorgemerktes gleichermassen — beide
  * zeigen die Anbieter an.
  */
+/* Die feste TMDB-Kennung eines Eintrags (siehe ensureKennungen), in
+   der Form des Streaming-Endpunkts: Art und Zahl. So kommt Streaming
+   aus der richtigen Quelle, ohne dass ueber den Titel gesucht wird. */
+function tmdbTeile(eintrag) {
+  const k = eintrag && (eintrag.tmdbId || eintrag.quellId);
+  const m = typeof k === "string" ? /^tmdb:(movie|tv):(\d+)$/.exec(k) : null;
+  return m ? { art: m[1], id: m[2] } : { art: null, id: null };
+}
+
 function streamingAnfrage(items, streaming, region, sichtbar = CATEGORY_KEYS) {
   const bekannt = (streaming && streaming.stand) || {};
   const raus = [];
@@ -6591,8 +6691,8 @@ function streamingAnfrage(items, streaming, region, sichtbar = CATEGORY_KEYS) {
         title: eintrag.title,
         // Die Kennung aus einem frueheren Durchgang spart die Suche.
         // Sie haengt nicht an der Region und gilt deshalb fuer beide.
-        quellArt: (frueher && frueher.quellArt) || null,
-        quellId: (frueher && frueher.quellId) || null,
+        quellArt: (frueher && frueher.quellArt) || tmdbTeile(eintrag).art,
+        quellId: (frueher && frueher.quellId) || tmdbTeile(eintrag).id,
       });
     }
   }
@@ -8874,7 +8974,7 @@ function ZaehlerFeld({ label, wert, busy, onChange }) {
   );
 }
 
-function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen }) {
+function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen, onNachComedy }) {
   const criteria = criteriaFor(category);
   const criteriaScore = entryCriteriaScore(entry, category);
   const staffeln = hasSeasons(entry) ? entry.seasons : null;
@@ -9227,6 +9327,23 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             Löschen
           </button>
         </div>
+        {/* Unauffaellig darunter: Filme und Serien koennen nach Comedy
+            umziehen (siehe comedyVorbelegung). Erst das Speichern im
+            Formular wechselt die Kategorie. */}
+        {onNachComedy && NACH_COMEDY_AUS.includes(category) && (
+          <div style={{ textAlign: "center", marginTop: 14 }}>
+            <button
+              onClick={onNachComedy}
+              disabled={busy}
+              style={{
+                background: "transparent", border: "none", color: "#77746c", fontSize: 12.5,
+                cursor: busy ? "default" : "pointer", padding: "6px 8px", fontFamily: "inherit",
+              }}
+            >
+              Nach Comedy verschieben
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -13890,6 +14007,8 @@ export default function App() {
   // Der vorgemerkte Eintrag, der gerade bewertet wird.
   const [bewerteVorgemerkt, setBewerteVorgemerkt] = useState(null);
   const [selectedId, setSelectedId] = useState(null);
+  // Der Eintrag, der gerade nach Comedy umziehen soll (Formular offen).
+  const [nachComedy, setNachComedy] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   /* Die Rueckfrage nach dem Speichern einer auffaelligen Bewertung:
      { catKey, id }, solange sie offen steht. Zurueckgesetzt wird nur
@@ -14112,6 +14231,8 @@ export default function App() {
       quellId: typeof e.quellId === "string" && e.quellId ? e.quellId : null,
       tmdbId: typeof e.tmdbId === "string" && e.tmdbId ? e.tmdbId : null,
       imdbId: typeof e.imdbId === "string" && e.imdbId ? e.imdbId : null,
+      /* Film oder Serie — nur in Dokus und Comedy, sonst null. */
+      medienart: e.medienart === "movie" || e.medienart === "tv" ? e.medienart : null,
     };
   }
 
@@ -14301,7 +14422,8 @@ export default function App() {
           // Fehlen NUR die Kennungen, bleibt OMDb aussen vor.
           const nurKennung =
             job.kennungOffen && !job.posterFehlt && !job.angabenFehlen && !job.zusatzFehlt && !job.laufzeitOffen;
-          const gefunden = (await api.findMedia(job.entry.title, job.catKey, nurKennung)) || {};
+          const gefunden =
+            (await api.findMedia(job.entry.title, job.catKey, nurKennung, medienartVon(job.catKey, job.entry))) || {};
           if (nachladeEnde.current) return;
 
           const aenderung = {};
@@ -14405,6 +14527,8 @@ export default function App() {
                Eintrag gemerkt und nicht bei jedem Besuch neu gefragt. */
             const kennungen = kennungenZumEintrag(job.entry, gefunden);
             Object.assign(aenderung, kennungen);
+            // Dokus und Comedy: die Art aus dem Treffer, wenn sie fehlt.
+            if (!job.entry.medienart && kennungen.tmdbId) Object.assign(aenderung, medienartFeld(job.catKey, kennungen));
             const echterVersuch = gefunden.angabenVersion === ANGABEN_VERSION;
             if (echterVersuch && !kennungen.quellId) merkeOhneKennung(job.entry.id);
           }
@@ -14984,6 +15108,8 @@ export default function App() {
         releaseYear: gewaehlterTreffer ? gewaehlterTreffer.year : undefined,
         // Feste Kennungen des gewaehlten Treffers, soweit die Quelle sie kennt.
         ...kennungenFelder(gewaehlterTreffer),
+        // Film oder Serie (nur Dokus und Comedy).
+        ...medienartFeld(category, gewaehlterTreffer),
         values,
         personal,
         seasons: seasons || [],
@@ -15020,6 +15146,7 @@ export default function App() {
         posterSource: poster ? "auto" : undefined,
         releaseYear: typeof year === "number" ? year : undefined,
         ...kennungenFelder(rest),
+        ...medienartFeld(category, rest),
         watchlist: true,
       });
       setItems((prev) => ({ ...prev, [category]: [normalizeEntry(created), ...prev[category]] }));
@@ -15154,6 +15281,51 @@ export default function App() {
       setMode("list");
     } catch (e) {
       setSaveError("Bewertung nicht gespeichert: " + e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* Nach Comedy verschieben: erst hier, beim Speichern des Comedy-
+     Formulars, wechselt der Eintrag die Kategorie. Alles andere geht
+     unveraendert mit — Poster, Jahr, Regie, IMDb-Note, Kennungen,
+     Anzahl geschaut, Erstmals geschaut. Elo und Duelle beginnen beim
+     Startwert: Die Vergleiche stammen aus einer anderen Kategorie.
+     Staffeln schickt der Umzug nicht mit; der Server laesst sie in
+     Comedy unangetastet (siehe update in api/items.js). */
+  async function nachComedySpeichern(eintrag, { title, poster, values, personal }) {
+    const von = eintrag.category;
+    const current = (items[von] || []).find((f) => f.id === eintrag.id);
+    if (!current) return;
+    setBusy(true);
+    try {
+      const saved = await api.update(current.id, {
+        ...current,
+        category: "comedy",
+        title,
+        poster,
+        posterSource: poster && poster !== current.poster ? "manual" : current.posterSource,
+        values,
+        personal,
+        seasons: [],
+        watchCount: entryWatchCount(current),
+        medienart: von === "series" ? "tv" : "movie",
+        elo: ELO_START,
+        duels: 0,
+        siege: 0,
+      });
+      const neu = normalizeEntry(saved);
+      setItems((prev) => ({
+        ...prev,
+        [von]: (prev[von] || []).filter((f) => f.id !== current.id),
+        comedy: [neu, ...(prev.comedy || []).filter((f) => f.id !== current.id)],
+      }));
+      setSaveError("");
+      setNachComedy(null);
+      // Gleich dort weiter, wo der Eintrag jetzt steht.
+      eintragOeffnen("comedy", current.id);
+    } catch (e) {
+      setSaveError("Nicht verschoben: " + e.message);
     } finally {
       setBusy(false);
     }
@@ -15894,6 +16066,7 @@ export default function App() {
                 /* Feste Kennungen der Quellen. Aeltere Backups haben sie
                    nicht — dann traegt das Nachladen sie nach. */
                 ...kennungenFelder(entry),
+                ...medienartFeld(catKey, entry),
                 amSchauen: entry.amSchauen === true,
                 staffelNr:
                   typeof entry.staffelNr === "number" && entry.staffelNr >= 1
@@ -17189,7 +17362,7 @@ export default function App() {
               bestand={bestand}
               sterne={sterneAnzeige}
               onOeffnen={vorhandenOeffnen}
-              onWatchlist={(t) => watchlistHinzufuegen({ title: t.title, poster: t.poster, year: t.year, ...kennungenFelder(t) })}
+              onWatchlist={(t) => watchlistHinzufuegen({ title: t.title, poster: t.poster, year: t.year, ...kennungenFelder(t), art: t.art })}
               onBewerten={(t) => { setGewaehlterTreffer(t); setMode("form"); }}
               onAbgebrochen={(t) => abgebrochenAusSuche({ title: t.title, poster: t.poster, ...kennungenFelder(t) })}
               onCancel={() => setMode("list")}
@@ -17215,6 +17388,20 @@ export default function App() {
               initialPoster={bewerteVorgemerkt.poster}
               onSave={(payload) => watchlistBewerten(bewerteVorgemerkt.id, payload)}
               onCancel={() => { setBewerteVorgemerkt(null); setMode("list"); }}
+            />
+          )}
+
+          {mode === "nach-comedy" && nachComedy && (
+            <RatingForm
+              category="comedy"
+              categoryLabel={(CATEGORIES.find((c) => c.key === "comedy") || {}).singular || "Comedy"}
+              hinweis={"Aus " + catInfo.label + " nach Comedy — erst beim Speichern zieht der Eintrag um. Die Duell-Wertung beginnt dort neu."}
+              initialTitle={nachComedy.title}
+              initialPoster={nachComedy.poster}
+              initialValues={comedyVorbelegung(nachComedy).values}
+              initialPersonal={comedyVorbelegung(nachComedy).personal}
+              onSave={(payload) => nachComedySpeichern(nachComedy, payload)}
+              onCancel={() => { setNachComedy(null); setMode("list"); }}
             />
           )}
 
@@ -17630,6 +17817,7 @@ export default function App() {
           onAmSchauen={(an) => amSchauenSchalten(selectedEntry.id, an)}
           onEloZuruecksetzen={() => eloZuruecksetzen(category, selectedEntry.id)}
           onVerrechnen={() => setVerrechnenOffen(selectedEntry.id)}
+          onNachComedy={() => { setNachComedy(selectedEntry); setMode("nach-comedy"); }}
         />
       )}
 

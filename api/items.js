@@ -326,7 +326,8 @@ function kennungenQuery(id, body) {
     UPDATE media_items SET
       quell_id = CASE WHEN ${k.quellIdDa}::boolean THEN ${k.quellId}::text ELSE quell_id END,
       tmdb_id  = CASE WHEN ${k.tmdbIdDa}::boolean THEN ${k.tmdbId}::text ELSE tmdb_id END,
-      imdb_id  = CASE WHEN ${k.imdbIdDa}::boolean THEN ${k.imdbId}::text ELSE imdb_id END
+      imdb_id  = CASE WHEN ${k.imdbIdDa}::boolean THEN ${k.imdbId}::text ELSE imdb_id END,
+      medienart = CASE WHEN ${k.medienartDa}::boolean THEN ${k.medienart}::text ELSE medienart END
     WHERE id = ${id}
     RETURNING *
   `;
@@ -407,7 +408,11 @@ async function list(req, res) {
   const grouped = Object.fromEntries(CATEGORIES.map((c) => [c, []]));
   for (const r of rows) {
     const item = rowToItem(r);
-    item.seasons = staffeln.get(r.id) || [];
+    /* Staffeln gibt es nur in den Staffel-Kategorien. Eine Serie, die
+       nach Comedy umgezogen ist, behaelt ihre Staffel-Zeilen in der
+       Datenbank (siehe update) — gezeigt und eingerechnet werden sie
+       dort aber nicht. */
+    item.seasons = supportsSeasons(item.category) ? staffeln.get(r.id) || [] : [];
     if (grouped[item.category]) grouped[item.category].push(item);
   }
   return res.status(200).json(grouped);
@@ -599,7 +604,11 @@ async function update(req, res) {
       RETURNING *
     `,
     ...(kennungen ? [kennungen] : []),
-    ...seasonQueries(id, body.category, body.seasons, vorhandene),
+    /* Ohne Staffel-Unterstuetzung werden die Staffeln nicht angefasst:
+       Zieht eine Serie nach Comedy um, bleiben ihre Staffel-Zeilen
+       unangetastet in der Datenbank. Fuer alle anderen Kategorien ohne
+       Staffeln aendert das nichts — dort gibt es keine. */
+    ...(supportsSeasons(body.category) ? seasonQueries(id, body.category, body.seasons, vorhandene) : []),
   ]);
 
   // Mit Kennungen steht die vollstaendige Zeile in der zweiten Antwort.
@@ -607,7 +616,7 @@ async function update(req, res) {
   if (!rows.length) return res.status(404).json({ error: "Eintrag nicht gefunden." });
 
   const gespeichert = rowToItem(rows[0]);
-  gespeichert.seasons = await seasonsOf(id, body.category);
+  gespeichert.seasons = supportsSeasons(body.category) ? await seasonsOf(id, body.category) : [];
   return res.status(200).json(gespeichert);
 }
 

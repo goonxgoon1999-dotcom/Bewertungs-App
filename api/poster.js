@@ -1090,13 +1090,21 @@ export default async function handler(req, res) {
      api/_db.js): dann bleibt OMDb aussen vor — dessen Tageslimit ist
      knapp, und fuer die Kennungen braucht es OMDb nicht. */
   const nurKennung = req.query.nurKennung === "1";
+  /* Film oder Serie — nur bei Dokus und Comedy (siehe ensureMedienart
+     in api/_db.js). Ist es bekannt, wird nur der passende TMDB-Bereich
+     gefragt: "Rush Hour" ist sonst ebenso gut die Serie von 2016. */
+  const art =
+    (category === "doku" || category === "comedy") && (req.query.art === "movie" || req.query.art === "tv")
+      ? req.query.art
+      : null;
 
   if (!title) return res.status(400).json({ error: "title fehlt." });
 
   // Der Cache-Schluessel traegt die Fassung der Angaben mit. Ohne das
   // wuerden nach einer Erweiterung noch tagelang alte Antworten aus dem
   // CDN ausgeliefert, in denen die neuen Felder schlicht fehlen.
-  const cacheKey = ANGABEN_VERSION + "::" + category + "::" + (nurKennung ? "kennung::" : "") + title.toLowerCase();
+  const cacheKey =
+    ANGABEN_VERSION + "::" + category + "::" + (art ? art + "::" : "") + (nurKennung ? "kennung::" : "") + title.toLowerCase();
   // Im Diagnose-Modus wird der Cache übersprungen — sonst käme eine
   // Antwort ohne jede Information darüber, was die Quellen gesagt haben.
   if (!debug && CACHE.has(cacheKey)) {
@@ -1137,10 +1145,10 @@ export default async function handler(req, res) {
        das Netz darunter. */
     chain = [];
     if (hasTmdb) {
-      chain.push(() => fromTmdb(title, "movie"));
-      chain.push(() => fromTmdb(title, "tv"));
+      if (art !== "tv") chain.push(() => fromTmdb(title, "movie"));
+      if (art !== "movie") chain.push(() => fromTmdb(title, "tv"));
     }
-    chain.push(() => fromItunes(title, "movie"));
+    if (art !== "tv") chain.push(() => fromItunes(title, "movie"));
   } else {
     // Filme laufen jetzt über TMDB; iTunes bleibt als Netz darunter.
     // Kein TVMaze — TVMaze kennt ausschließlich Serien.

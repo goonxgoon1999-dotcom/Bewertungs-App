@@ -270,7 +270,7 @@ const ALLE = [
   { key: "kids", label: "Kinderserien" },
   { key: "adultanim", label: "Cartoons" },
   { key: "doku", label: "Dokus" },
-  { key: "comedy", label: "Sitcoms/Comedy" },
+  { key: "comedy", label: "Comedy" },
   { key: "game", label: "Spiele" },
 ];
 
@@ -297,7 +297,7 @@ test("Das Blatt bietet jede sichtbare Kategorie mit Namen und Anzahl", () => {
 
 test("Auch die laengsten Namen stehen vollstaendig da", () => {
   const markup = blatt(ALLE, "movie", {});
-  for (const lang of ["Cartoons", "Sitcoms/Comedy", "Kinderserien"]) {
+  for (const lang of ["Cartoons", "Comedy", "Kinderserien"]) {
     assert.ok(markup.includes(lang), lang + " gehoert ungekuerzt ins Blatt");
   }
   /* Untereinander, nicht nebeneinander: nichts kann abgeschnitten
@@ -311,7 +311,7 @@ test("Die aktuelle Kategorie ist markiert, die uebrigen nicht", () => {
   assert.equal(zeilen.length, 8);
   const markiert = zeilen.filter((z) => z.includes('aria-pressed="true"'));
   assert.equal(markiert.length, 1, "genau eine Zeile ist die aktuelle");
-  assert.ok(markiert[0].includes("Sitcoms/Comedy"));
+  assert.ok(markiert[0].includes("Comedy"));
   assert.match(markiert[0], /background:var\(--accent, #C9A227\)/, "in der Kategoriefarbe");
 });
 
@@ -322,7 +322,7 @@ test("Ausgeblendete Kategorien werden gar nicht erst angeboten", () => {
   const markup = blatt(zwei, "movie", { movie: 166, game: 12 });
   assert.equal(markup.split("<button").length - 1, 2, "zwei sichtbare, zwei Zeilen");
   assert.ok(markup.includes("Filme") && markup.includes("Spiele"));
-  for (const weg of ["Anime", "Dokus", "Cartoons", "Sitcoms/Comedy", "Kinderserien"]) {
+  for (const weg of ["Anime", "Dokus", "Cartoons", "Comedy", "Kinderserien"]) {
     assert.ok(!markup.includes(weg), weg + " ist ausgeblendet und gehoert nicht ins Blatt");
   }
 });

@@ -85,7 +85,9 @@ async function tmdbSuche(title, kind) {
           // "The Return of the First Avenger".
           isTv ? hit.original_name : hit.original_title
         ),
-        { quellId: kennung, tmdbId: kennung }
+        // `art`: Film oder Serie — in Dokus und Comedy steht beides
+        // nebeneinander, die App zeigt es klein an und merkt es sich.
+        { quellId: kennung, tmdbId: kennung, art: isTv ? "tv" : "movie" }
       );
     })
     .filter((e) => e.title);
@@ -244,10 +246,14 @@ async function fromItunes(title) {
   return hits
     .filter((hit) => hit && hit.trackName)
     .map((hit) =>
-      eintrag(
-        hit.trackName,
-        jahrAus(hit.releaseDate),
-        hit.artworkUrl100 ? hit.artworkUrl100.replace("100x100bb", "600x600bb") : null
+      mitKennungen(
+        eintrag(
+          hit.trackName,
+          jahrAus(hit.releaseDate),
+          hit.artworkUrl100 ? hit.artworkUrl100.replace("100x100bb", "600x600bb") : null
+        ),
+        // Die iTunes-Suche fragt ausschliesslich Filme ab.
+        { art: "movie" }
       )
     );
 }

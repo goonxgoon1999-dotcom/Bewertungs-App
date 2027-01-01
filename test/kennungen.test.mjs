@@ -117,8 +117,8 @@ test("Anlegen mit Kennungen: eine UPDATE-Anweisung in derselben Transaktion, ung
   assert.equal(res.status_, 201);
   const k = anweisungen.filter((a) => /quell_id = CASE/.test(a.text));
   assert.equal(k.length, 1);
-  // Werte: quellIdDa, quellId, tmdbIdDa, tmdbId, imdbIdDa, imdbId, id
-  assert.deepEqual(k[0].werte, [true, "tmdb:movie:671", false, null, true, null, k[0].werte[6]]);
+  // Werte: quellIdDa, quellId, tmdbIdDa, tmdbId, imdbIdDa, imdbId, medienartDa, medienart, id
+  assert.deepEqual(k[0].werte, [true, "tmdb:movie:671", false, null, true, null, false, null, k[0].werte[8]]);
   assert.equal(res.body.quellId, "tmdb:movie:5", "Antwort aus der vollstaendigen Zeile");
 });
 

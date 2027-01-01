@@ -330,6 +330,7 @@ async function init() {
   await ensureManuelleReihenfolge();
   await ensureAbgebrochen();
   await ensureKennungen();
+  await ensureMedienart();
 
   /* Hier endet der Start. Eine frische Datenbank bleibt in allen
      Kategorien leer.
@@ -1211,6 +1212,26 @@ async function ensureKennungen() {
   await sql`ALTER TABLE abgebrochen ADD COLUMN IF NOT EXISTS imdb_id TEXT`;
 }
 
+/* ----------------------------------------------------------------
+   Film oder Serie — bei Dokus und Comedy
+
+   In diesen beiden Reitern stehen Filme und Serien nebeneinander
+   (Rush Hour neben The Office). Damit Laufzeit, IMDb-Note und
+   Streaming aus der richtigen Quelle kommen, merkt sich der Eintrag,
+   welche Art er ist: 'movie' oder 'tv'. Leer heisst "nicht bekannt" —
+   dann bleibt es bei der bisherigen Suche ueber beide Bereiche.
+
+   Rein ergaenzend: eine Spalte kommt dazu, keine Zeile wird angefasst.
+   ---------------------------------------------------------------- */
+async function ensureMedienart() {
+  await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS medienart TEXT`;
+}
+
+/** 'movie' | 'tv' | null */
+export function medienartFeld(wert) {
+  return wert === "movie" || wert === "tv" ? wert : null;
+}
+
 /** Gueltige Formen der drei Kennungen; alles andere wird zu null. */
 const QUELL_ID_FORM = /^(?:tmdb:(?:movie|tv):\d+|tvmaze:\d+|mal:\d+)$/;
 const TMDB_ID_FORM = /^tmdb:(?:movie|tv):\d+$/;
@@ -1232,13 +1253,17 @@ function kennungFeld(wert, form) {
 export function kennungenAusAnfrage(body) {
   const b = body || {};
   return {
-    mitgeschickt: b.quellId !== undefined || b.tmdbId !== undefined || b.imdbId !== undefined,
+    mitgeschickt:
+      b.quellId !== undefined || b.tmdbId !== undefined || b.imdbId !== undefined || b.medienart !== undefined,
     quellId: kennungFeld(b.quellId, QUELL_ID_FORM),
     tmdbId: kennungFeld(b.tmdbId, TMDB_ID_FORM),
     imdbId: kennungFeld(b.imdbId, IMDB_ID_FORM),
     quellIdDa: b.quellId !== undefined,
     tmdbIdDa: b.tmdbId !== undefined,
     imdbIdDa: b.imdbId !== undefined,
+    // Film oder Serie (nur Dokus/Comedy, siehe ensureMedienart).
+    medienart: medienartFeld(b.medienart),
+    medienartDa: b.medienart !== undefined,
   };
 }
 
@@ -1249,6 +1274,11 @@ export function kennungenAusZeile(r) {
     tmdbId: (r && r.tmdb_id) || null,
     imdbId: (r && r.imdb_id) || null,
   };
+}
+
+/** Zeile -> 'movie' | 'tv' | null. */
+export function medienartAusZeile(r) {
+  return medienartFeld(r && r.medienart);
 }
 
 /* ----------------------------------------------------------------
@@ -1572,6 +1602,8 @@ export function rowToItem(r) {
     /* Feste Kennungen der Quellen (siehe ensureKennungen). null heisst
        "noch nicht bekannt". */
     ...kennungenAusZeile(r),
+    /* Film oder Serie — nur bei Dokus und Comedy gesetzt. */
+    medienart: medienartAusZeile(r),
     reihenfolge: {
       zahl: reihenfolgeAus(r.rang_zahl, r.rang_zahl_gruppe),
       sterne: reihenfolgeAus(r.rang_sterne, r.rang_sterne_gruppe),
