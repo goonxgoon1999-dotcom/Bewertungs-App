@@ -328,6 +328,7 @@ async function init() {
   await ensureAmSchauen();
   await ensureErstsichtung();
   await ensureManuelleReihenfolge();
+  await ensureAbgebrochen();
 
   /* Hier endet der Start. Eine frische Datenbank bleibt in allen
      Kategorien leer.
@@ -1146,6 +1147,34 @@ async function ensureAmSchauen() {
    ---------------------------------------------------------------- */
 async function ensureErstsichtung() {
   await sql`ALTER TABLE media_items ADD COLUMN IF NOT EXISTS first_watched_at BIGINT`;
+}
+
+/* ----------------------------------------------------------------
+   Abgebrochen — Titel, die nach kurzem Reinschauen abgebrochen wurden
+
+   Eine eigene, kleine Tabelle und bewusst KEINE Spalte an media_items:
+   Was hier steht, ist kein Eintrag der Sammlung. Ranglisten, Statistik,
+   Minispiele, Rang-Punkte, Jahresrueckblick, Watchlist-Zeitaufwand und
+   die Teilen-Ansicht lesen ausschliesslich media_items — und sehen
+   abgebrochene Titel damit gar nicht erst.
+
+   Gespeichert wird nur, was die Liste zeigt: Titel, Poster, Kategorie
+   und wann abgebrochen wurde. Keine Note, kein Fortschritt, keine
+   Notiz.
+
+   Wie alle Migrationen hier rein ergaenzend: eine neue Tabelle, keine
+   bestehende Tabelle oder Zeile wird angefasst.
+   ---------------------------------------------------------------- */
+async function ensureAbgebrochen() {
+  await sql`
+    CREATE TABLE IF NOT EXISTS abgebrochen (
+      id             TEXT PRIMARY KEY,
+      category       TEXT NOT NULL,
+      title          TEXT NOT NULL,
+      poster         TEXT NOT NULL DEFAULT '',
+      abgebrochen_am BIGINT NOT NULL
+    )
+  `;
 }
 
 /* ----------------------------------------------------------------

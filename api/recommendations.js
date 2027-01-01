@@ -109,7 +109,8 @@ const NOMEN = {
   series: "Serien",
   anime: "Anime",
   kids: "Kinderserien",
-  adultanim: "Adult Animation",
+  // Angezeigt als "Cartoons" (frueher "Adult Animation").
+  adultanim: "Cartoons",
   doku: "Dokus",
   comedy: "Sitcoms/Comedy",
 };

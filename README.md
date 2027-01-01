@@ -1,4 +1,4 @@
-# Bewertungs-App — Filme, Serien, Anime, Kinderserien, Adult Animation, Dokus, Sitcoms/Comedy, Spiele
+# Bewertungs-App — Filme, Serien, Anime, Kinderserien, Cartoons, Dokus, Sitcoms/Comedy, Spiele
 
 Persönliche Bewertungs-App mit gewichteten Kriterien je Kategorie
 (sechs oder sieben, je nach Kategorie) + Bauchgefühl,
@@ -7,7 +7,7 @@ getrennten Rankings, Filtern, Statistik, Postern und echter Datenbank.
 - **Frontend:** React + Vite
 - **Backend:** Vercel Serverless Functions (Ordner `api/`)
 - **Datenbank:** Neon Postgres (kostenloser Plan)
-- **Kategorien:** Filme, Serien, Anime, Kinderserien, Adult Animation,
+- **Kategorien:** Filme, Serien, Anime, Kinderserien, Cartoons,
   Dokus, Sitcoms/Comedy und Spiele — je mit eigenen Kriterien
 - **Poster:** automatisch über TMDB / Jikan / TVMaze / iTunes, Spiele über SteamGridDB
 - **Angaben zum Werk:** Erscheinungsjahr und Regie über TMDB, IMDb-Note als
@@ -140,6 +140,18 @@ gleich: 75 % Kriterien-Note + 25 % Bauchgefühl, dazu der Duell-Zuschlag
 aus dem Minispiel „Head-to-Head". Ohne gespieltes Duell ist der Zuschlag
 exakt 0 — Formel und Herleitung stehen dort und unter „Berechnung".
 
+**Cartoons** hieß früher „Adult Animation". Geändert hat sich nur der
+angezeigte Name: Der interne Schlüssel bleibt `adultanim`, ebenso
+Datenbank, Kategoriefarbe (Blau), Kriterien und alle gespeicherten
+Bewertungen. In der Kategorie stehen familienfreundliche Cartoons
+(Avatar, Gravity Falls) neben solchen für Erwachsene (Rick and Morty,
+BoJack Horseman). Die Empfehlungen grenzen die Kategorie aber noch nach
+der alten Lesart ab: Ihr Filter in `api/recommendations.js`
+(`kategoriePassung`) lässt unter Cartoons nur Titel mit
+Erwachsenen-Freigabe oder -Schlagworten durch und sortiert Titel mit
+Kinderfreigabe (TV-Y bis TV-PG, FSK 0/6) aus — familienfreundliche
+Cartoons werden dort also derzeit nicht vorgeschlagen.
+
 Gewechselt wird über den **Kategorie-Knopf** direkt unter dem
 Kopfbereich. Er läuft über die volle Breite und zeigt links den Namen
 der offenen Kategorie, dahinter kleiner die Anzahl ihrer bewerteten
@@ -164,7 +176,7 @@ Die Statistik ist keine Kategorie und steht deshalb nicht im Blatt:
 Sie öffnet sich über das Balkendiagramm-Symbol oben rechts im
 Kopfbereich.
 
-**Filme, Serien, Anime und Adult Animation** (identische Felder und Gewichte, zwei Kriterien):
+**Filme, Serien, Anime und Cartoons** (identische Felder und Gewichte, zwei Kriterien):
 
 | Kriterium | Gewicht | verrechnet aus den gespeicherten Feldern |
 |-----------|---------|------------------------------------------|
@@ -189,7 +201,7 @@ damit der Datensatz stimmig bleibt; ein schon gespeicherter Wert bleibt
 beim Bearbeiten stehen. Die Formel der Endnote (75 % Kriterien-Note +
 25 % Bauchgefühl) bleibt unverändert.
 
-Bei **Anime** und **Adult Animation** heißt das zweite Kriterium
+Bei **Anime** und **Cartoons** heißt das zweite Kriterium
 **Synchronstimme & Animation**. Das ist reine Beschriftung — dieselben
 Datenfelder, dieselben Gewichte, dieselben gespeicherten Werte.
 
@@ -221,7 +233,7 @@ Hinweis: Wie die App selbst ist auch `/api/share` ohne Anmeldung
 erreichbar — wer die Adresse kennt, kann die Sammlung lesen.
 
 **Schnell-Bewertung mit Sternen.** Ist die Sterne-Anzeige an, bietet das
-Bewertungsformular bei Filmen, Serien, Anime und Adult Animation oben
+Bewertungsformular bei Filmen, Serien, Anime und Cartoons oben
 zwei Reiter: „Ausführlich" (Vorgabe, alle Kriterien-Schieber) und
 „Schnell (Sterne)". Dort werden nur 0 bis 5 Sterne vergeben (halbe
 erlaubt: linke Hälfte eines Sterns antippen). Sterne × 2 geht in jedes
@@ -360,7 +372,7 @@ gewollt:
   Sichtbarkeit. Sie sind die Sicherung, da darf nichts fehlen. Das gilt
   für „Alles exportieren" als JSON wie als CSV.
 
-### Staffeln (Serien, Anime, Kinderserien, Adult Animation)
+### Staffeln (Serien, Anime, Kinderserien, Cartoons)
 
 Alle Serienarten lassen sich optional in Staffeln unterteilen. Jede
 Staffel hat dieselben Kriterien wie der Eintrag selbst, ein eigenes Bauchgefühl und
@@ -445,12 +457,12 @@ Quellen, jeweils in dieser Reihenfolge:
 | Serien | TVMaze → TMDB → iTunes |
 | Anime | Jikan → TMDB |
 | Kinderserien | TVMaze → TMDB → iTunes |
-| Adult Animation | TVMaze → TMDB → iTunes |
+| Cartoons | TVMaze → TMDB → iTunes |
 | Dokus | TMDB (movie) → TMDB (tv) → iTunes |
 | Sitcoms/Comedy | TMDB (movie) → TMDB (tv) → iTunes |
 | Spiele | SteamGridDB |
 
-Kinderserien und Adult Animation laufen über dieselbe Kette wie Serien:
+Kinderserien und Cartoons laufen über dieselbe Kette wie Serien:
 Für TVMaze und TMDB sind es schlicht Serien, eigene Kategorien sind sie
 nur in dieser App.
 
@@ -811,6 +823,10 @@ vercel dev          # startet Frontend + API zusammen
 |---------|------|-------|
 | GET | `/api/items` | Alle Einträge, nach Kategorie gruppiert |
 | POST | `/api/items` | Neuen Eintrag anlegen |
+| GET | `/api/items?liste=abgebrochen` | Die Liste „Abgebrochen" (`{ eintraege }`) |
+| POST | `/api/items?liste=abgebrochen` | Abgebrochen ablegen: neu (`{ category, title, poster }`) oder aus Watchlist/Am Schauen (`{ vonId }`, nur vorgemerkte Einträge) |
+| POST | `/api/items?liste=abgebrochen&aktion=zurueck` | Zurück in die Watchlist (`{ id }`) |
+| DELETE | `/api/items?liste=abgebrochen&id=…` | Endgültig löschen |
 | PUT | `/api/items?id=…` | Eintrag ändern |
 | PATCH | `/api/items` | Manuelle Reihenfolge einer Gleichstands-Gruppe speichern (`{ reihenfolge: { modus: "zahl" \| "sterne", gruppe, ids } }`) — schreibt nur die `rang_*`-Spalten |
 | DELETE | `/api/items?id=…` | Eintrag löschen |
@@ -835,6 +851,35 @@ Alle Eingaben werden serverseitig validiert: Titel darf nicht leer sein,
 alle Werte müssen zwischen 0 und 10 liegen, Kategorie muss gültig sein.
 
 ---
+
+## Abgebrochen
+
+Für Titel, die nach kurzem Reinschauen abgebrochen wurden: keine Note,
+kein Ranking, nur eine Liste. Sie steht als **„Abgebrochen (Anzahl)"**
+im Daten-Panel (Zahnrad) — ein gemeinsamer Bereich für alle Kategorien,
+nach Kategorie gruppiert, neueste zuerst, in gedämpfter Optik. Die
+Unter-Reiter Bewertet / Am Schauen / Watchlist bleiben unverändert.
+
+- **Hinein** kommt ein Titel über die kleine Aktion „Abbrechen" in der
+  Watchlist und in „Am Schauen" (er verlässt dabei die Liste) oder beim
+  Hinzufügen über die Suche mit „Abgebrochen". In „Am Schauen" steht die
+  Aktion nur an vorgemerkten Einträgen: Ein bewerteter Titel beim
+  Rewatch behält seine Note und kann nicht nach „Abgebrochen" wandern.
+- **In der Liste** gibt es je Titel „Zurück in die Watchlist" (bei
+  Spielen: in den Backlog) und „Endgültig löschen" mit Rückfrage.
+- **Gespeichert** werden nur Titel, Poster, Kategorie und das Datum —
+  in einer eigenen Tabelle `abgebrochen` (angelegt von
+  `ensureAbgebrochen()`), nicht in `media_items`. Verschoben wird in
+  einer einzigen Anweisung, also ganz oder gar nicht.
+- **Zählt nirgends mit:** Ranglisten, Statistik, Top 10 gesamt,
+  Rang-Punkte, Minispiele, Jahresrückblick und Watchlist-Zeitaufwand
+  lesen nur die Sammlung. Auch die Teilen-Ansicht zeigt die Liste nicht.
+- **Gilt als bekannt:** Abgebrochene Titel werden nicht mehr
+  vorgeschlagen, und die Suche warnt beim erneuten Hinzufügen („hast du
+  bereits abgebrochen").
+- **Backup:** Der JSON-Export enthält die Liste im Feld `abgebrochen`.
+  Ältere Backups ohne dieses Feld lassen sich unverändert einspielen;
+  beim Import werden bereits vorhandene Titel nicht doppelt angelegt.
 
 ## Watchlist
 
@@ -979,7 +1024,7 @@ einzelner Film sagt über den Geschmack nichts aus.
 | Filme | TMDB `/discover/movie` | Genre-Kombination, Genres einzeln, Jahrzehnt, `with_crew` (Regie), `with_companies` (Studio) |
 | Serien | TMDB `/discover/tv` | Genre-Kombination, Genres einzeln, Jahrzehnt |
 | Kinderserien | TMDB `/discover/tv` | wie Serien, Profil aus der eigenen Kategorie |
-| Adult Animation | TMDB `/discover/tv` | wie Serien, Profil aus der eigenen Kategorie |
+| Cartoons | TMDB `/discover/tv` | wie Serien, Profil aus der eigenen Kategorie |
 | Dokus | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
 | Sitcoms/Comedy | TMDB `/discover/movie` | Profil aus der eigenen Kategorie |
 | Anime | Jikan `/anime` | Genres, Jahrzehnt, nach Note sortiert, Mindestnote 7, zwei Seiten je Abfrage |
@@ -1992,7 +2037,7 @@ wäre schlicht falsch.
 
 ## Berechnung
 
-Filme, Serien, Anime und Adult Animation:
+Filme, Serien, Anime und Cartoons:
 
 ```
 StoryCharaktere          = (Story×25 + Charaktere×20) / 45
