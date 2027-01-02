@@ -596,6 +596,73 @@ function einstellungDesignText(key) {
   return DESIGN_NACH_KEY[designLesen(key)].label;
 }
 
+/* ============================================================
+   LAYOUTS — vier waehlbare Aufteilungen (Etappe 3)
+
+   Unabhaengig vom Design frei kombinierbar. "Klassisch" ist die
+   Vorgabe und bleibt exakt wie bisher. Die neuen Layouts sind nur
+   neue Ansichten auf vorhandene Daten und fuehren in die vorhandenen
+   Bildschirme (Detailansicht, Formular, Statistik, Minispiele,
+   Daten-Panel) — gerechnet wird mit den vorhandenen Funktionen.
+
+   - Poster-Wand: "Bewertet" als Poster-Raster statt Liste.
+   - Regale und Bento-Start: eigene Startseite, kompakter Kopf und
+     eine feste Leiste (Start, Bibliothek, Statistik, Mehr); ab 960px
+     steht diese Navigation oben im Kopf.
+
+   Die Nur-Lese-Ansicht /teilen kennt keine Layouts.
+   ============================================================ */
+const LAYOUT_SCHLUESSEL = "bewertungsapp.layout";
+const LAYOUT_STANDARD = "klassisch";
+
+const LAYOUTS = [
+  { key: "klassisch", label: "Klassisch", beschreibung: "Rangliste, großer Bildkopf", start: false },
+  { key: "poster", label: "Poster-Wand", beschreibung: "Bewertet als Poster-Raster", start: false },
+  { key: "regale", label: "Regale", beschreibung: "Start mit Regalen je Kategorie", start: true },
+  { key: "bento", label: "Bento-Start", beschreibung: "Start aus Kacheln", start: true },
+];
+const LAYOUT_NACH_KEY = Object.fromEntries(LAYOUTS.map((l) => [l.key, l]));
+
+function layoutLesen(roh) {
+  return LAYOUT_NACH_KEY[roh] ? roh : LAYOUT_STANDARD;
+}
+
+function ladeLayout() {
+  try {
+    return layoutLesen(window.localStorage.getItem(LAYOUT_SCHLUESSEL));
+  } catch (e) {
+    return LAYOUT_STANDARD;
+  }
+}
+
+function speichereLayout(key) {
+  try {
+    window.localStorage.setItem(LAYOUT_SCHLUESSEL, key);
+  } catch (e) {
+    // Ohne localStorage gilt die Wahl nur fuer diesen Besuch.
+  }
+}
+
+/** Hat das Layout eine eigene Startseite samt Leiste? */
+function layoutMitStart(key) {
+  return !!LAYOUT_NACH_KEY[layoutLesen(key)].start;
+}
+
+/** Zusammenfassung der Zeile "Layout" im Daten-Panel. */
+function einstellungLayoutText(key) {
+  return LAYOUT_NACH_KEY[layoutLesen(key)].label;
+}
+
+/* Welcher Punkt der Leiste gerade gilt. Die Minispiele haben keinen
+   eigenen Punkt — sie liegen im Kopf; dort ist keiner hervorgehoben. */
+function navigationAktiv({ showExport, activeTab }) {
+  if (showExport) return "mehr";
+  if (activeTab === "start") return "start";
+  if (activeTab === "stats") return "statistik";
+  if (activeTab === "minigames") return null;
+  return "bibliothek";
+}
+
 /* Akzentfarbe je Kategorie. Sie faerbt nur Bedienelemente —
    Notenfarben (scoreToColor) bleiben davon unberuehrt, weil sie die
    Hoehe der Bewertung codieren und nicht die Kategorie. */
@@ -11696,8 +11763,10 @@ function UebungsmodusSchalter({ an, onAendern }) {
   );
 }
 
-function MinispielePage({ ranked, watchlist, duellZahlen, onDuell, onBewerten, fehler }) {
-  const [spiel, setSpiel] = useState(null);
+function MinispielePage({ ranked, watchlist, duellZahlen, onDuell, onBewerten, fehler, startSpiel = null }) {
+  /* startSpiel: direkt in ein Spiel (Bento-Kachel "Was schau ich?");
+     ohne Angabe die Uebersicht wie bisher. */
+  const [spiel, setSpiel] = useState(startSpiel);
   /* Der eingestellte Schalter — er sagt, wie das NAECHSTE Spiel
      laeuft. Was schon laeuft, richtet sich nach `uebungLaeuft`. */
   const [uebung, setUebung] = useState(ladeUebungsmodus);
@@ -14172,7 +14241,7 @@ function RangIcon({ stufe, groesse = 18 }) {
 }
 
 /* Der Rang unter dem Titel: Zeichen und Name in der Rangfarbe. */
-function RangChip({ xp, onClick }) {
+function RangChip({ xp, onClick, stil }) {
   const { rang } = rangFuer(xp);
   return (
     <button
@@ -14186,6 +14255,7 @@ function RangChip({ xp, onClick }) {
         border: "1px solid " + mitDeckkraft(rang.farbe, 0.55),
         color: rang.farbe, cursor: "pointer", fontFamily: "inherit",
         fontSize: 12.5, fontWeight: 700, lineHeight: 1,
+        ...stil,
       }}
     >
       <RangIcon stufe={rang} groesse={14} />
@@ -14330,12 +14400,12 @@ const XP_HINWEIS_MS = 1800;
    Rueckmeldung im Duell: kurz da, dann von selbst wieder weg. Sie
    liegt unter den Overlays (zIndex 100), damit sie ein offenes Blatt
    nicht ueberdeckt. */
-function XpHinweis({ punkte, farbe }) {
+function XpHinweis({ punkte, farbe, unten = 26 }) {
   return (
     <div
       aria-live="polite"
       style={{
-        position: "fixed", left: 0, right: 0, bottom: 26, zIndex: 90,
+        position: "fixed", left: 0, right: 0, bottom: unten, zIndex: 90,
         display: "flex", justifyContent: "center", pointerEvents: "none",
       }}
     >
@@ -14348,6 +14418,375 @@ function XpHinweis({ punkte, farbe }) {
       >
         +{xpText(punkte)} XP
       </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   LAYOUT-BAUSTEINE — Einstellung, Navigation, Zurueck-Geste
+   ============================================================ */
+
+/* Eine kleine Skizze je Layout. Sie zeichnet mit den Variablen des
+   gerade gewaehlten Designs — so sieht man zugleich, wie die
+   Kombination aussieht. */
+function LayoutVorschau({ layout }) {
+  const flaeche = "var(--surface, #1D1D21)";
+  const linie = "var(--line, #232326)";
+  const akzent = "var(--accent, var(--app-accent, #C9A227))";
+  const block = (extra) => ({ display: "block", borderRadius: 2, background: flaeche, ...extra });
+  let inhalt;
+  if (layout === "klassisch") {
+    inhalt = (
+      <>
+        <span style={block({ height: 14, background: "var(--surface-2, #141416)" })} />
+        {[0, 1, 2].map((i) => (
+          <span key={i} style={{ display: "flex", gap: 3, marginTop: 4, alignItems: "center" }}>
+            <span style={block({ width: 6, height: 8 })} />
+            <span style={block({ flex: 1, height: 3, background: linie })} />
+            <span style={block({ width: 10, height: 5, background: akzent })} />
+          </span>
+        ))}
+      </>
+    );
+  } else if (layout === "poster") {
+    inhalt = (
+      <>
+        <span style={block({ height: 10, background: "var(--surface-2, #141416)" })} />
+        <span style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 2, marginTop: 3 }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={block({ height: 12, background: i === 0 ? akzent : flaeche })} />)}
+        </span>
+      </>
+    );
+  } else if (layout === "regale") {
+    inhalt = (
+      <>
+        <span style={block({ height: 12, background: "var(--surface-2, #141416)" })} />
+        {[0, 1].map((r) => (
+          <span key={r} style={{ display: "flex", gap: 2, marginTop: 3 }}>
+            {[0, 1, 2, 3].map((i) => <span key={i} style={block({ width: 9, height: 10, background: r === 0 && i === 0 ? akzent : flaeche })} />)}
+          </span>
+        ))}
+      </>
+    );
+  } else {
+    inhalt = (
+      <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
+        <span style={block({ gridColumn: "1 / 3", height: 9 })} />
+        <span style={block({ height: 9, background: akzent })} />
+        <span style={block({ height: 9 })} />
+        <span style={block({ height: 9 })} />
+        <span style={block({ height: 9 })} />
+      </span>
+    );
+  }
+  const mitLeiste = layoutMitStart(layout);
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "flex", flexDirection: "column", height: 58, boxSizing: "border-box",
+        borderRadius: "var(--r6, 6px)", background: "var(--bg, #17171A)", border: "1px solid " + linie,
+        padding: 5, overflow: "hidden",
+      }}
+    >
+      <span style={{ flex: 1, minHeight: 0 }}>{inhalt}</span>
+      {mitLeiste && <span style={{ display: "block", height: 4, marginTop: 3, borderRadius: 2, background: linie }} />}
+    </span>
+  );
+}
+
+function LayoutEinstellung({ wahl, onAendern }) {
+  return (
+    <div>
+      <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 12 }}>
+        Die Aufteilung der App. Frei kombinierbar mit jedem Design; Daten,
+        Detailansicht und Bewertungsformular bleiben dieselben.
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 8 }}>
+        {LAYOUTS.map((l) => {
+          const an = l.key === wahl;
+          return (
+            <button
+              key={l.key}
+              type="button"
+              aria-pressed={an}
+              onClick={() => onAendern(l.key)}
+              style={{
+                textAlign: "left", padding: 8, borderRadius: "var(--r8, 8px)", cursor: "pointer",
+                background: "var(--surface-2, #141416)", fontFamily: "inherit", color: "var(--text, #EDEAE3)",
+                border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+                boxShadow: an ? "0 0 0 1px var(--accent, var(--app-accent, #C9A227))" : "none",
+              }}
+            >
+              <LayoutVorschau layout={l.key} />
+              <span style={{ display: "block", fontSize: 13, fontWeight: 700, marginTop: 8 }}>{l.label}</span>
+              <span style={{ display: "block", fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 2 }}>{l.beschreibung}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* Haus fuer "Start". */
+function IconStart() {
+  return (
+    <svg viewBox="0 0 24 24" style={symbolBasis} aria-hidden="true" focusable="false">
+      <path d="M4 11.5 12 5l8 6.5" />
+      <path d="M6.5 10v9.5h11V10" />
+    </svg>
+  );
+}
+
+/* Drei Buchruecken fuer "Bibliothek". */
+function IconBibliothek() {
+  return (
+    <svg viewBox="0 0 24 24" style={symbolBasis} aria-hidden="true" focusable="false">
+      <rect x="4" y="5" width="4" height="14" rx="1" />
+      <rect x="10" y="5" width="4" height="14" rx="1" />
+      <path d="m16 6.6 3.4-.9 3 12.4-3.4.9z" />
+    </svg>
+  );
+}
+
+const NAVIGATION_PUNKTE = [
+  { key: "start", label: "Start", Icon: IconStart },
+  { key: "bibliothek", label: "Bibliothek", Icon: IconBibliothek },
+  { key: "statistik", label: "Statistik", Icon: IconStatistik },
+  { key: "mehr", label: "Mehr", Icon: IconZahnrad },
+];
+
+/* Hoehe der unteren Leiste ohne den Abstand zur Gestenleiste. */
+const UNTERE_LEISTE_HOEHE = 58;
+
+/* Die feste Leiste unten (nur Regale und Bento-Start, unter 960px).
+   Sie liegt unter Blaettern und Detailansicht (zIndex 40 gegen 50 und
+   100) und verschwindet bei offener Tastatur. */
+function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
+  if (versteckt) return null;
+  return (
+    <nav
+      className="untere-leiste"
+      aria-label="Hauptnavigation"
+      style={{
+        position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 40,
+        background: "var(--sheet, var(--surface, #1D1D21))",
+        borderTop: "1px solid var(--line, #232326)",
+        paddingBottom: "env(safe-area-inset-bottom, 0px)",
+      }}
+    >
+      <div style={{ display: "flex", maxWidth: 720, margin: "0 auto" }}>
+        {NAVIGATION_PUNKTE.map(({ key, label, Icon }) => {
+          const an = aktiv === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onWaehlen(key)}
+              aria-current={an ? "page" : undefined}
+              style={{
+                flex: "1 1 0", height: UNTERE_LEISTE_HOEHE, background: "transparent", border: "none",
+                display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
+                color: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
+                fontFamily: "inherit", fontSize: 11, fontWeight: an ? 700 : 500, cursor: "pointer", padding: 0,
+              }}
+            >
+              <Icon />
+              <span>{label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+/* Dieselben vier Punkte ab 960px oben im Kopf. */
+function KopfNavigation({ aktiv, onWaehlen }) {
+  return (
+    <nav aria-label="Hauptnavigation" style={{ display: "flex", gap: 4 }}>
+      {NAVIGATION_PUNKTE.map(({ key, label }) => {
+        const an = aktiv === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            onClick={() => onWaehlen(key)}
+            aria-current={an ? "page" : undefined}
+            style={{
+              background: "transparent", border: "none", cursor: "pointer", fontFamily: "inherit",
+              padding: "8px 12px", fontSize: 14, fontWeight: an ? 700 : 500,
+              color: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
+              borderBottom: "2px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "transparent"),
+            }}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </nav>
+  );
+}
+
+/* Der kompakte Kopf von Regale und Bento-Start: App-Name,
+   Rang-Abzeichen und Minispiele. Statistik und Daten-Panel stehen in
+   der Leiste. Er steht im Fluss, nicht klebend — der Statistik-Tab
+   haelt seine Auswahl selbst oben fest. */
+function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navigation }) {
+  return (
+    <header
+      className="kompakt-kopf"
+      style={{
+        background: "var(--sheet, var(--bg, #17171A))",
+        borderBottom: "1px solid var(--line, #232326)",
+        paddingTop: "env(safe-area-inset-top, 0px)",
+      }}
+    >
+      <div
+        className="inhalt-breite"
+        style={{ maxWidth: 720, margin: "0 auto", padding: "10px 20px", display: "flex", alignItems: "center", gap: 12, minHeight: 58, boxSizing: "border-box" }}
+      >
+        <div
+          style={{
+            fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 20,
+            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flex: "0 1 auto",
+          }}
+        >
+          {APP_NAME}
+        </div>
+        <div style={{ flexShrink: 0 }}>
+          {geladen ? (
+            <RangChip xp={xp} onClick={onRang} stil={{ marginTop: 0 }} />
+          ) : (
+            <SkelettFlaeche breite={90} hoehe={25} rund={999} />
+          )}
+        </div>
+        <div style={{ flex: "1 1 auto" }} />
+        {navigation}
+        <KopfIconButton title="Minispiele" active={minispieleAktiv} onClick={onMinispiele}>
+          <IconSpiele />
+        </KopfIconButton>
+      </div>
+    </header>
+  );
+}
+
+/* Offene Bildschirmtastatur — dann tritt die Leiste beiseite. Zwei
+   Zeichen: ein Eingabefeld hat den Fokus, oder das sichtbare Fenster
+   ist deutlich kleiner als das Layout-Fenster. */
+function useTastaturOffen(aktiv) {
+  const [offen, setOffen] = useState(false);
+  useEffect(() => {
+    if (!aktiv || typeof window === "undefined") return undefined;
+    const istFeld = (el) =>
+      !!el && (el.tagName === "TEXTAREA" || el.tagName === "SELECT" ||
+        (el.tagName === "INPUT" && !["button", "checkbox", "radio", "range", "submit", "file"].includes(el.type)));
+    let fokus = istFeld(document.activeElement);
+    let klein = false;
+    const vv = window.visualViewport;
+    const neu = () => setOffen(fokus || klein);
+    const rein = (e) => { fokus = istFeld(e.target); neu(); };
+    const raus = () => { setTimeout(() => { fokus = istFeld(document.activeElement); neu(); }, 0); };
+    const groesse = () => { klein = !!vv && window.innerHeight - vv.height > 150; neu(); };
+    document.addEventListener("focusin", rein);
+    document.addEventListener("focusout", raus);
+    if (vv) vv.addEventListener("resize", groesse);
+    neu();
+    return () => {
+      document.removeEventListener("focusin", rein);
+      document.removeEventListener("focusout", raus);
+      if (vv) vv.removeEventListener("resize", groesse);
+    };
+  }, [aktiv]);
+  return aktiv && offen;
+}
+
+/**
+ * Die Zurueck-Geste (Android, Browser) fuer Regale und Bento-Start.
+ *
+ * `ebenen` ist die Liste dessen, was gerade offen ist — von unten nach
+ * oben, jede mit ihrer Schliessen-Funktion: "nicht auf der Startseite",
+ * Detailansicht, Formular, Blaetter, Rueckfragen. Fuer jede offene
+ * Ebene steht ein Eintrag im Verlauf. Zurueck schliesst die oberste;
+ * auf der Startseite ohne offene Ebene bleibt nichts mehr abzufangen
+ * und die Geste verlaesst die App. Wird eine Ebene in der App selbst
+ * geschlossen, nimmt der Verlauf seinen Eintrag wieder zurueck.
+ */
+function useZurueckGeste(aktiv, ebenen) {
+  const stand = useRef({ tiefe: 0, ignorieren: 0 });
+  const ebenenRef = useRef(ebenen);
+  ebenenRef.current = ebenen;
+  const anzahl = aktiv ? ebenen.length : 0;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.history) return undefined;
+    if (!aktiv) return undefined;
+    // Ein Verlaufseintrag aus einem frueheren Besuch zaehlt nicht mehr.
+    if (window.history.state && typeof window.history.state.bewertungsEbene === "number") {
+      window.history.replaceState(null, "");
+    }
+    function zurueck(e) {
+      const z = stand.current;
+      if (z.ignorieren > 0) { z.ignorieren--; return; }
+      const ziel = e.state && typeof e.state.bewertungsEbene === "number" ? e.state.bewertungsEbene : 0;
+      const liste = ebenenRef.current;
+      for (let i = liste.length - 1; i >= ziel; i--) liste[i].schliessen();
+      z.tiefe = Math.min(ziel, liste.length);
+    }
+    window.addEventListener("popstate", zurueck);
+    return () => {
+      window.removeEventListener("popstate", zurueck);
+      // Beim Wechsel auf ein Layout ohne Start die eigenen Eintraege zurueckgeben.
+      const z = stand.current;
+      if (z.tiefe > 0) { const n = z.tiefe; z.tiefe = 0; window.history.go(-n); }
+    };
+  }, [aktiv]);
+
+  useEffect(() => {
+    if (!aktiv || typeof window === "undefined" || !window.history) return;
+    const z = stand.current;
+    if (anzahl > z.tiefe) {
+      for (let i = z.tiefe; i < anzahl; i++) window.history.pushState({ bewertungsEbene: i + 1 }, "");
+      z.tiefe = anzahl;
+    } else if (anzahl < z.tiefe) {
+      const n = z.tiefe - anzahl;
+      z.tiefe = anzahl;
+      z.ignorieren++;
+      window.history.go(-n);
+    }
+  }, [aktiv, anzahl]);
+}
+
+/* Die Scrollposition je Seite (Start, Bibliothek je Kategorie,
+   Statistik, ...) — beim Zurueckkehren steht man wieder dort, wo man
+   war. Nur fuer Layouts mit Startseite; Klassisch bleibt unberuehrt. */
+function useScrollJeSeite(aktiv, seite) {
+  const positionen = useRef({});
+  const aktuelle = useRef(seite);
+  useEffect(() => {
+    if (!aktiv || typeof window === "undefined") return undefined;
+    const merken = () => { positionen.current[aktuelle.current] = window.scrollY; };
+    window.addEventListener("scroll", merken, { passive: true });
+    return () => window.removeEventListener("scroll", merken);
+  }, [aktiv]);
+  useLayoutEffect(() => {
+    if (!aktiv || typeof window === "undefined") { aktuelle.current = seite; return; }
+    if (aktuelle.current === seite) return;
+    aktuelle.current = seite;
+    const ziel = positionen.current[seite] || 0;
+    window.scrollTo(0, ziel);
+    // Der Inhalt baut sich womoeglich erst im naechsten Bild auf.
+    const bild = requestAnimationFrame(() => { if (aktuelle.current === seite) window.scrollTo(0, ziel); });
+    return () => cancelAnimationFrame(bild);
+  }, [aktiv, seite]);
+}
+
+/* Platzhalter, bis die Startseiten ihre Inhalte bekommen. */
+function StartPlatzhalter() {
+  return (
+    <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", padding: "24px 20px", color: "var(--text-muted, #77746c)", fontSize: 14 }}>
+      Startseite
     </div>
   );
 }
@@ -14376,7 +14815,9 @@ export default function App() {
   const [category, setCategory] = useState("movie");
   // eine der Kategorien (movie, series, anime, kids, adultanim, doku,
   // comedy, game), stats oder minigames
-  const [activeTab, setActiveTab] = useState("movie");
+  /* Mit Regale oder Bento-Start beginnt die App auf deren Startseite
+     ("start"); sonst wie bisher in der ersten Kategorie. */
+  const [activeTab, setActiveTab] = useState(() => (layoutMitStart(ladeLayout()) ? "start" : "movie"));
   const [search, setSearch] = useState("");
   // list | suche | form | edit | watchlist-form
   const [mode, setMode] = useState("list");
@@ -14447,6 +14888,19 @@ export default function App() {
      Farben des neuen Designs liefert. */
   const [design, setDesign] = useState(ladeDesign);
   aktivesDesign = design;
+  /* Das Layout gilt global und wirkt sofort (siehe LAYOUTS). */
+  const [layout, setLayout] = useState(ladeLayout);
+  const mitStart = layoutMitStart(layout);
+  function aendereLayout(key) {
+    const neu = layoutLesen(key);
+    setLayout(neu);
+    speichereLayout(neu);
+    // Ohne Startseite gibt es "start" nicht: zurueck in die Kategorie.
+    if (!layoutMitStart(neu) && activeTab === "start") setActiveTab(category);
+  }
+  /* Ein Minispiel, das direkt geoeffnet werden soll (Kachel "Was
+     schau ich?" im Bento-Start). null = die Uebersicht wie bisher. */
+  const [minispielStart, setMinispielStart] = useState(null);
   function aendereDesign(key) {
     const neu = designLesen(key);
     setDesign(neu);
@@ -14528,7 +14982,7 @@ export default function App() {
     waehleKategorie(ziel, 0);
     /* Stand oben die Statistik oder die Minispiele, bleibt das so —
        gewechselt wird dann nur die Kategorie darunter. */
-    if (vorher === "stats" || vorher === "minigames") setActiveTab(vorher);
+    if (vorher === "stats" || vorher === "minigames" || vorher === "start") setActiveTab(vorher);
   }, [sichtbareKeys, category, activeTab]);
 
   function normalizeEntry(e) {
@@ -16607,6 +17061,66 @@ export default function App() {
     waehleKategorie(sichtbareKeys[ziel], richtung);
   }
 
+  /* ---- Navigation der Layouts mit Startseite ---- */
+  const navAktiv = navigationAktiv({ showExport, activeTab });
+  const tastaturOffen = useTastaturOffen(mitStart && !istDesktop);
+
+  function datenPanelOeffnen() {
+    setShowExport(true);
+    setZeigeKopfbilder(false);
+    setPanelAbschnitte({});
+    setSammelPlan(null);
+  }
+
+  /* Ein Punkt der Leiste (oder der Kopf-Navigation ab 960px). */
+  function navigiere(ziel) {
+    setWechselRichtung(0);
+    if (ziel === "mehr") {
+      if (!showExport) datenPanelOeffnen();
+      return;
+    }
+    if (showExport) { setShowExport(false); setSammelPlan(null); }
+    if (ziel === "start") setActiveTab("start");
+    else if (ziel === "statistik") setActiveTab("stats");
+    else setActiveTab(category);
+  }
+
+  /* Das Minispiele-Symbol im kompakten Kopf: oeffnet die Uebersicht,
+     ein zweiter Druck fuehrt zurueck zur Startseite. */
+  function minispieleUmschalten() {
+    setWechselRichtung(0);
+    setMinispielStart(null);
+    if (showExport) { setShowExport(false); setSammelPlan(null); }
+    setActiveTab(activeTab === "minigames" && !showExport ? "start" : "minigames");
+  }
+
+  /* Was gerade offen ist, von unten nach oben — fuer die Zurueck-Geste.
+     Gezaehlt wird nur, was auch zu sehen ist. */
+  const imKategorieInhalt = !showExport && activeTab !== "start" && activeTab !== "stats" && activeTab !== "minigames";
+  const detailSichtbar = !!selectedEntry && mode === "list" && activeTab !== "stats" && activeTab !== "minigames";
+  const zurueckEbenen = [];
+  if (activeTab !== "start" || showExport) {
+    zurueckEbenen.push({ id: "seite", schliessen: () => { setShowExport(false); setSammelPlan(null); setWechselRichtung(0); setActiveTab("start"); } });
+  }
+  if (imKategorieInhalt && mode !== "list") {
+    zurueckEbenen.push({ id: "formular", schliessen: () => { setGewaehlterTreffer(null); setBewerteVorgemerkt(null); setNachComedy(null); setVerrechnenHinweis(""); setMode("list"); } });
+  }
+  if (detailSichtbar) zurueckEbenen.push({ id: "detail", schliessen: () => setSelectedId(null) });
+  if (kategorieBlattOffen) zurueckEbenen.push({ id: "kategorien", schliessen: () => setKategorieBlattOffen(false) });
+  if (showFilter && !istDesktop) zurueckEbenen.push({ id: "filter", schliessen: () => setShowFilter(false) });
+  if (rangOffen) zurueckEbenen.push({ id: "rang", schliessen: () => setRangOffen(false) });
+  if (confirmDelete) zurueckEbenen.push({ id: "loeschen", schliessen: () => setConfirmDelete(null) });
+  if (verrechnenOffen) zurueckEbenen.push({ id: "verrechnen", schliessen: () => setVerrechnenOffen(null) });
+  useZurueckGeste(mitStart, zurueckEbenen);
+
+  /* Scrollposition je Seite: Start, Bibliothek je Kategorie, ... */
+  const scrollSeite = showExport
+    ? "mehr"
+    : activeTab === "start" || activeTab === "stats" || activeTab === "minigames"
+      ? activeTab
+      : "bibliothek:" + category + ":" + unterReiter;
+  useScrollJeSeite(mitStart, scrollSeite);
+
   return (
     /* overflowX: "clip" faengt den Versatz der Kategorie-Bewegung ab —
        ohne ihn zeigte die Seite fuer die Dauer der Bewegung eine
@@ -16616,7 +17130,7 @@ export default function App() {
        unberuehrt. */
     <SterneAnzeigeContext.Provider value={sterneAnzeige}>
     <KategorieAnsichtContext.Provider value={kategorieAnsichtWert}>
-    <div style={{ "--accent": accent, minHeight: "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: "0 0 60px 0", overflowX: "clip" }}>
+    <div style={{ "--accent": accent, minHeight: "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: mitStart && !istDesktop ? "0 0 calc(" + (60 + UNTERE_LEISTE_HOEHE) + "px + env(safe-area-inset-bottom, 0px)) 0" : "0 0 60px 0", overflowX: "clip" }}>
       <style>{`
         /* ----------------------------------------------------------
            Grundwerte der Bewegung. Alles, was sich in der App bewegt,
@@ -17301,7 +17815,18 @@ export default function App() {
         }
       `}</style>
 
-      {/* Header — mit laufendem Poster-Hintergrund */}
+      {/* Regale und Bento-Start: kompakter Kopf statt Bildkopf. */}
+      {mitStart ? (
+        <KompaktKopf
+          xp={xp}
+          geladen={loaded}
+          onRang={() => setRangOffen(true)}
+          minispieleAktiv={activeTab === "minigames" && !showExport}
+          onMinispiele={minispieleUmschalten}
+          navigation={istDesktop ? <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} /> : null}
+        />
+      ) : (
+      /* Header — mit laufendem Poster-Hintergrund */
       <div
         className="kopfbereich"
         style={{
@@ -17418,6 +17943,7 @@ export default function App() {
           </div>
         </div>
       </div>
+      )}
 
       {/* Der Kategorie-Auswahlknopf — unmittelbar unter dem
           Kopfbereich, ueber die volle Breite. Er steht ausserhalb des
@@ -17429,6 +17955,7 @@ export default function App() {
           Form, Farben und der Pfeil stehen in .kategorie-knopf; hier
           bleibt die Kategoriefarbe, die als Inline-Wert jede Regel aus
           dem Stylesheet schlaegt. */}
+      {!(mitStart && (activeTab === "start" || showExport)) && (
       <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", padding: "14px 20px 0" }}>
         <button
           onClick={() => setKategorieBlattOffen(true)}
@@ -17452,6 +17979,7 @@ export default function App() {
           <span className="kategorie-knopf-pfeil" aria-hidden="true">▾</span>
         </button>
       </div>
+      )}
 
       {/* Daten-Panel — ueber das Zahnrad im Kopfbereich erreichbar und
           deshalb nicht mehr an eine Kategorie gebunden. */}
@@ -17498,6 +18026,15 @@ export default function App() {
             {...panelKlapper("design")}
           >
             <DesignEinstellung wahl={design} onAendern={aendereDesign} />
+          </StatsAbschnitt>
+
+          {/* Die Aufteilung der App — unabhaengig vom Design. */}
+          <StatsAbschnitt
+            titel="Layout"
+            zusammenfassung={einstellungLayoutText(layout)}
+            {...panelKlapper("layout")}
+          >
+            <LayoutEinstellung wahl={layout} onAendern={aendereLayout} />
           </StatsAbschnitt>
 
           {/* Der Link zur oeffentlichen Nur-Lese-Ansicht. */}
@@ -17712,7 +18249,11 @@ export default function App() {
           Unter-Reiter, "+ Neu hinzufügen", das Suchfeld und die ganze
           Rangliste — man scrollte durch die Einstellungen mitten in
           eine Liste hinein, die gar nicht gemeint war. */}
-      {showExport ? null : activeTab === "stats" ? (
+      {showExport ? null : activeTab === "start" ? (
+        <div key="seite-start" className="seite-rein">
+          <StartPlatzhalter />
+        </div>
+      ) : activeTab === "stats" ? (
         <div key="seite-stats" className="seite-rein">
         <StatsPage
           ranked={rankedByCategory}
@@ -17729,6 +18270,7 @@ export default function App() {
           onDuell={duellAuswerten}
           onBewerten={vorgemerktesBewerten}
           fehler={duellFehler}
+          startSpiel={minispielStart}
         />
         </div>
       ) : (
@@ -18272,7 +18814,18 @@ export default function App() {
       {rangOffen && <RangOverlay xp={xp} onClose={() => setRangOffen(false)} />}
 
       {xpHinweis && (
-        <XpHinweis key={xpHinweis.id} punkte={xpHinweis.punkte} farbe={rangFuer(xp).rang.farbe} />
+        <XpHinweis
+          key={xpHinweis.id}
+          punkte={xpHinweis.punkte}
+          farbe={rangFuer(xp).rang.farbe}
+          unten={mitStart && !istDesktop && !tastaturOffen ? 26 + UNTERE_LEISTE_HOEHE : 26}
+        />
+      )}
+
+      {/* Regale und Bento-Start: die feste Leiste unten (ab 960px steht
+          dieselbe Navigation oben im Kopf). */}
+      {mitStart && !istDesktop && (
+        <UntereLeiste aktiv={navAktiv} onWaehlen={navigiere} versteckt={tastaturOffen} />
       )}
 
       {confirmDelete && (
