@@ -14782,6 +14782,159 @@ function useScrollJeSeite(aktiv, seite) {
   }, [aktiv, seite]);
 }
 
+/* ============================================================
+   POSTER — Bausteine fuer Poster-Wand, Regale und Bento-Start
+   ============================================================ */
+
+/* Die Note oben rechts auf einem Poster: Notenfarbe und Note wie in
+   der Liste, im Sternemodus "4.5★". Unbewertet: die graue Pille. */
+function PosterNote({ score, gross = false }) {
+  const sterne = useSterneAnzeige();
+  const unbewertet = typeof score !== "number";
+  const gezeigt = unbewertet ? null : anzeigeNote(score);
+  const text = unbewertet ? "–" : sterne ? String(sterneAusNote(score)) + "★" : gezeigt.toFixed(2);
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        background: unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
+        color: "var(--on-color, #faf7f0)",
+        borderRadius: 4,
+        padding: gross ? "3px 8px" : "2px 6px",
+        fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
+        fontSize: gross ? 13 : 11.5,
+        fontWeight: 700,
+        lineHeight: 1.3,
+        whiteSpace: "nowrap",
+      }}
+    >
+      {text}
+    </span>
+  );
+}
+
+/* Ein Poster im Seitenverhaeltnis 2:3. Der Platz steht fest, bevor
+   das Bild da ist (nichts springt), geladen wird erst beim
+   Heranscrollen. Fehlt das Bild, steht der Titel auf neutraler
+   Flaeche. */
+function PosterFlaeche({ url, title, vorrang = false, children, stil }) {
+  const clean = typeof url === "string" ? url.trim() : "";
+  const usable = clean && isLikelyUrl(clean);
+  const [kaputt, setKaputt] = useState(false);
+  const [geladen, setGeladen] = useState(false);
+  const bildRef = useRef(null);
+  useEffect(() => {
+    setKaputt(false);
+    const el = bildRef.current;
+    setGeladen(!!(el && el.complete && el.naturalWidth > 0));
+  }, [clean]);
+  const mitBild = usable && !kaputt;
+  return (
+    <span
+      style={{
+        position: "relative", display: "block", width: "100%", aspectRatio: "2 / 3",
+        borderRadius: "var(--r6, 6px)", overflow: "hidden",
+        background: "var(--surface-2, #141416)", border: "1px solid var(--line, #232326)", boxSizing: "border-box",
+        ...stil,
+      }}
+    >
+      {mitBild ? (
+        <img
+          ref={bildRef}
+          src={clean}
+          alt=""
+          loading={vorrang ? "eager" : "lazy"}
+          decoding="async"
+          onLoad={() => setGeladen(true)}
+          onError={() => setKaputt(true)}
+          style={{
+            position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block",
+            opacity: geladen ? 1 : 0, transition: "opacity var(--bewegung-rein)",
+          }}
+        />
+      ) : (
+        <span
+          style={{
+            position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center",
+            padding: "10px 8px", boxSizing: "border-box", textAlign: "center",
+            color: "var(--text-dim, #9A968C)", fontSize: 12.5, lineHeight: 1.3, overflow: "hidden",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {title}
+        </span>
+      )}
+      {children}
+    </span>
+  );
+}
+
+/* Abdunkelung am unteren Rand, damit die Rangzahl auf jedem Bild
+   lesbar bleibt. Sie liegt auf dem Poster, nicht auf der Seite, und
+   ist deshalb in allen Designs dieselbe. */
+const POSTER_SCHLEIER = "linear-gradient(180deg, transparent 52%, rgba(0,0,0,0.62) 100%)";
+
+/* Eine Kachel der Poster-Wand. Platz 1-3: grosse Rangzahl in der
+   Medaillenfarbe; ab Platz 4 klein und dezent. */
+function RasterKachel({ eintrag, platz, vorrang, onOeffnen }) {
+  const podest = platz <= 3;
+  return (
+    <button
+      type="button"
+      className="raster-kachel"
+      onClick={onOeffnen || undefined}
+      aria-label={"Platz " + platz + ": " + eintrag.title}
+      style={{
+        display: "block", width: "100%", padding: 0, border: "none", background: "transparent",
+        cursor: onOeffnen ? "pointer" : "default", fontFamily: "inherit", textAlign: "left", minWidth: 0,
+      }}
+    >
+      <PosterFlaeche url={eintrag.poster} title={eintrag.title} vorrang={vorrang}>
+        <span aria-hidden="true" style={{ position: "absolute", inset: 0, background: POSTER_SCHLEIER, pointerEvents: "none" }} />
+        <span style={{ position: "absolute", top: 4, right: 4 }}>
+          <PosterNote score={eintrag.score} />
+        </span>
+        <span
+          aria-hidden="true"
+          style={
+            podest
+              ? {
+                  position: "absolute", left: 6, bottom: 2, lineHeight: 1,
+                  fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 38,
+                  color: MEDAILLEN[platz], textShadow: "0 1px 8px rgba(0,0,0,0.55)",
+                }
+              : {
+                  position: "absolute", left: 6, bottom: 5, lineHeight: 1,
+                  fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11,
+                  color: "var(--on-color, #faf7f0)", opacity: 0.8,
+                }
+          }
+        >
+          {platz}
+        </span>
+      </PosterFlaeche>
+    </button>
+  );
+}
+
+/* Die Poster-Wand: "Bewertet" als Raster. Dieselbe Liste wie die
+   Rangliste — gleiche Reihenfolge, gleiche Filter. */
+function PosterRaster({ liste, onOeffnen }) {
+  return (
+    <div className="poster-raster">
+      {liste.map((f, i) => (
+        <RasterKachel
+          key={f.id}
+          eintrag={f}
+          platz={i + 1}
+          vorrang={i < 12}
+          onOeffnen={onOeffnen ? () => onOeffnen(f.id) : null}
+        />
+      ))}
+    </div>
+  );
+}
+
 /* Platzhalter, bis die Startseiten ihre Inhalte bekommen. */
 function StartPlatzhalter() {
   return (
@@ -17813,6 +17966,24 @@ export default function App() {
           .filter-eintrag:not([aria-pressed="true"]):hover { border-color: var(--text-dim, #9A968C); }
           .kopf-icon:hover, .icon-knopf:hover { border-color: var(--accent, var(--app-accent, #C9A227)); }
         }
+
+        /* Poster-Wand (Layout "poster"): 3 Spalten am Handy, 4 ab
+           600px, 6 ab 960px, 7 ab 1280px. Nur dort im Baum. */
+        .poster-raster {
+          display: grid;
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 4px;
+        }
+        @media (min-width: 600px) {
+          .poster-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+        }
+        @media (min-width: 960px) {
+          .poster-raster { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1280px) {
+          .poster-raster { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+        }
+        .raster-kachel:focus-visible { outline: 2px solid var(--accent, var(--app-accent, #C9A227)); outline-offset: 1px; }
       `}</style>
 
       {/* Regale und Bento-Start: kompakter Kopf statt Bildkopf. */}
@@ -18610,7 +18781,25 @@ export default function App() {
             /* Liste — die vorderen Plaetze tragen ihre Auszeichnung:
                Platz 1-3 das Podest, Platz 4-10 den Verlauf. Siehe
                zeilenSchmuck. */
-            const liste = (
+            /* Poster-Wand: dieselbe Liste (Reihenfolge, Filter, Suche)
+               als Poster-Raster. Das Ziehen bei Gleichstand gibt es nur
+               in der Liste. */
+            const liste = layout === "poster" ? (
+              <div>
+                {!loaded && !zeigtCache && <SkelettListe />}
+                {(loaded || zeigtCache) && filtered.length > 0 && (
+                  <PosterRaster
+                    liste={filtered}
+                    onOeffnen={zeigtCache ? null : (id) => { setSelectedId(id); setMode("list"); }}
+                  />
+                )}
+                {loaded && filtered.length === 0 && (
+                  <div style={{ color: "var(--text-muted, #77746c)", textAlign: "center", padding: 50, fontSize: 14.5 }}>
+                    {search.trim() || isFilterActive ? "Nichts gefunden." : `Noch keine ${catInfo.label} bewertet.`}
+                  </div>
+                )}
+              </div>
+            ) : (
               <div>
                 {/* Noch keine Daten: acht Platzhalterzeilen in der Hoehe
                     echter Zeilen. Die echten Daten ersetzen sie ohne

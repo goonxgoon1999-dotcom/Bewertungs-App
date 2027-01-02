@@ -17,6 +17,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 const GEPRUEFT = [
   "LAYOUTS", "layoutLesen", "layoutMitStart", "einstellungLayoutText", "navigationAktiv",
   "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME",
+  "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
 ];
 const QUELLE = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 const { code } = await transform(QUELLE, { loader: "jsx", format: "esm" });
@@ -84,4 +85,54 @@ test("Im Quelltext: Layout-Zeile direkt unter Design, Leiste nur mit Startseite 
   assert.match(QUELLE, /useZurueckGeste\(mitStart, zurueckEbenen\)/);
   // Kein Personenname fest im Kopf: der Name kommt aus APP_NAME.
   assert.match(QUELLE, /\{APP_NAME\}\s*<\/div>/);
+});
+
+/* ---------------- Poster-Wand ---------------- */
+
+test("Poster-Note: Note mit zwei Stellen, im Sternemodus \"4.5★\"", () => {
+  assert.match(html(app.PosterNote, { score: 8.67 }), />8\.67</);
+  const sterne = renderToStaticMarkup(
+    createElement(app.SterneAnzeigeContext.Provider, { value: true }, createElement(app.PosterNote, { score: 8.67 }))
+  );
+  assert.match(sterne, />4\.5★</);
+  const fuenf = renderToStaticMarkup(
+    createElement(app.SterneAnzeigeContext.Provider, { value: true }, createElement(app.PosterNote, { score: 9.53 }))
+  );
+  assert.match(fuenf, />5★</);
+  assert.match(html(app.PosterNote, { score: null }), />–</);
+});
+
+test("Raster-Kachel: Platz 1-3 gross in Medaillenfarbe, ab 4 dezent; 2:3 und spaetes Laden", () => {
+  const e = { id: "a", title: "Alien", poster: "https://example.org/a.jpg", score: 8.1 };
+  const eins = html(app.RasterKachel, { eintrag: e, platz: 1, vorrang: false, onOeffnen() {} });
+  assert.ok(eins.includes("color:" + app.MEDAILLEN[1]));
+  assert.match(eins, /font-size:38px/);
+  assert.match(eins, /aspect-ratio:2 \/ 3/);
+  assert.match(eins, /loading="lazy"/);
+  const vier = html(app.RasterKachel, { eintrag: e, platz: 4, vorrang: false, onOeffnen() {} });
+  assert.ok(!vier.includes(app.MEDAILLEN[1]));
+  assert.match(vier, /font-size:11px/);
+});
+
+test("Fehlt das Poster, steht der Titel auf neutraler Flaeche", () => {
+  const h = html(app.RasterKachel, { eintrag: { id: "b", title: "Cars 2", poster: "", score: 4.5 }, platz: 12, onOeffnen() {} });
+  assert.ok(!/<img/.test(h));
+  assert.match(h, />Cars 2</);
+});
+
+test("Das Raster zeigt die Liste in ihrer Reihenfolge", () => {
+  const liste = [
+    { id: "1", title: "Erster", poster: "", score: 9 },
+    { id: "2", title: "Zweiter", poster: "", score: 9 },
+    { id: "3", title: "Dritter", poster: "", score: 8 },
+  ];
+  const h = html(app.PosterRaster, { liste, onOeffnen() {} });
+  const reihenfolge = [...h.matchAll(/aria-label="Platz (\d+): ([^"]+)"/g)].map((m) => m[1] + m[2]);
+  assert.deepEqual(reihenfolge, ["1Erster", "2Zweiter", "3Dritter"]);
+});
+
+test("Im Quelltext: Poster-Wand ersetzt nur die Liste unter Bewertet", () => {
+  assert.match(QUELLE, /const liste = layout === "poster" \? \(/);
+  assert.match(QUELLE, /<PosterRaster\s+liste=\{filtered\}/);
+  assert.match(QUELLE, /\.poster-raster \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
 });
