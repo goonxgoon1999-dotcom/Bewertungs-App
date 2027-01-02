@@ -284,7 +284,8 @@ test("Der Balken des aktiven Reiters ist so breit wie dessen Drittel", () => {
 const INHALT_WEICHE = (() => {
   const anfang = QUELLE.indexOf("{/* Statistik und Minispiele treten an die Stelle des");
   assert.ok(anfang > 0, "Die Weiche fuer den Seiteninhalt ist nicht auffindbar");
-  return QUELLE.slice(anfang, anfang + 2200);
+  // Die Startseiten (Regale, Bento-Start) stehen als erster Zweig davor.
+  return QUELLE.slice(anfang, anfang + 4200);
 })();
 
 test("Bei offenen Einstellungen faellt der Seiteninhalt ganz weg", () => {

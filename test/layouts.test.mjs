@@ -19,6 +19,7 @@ const GEPRUEFT = [
   "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME",
   "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
   "topDerKategorie", "amSchauenUeberAlle", "RegaleStart", "CATEGORIES", "accentFor",
+  "begruessung", "bentoAnordnen", "BentoStart",
 ];
 const QUELLE = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 const { code } = await transform(QUELLE, { loader: "jsx", format: "esm" });
@@ -207,4 +208,79 @@ test("Regale: leere Sammlung — Hinweis statt leerer Regale", () => {
   const h = regale({ kategorien: [kat("movie")], ranked: { movie: [] }, amSchauen: {} });
   assert.match(h, /Noch nichts bewertet/);
   assert.ok(!/<section/.test(h));
+});
+
+/* ---------------- Bento-Start ---------------- */
+
+test("Begruessung nach Tageszeit, ohne Namen", () => {
+  const um = (h) => app.begruessung(new Date(2027, 0, 1, h, 0));
+  assert.equal(um(8), "Guten Morgen");
+  assert.equal(um(13), "Guten Tag");
+  assert.equal(um(19), "Guten Abend");
+  assert.equal(um(23), "Gute Nacht");
+  assert.equal(um(3), "Gute Nacht");
+});
+
+test("Kacheln lueckenlos: jede Reihe ist voll", () => {
+  const voll = (kacheln, spalten) => {
+    let frei = spalten;
+    for (const k of app.bentoAnordnen(kacheln, spalten)) {
+      assert.ok(k.spalten <= frei, "Kachel passt nicht in die Reihe");
+      frei -= k.spalten;
+      if (frei === 0) frei = spalten;
+    }
+    assert.equal(frei, spalten, "letzte Reihe nicht voll");
+  };
+  const S = { breit: false }, B = { breit: true };
+  for (const spalten of [2, 4]) {
+    voll([B, S, S, S, S, B, B], spalten);
+    voll([B, S, S, S, B, B], spalten); // eine Platz-1-Kachel fehlt
+    voll([S, B], spalten);
+    voll([B], spalten);
+    voll([S, S, S, B, S, B], spalten);
+  }
+});
+
+const bento = (props) => html(app.BentoStart, {
+  geladen: true, sterne: false, xp: 170, spalten: 2, jetzt: new Date(2027, 0, 1, 19, 0),
+  watchlist: {}, amSchauen: {},
+  onAmSchauen() {}, onKategorie() {}, onStatistik() {}, onRang() {}, onWasSchauIch() {},
+  ...props,
+});
+
+test("Bento: alle Kacheln mit Daten", () => {
+  const h = bento({
+    kategorien: [kat("movie"), kat("series"), kat("anime")],
+    ranked: {
+      movie: [bewertet("m", "Alien", 8.1, { runtimeMinutes: 117 }), bewertet("n", "Tenet", 6.2, { runtimeMinutes: 150 })],
+      series: [bewertet("s", "Dark", 9.6)],
+      anime: [bewertet("a", "Frieren", 9.9)],
+    },
+    amSchauen: { series: [{ id: "d", title: "Dark", episodesPerSeason: [10], staffelNr: 1, folgeNr: 4, updatedAt: 1 }] },
+    watchlist: { movie: [{ id: "w", title: "Dune" }] },
+  });
+  assert.match(h, /Guten Abend/);
+  for (const t of ["Am Schauen", "Platz 1 · " + kat("movie").label, "Platz 1 · " + kat("series").label, "Bewertet", "Sehzeit", "Dein Rang", "Was schau ich?"]) {
+    assert.ok(h.includes(t), t);
+  }
+  // Nur die ersten beiden Kategorien mit Eintraegen bekommen "Platz 1".
+  assert.ok(!h.includes("Platz 1 · " + kat("anime").label));
+  assert.match(h, />8\.10</);
+  assert.match(h, />4<\/div>/); // Bewertet: 4 Titel
+  assert.match(h, /S1 · 4\/10/);
+});
+
+test("Bento: ohne Daten entfallen die Kacheln, der Rang bleibt", () => {
+  const h = bento({ kategorien: [kat("movie")], ranked: { movie: [] } });
+  assert.ok(!/Platz 1/.test(h));
+  assert.ok(!/Sehzeit/.test(h));
+  assert.ok(!/Was schau ich\?/.test(h));
+  assert.ok(!/>Bewertet</.test(h));
+  assert.match(h, /Dein Rang/);
+  assert.match(h, /grid-column:span 2/);
+});
+
+test("Bento: Sternemodus zeigt Platz 1 als Sterne", () => {
+  const h = bento({ sterne: true, kategorien: [kat("movie")], ranked: { movie: [bewertet("m", "Alien", 8.1)] } });
+  assert.match(h, />4★</);
 });

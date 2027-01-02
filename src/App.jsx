@@ -15238,11 +15238,243 @@ function RegaleStart({ geladen, kategorien, ranked, amSchauen, sterne, kopfbild,
   );
 }
 
-/* Platzhalter, bis die Startseiten ihre Inhalte bekommen. */
-function StartPlatzhalter() {
+/* ============================================================
+   BENTO-START
+   ============================================================ */
+
+/** Die Begruessung nach Tageszeit — ohne Namen. */
+function begruessung(datum = new Date()) {
+  const h = datum.getHours();
+  if (h >= 5 && h < 11) return "Guten Morgen";
+  if (h >= 11 && h < 17) return "Guten Tag";
+  if (h >= 17 && h < 22) return "Guten Abend";
+  return "Gute Nacht";
+}
+
+/**
+ * Die Kacheln lueckenlos anordnen. Jede Kachel hat eine Grundbreite
+ * (1 = schmal, 2 = breit). Passt eine Kachel nicht mehr in die Reihe,
+ * wird die letzte Kachel davor bis zum Rand verbreitert; die letzte
+ * Reihe ebenso. So bleibt bei jeder Auswahl keine Luecke.
+ */
+function bentoAnordnen(kacheln, spalten) {
+  const ergebnis = kacheln.map((k) => ({ ...k, spalten: Math.min(k.breit ? 2 : 1, spalten) }));
+  let frei = spalten;
+  let letzte = null;
+  for (const k of ergebnis) {
+    if (k.spalten > frei) {
+      if (letzte) letzte.spalten += frei;
+      frei = spalten;
+    }
+    frei -= k.spalten;
+    letzte = k;
+    if (frei === 0) { frei = spalten; letzte = null; }
+  }
+  if (letzte && frei < spalten) letzte.spalten += frei;
+  return ergebnis;
+}
+
+/* Eine Kachel: Flaeche, Rahmen, Rundung aus dem Design. */
+function BentoKachel({ spalten, onOeffnen, label, children, stil }) {
   return (
-    <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", padding: "24px 20px", color: "var(--text-muted, #77746c)", fontSize: 14 }}>
-      Startseite
+    <div
+      {...knopfFlaeche(onOeffnen)}
+      aria-label={label}
+      className="bento-kachel"
+      style={{
+        gridColumn: "span " + spalten, position: "relative", overflow: "hidden", minWidth: 0,
+        background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)",
+        borderRadius: "var(--r12, 12px)", padding: 14, boxSizing: "border-box", cursor: "pointer",
+        minHeight: 118, display: "flex", flexDirection: "column",
+        ...stil,
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+const BENTO_ETIKETT = { ...MONO_KLEIN, color: "var(--text-muted, #77746c)" };
+const BENTO_ZAHL = {
+  fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 32, lineHeight: 1.05,
+};
+
+/* Die Bento-Startseite. Was keine Daten hat, entfaellt. */
+function BentoStart({ geladen, kategorien, ranked, amSchauen, watchlist, sterne, xp, spalten, jetzt, onAmSchauen, onKategorie, onStatistik, onRang, onWasSchauIch }) {
+  const laufend = amSchauenUeberAlle(kategorien, amSchauen);
+  const mitEintraegen = kategorien.filter((k) => (ranked[k.key] || []).length > 0);
+  const bewertetGesamt = kategorien.reduce((n, k) => n + (ranked[k.key] || []).length, 0);
+  // Dieselbe Rechnung wie "Zeit" in der Statistik (sehzeitSumme).
+  const sehzeit = sehzeitSumme(kategorien.map((k) => ({ category: k.key, liste: ranked[k.key] || [] })));
+  const vorgemerkt = kategorien.reduce((n, k) => n + (watchlist[k.key] || []).length, 0);
+  const stand = rangFuer(xp);
+
+  const kacheln = [];
+  if (laufend.length) {
+    const { eintrag, kategorie } = laufend[0];
+    const fs = fortschrittStand(eintrag);
+    const farbe = accentFor(kategorie.key);
+    kacheln.push({
+      key: "amschauen", breit: true, label: amSchauenLabel(kategorie.key) + ": " + eintrag.title,
+      onOeffnen: () => onAmSchauen(kategorie.key),
+      inhalt: (
+        <>
+          <div style={{ ...BENTO_ETIKETT, color: farbe }}>{amSchauenLabel(kategorie.key)} · {kategorie.label}</div>
+          <div style={{ display: "flex", gap: 12, marginTop: 8, alignItems: "flex-start", minWidth: 0 }}>
+            <Poster url={eintrag.poster} title={eintrag.title} size={40} vorrang />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>
+                {eintrag.title}
+              </div>
+              {fs && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+                  <FortschrittBalken stand={fs} farbe={farbe} />
+                  <span style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>
+                    {fortschrittText(fs)}
+                  </span>
+                </div>
+              )}
+              <div style={{ marginTop: 10 }}>
+                <StremioInFlaeche entry={eintrag} category={kategorie.key} />
+              </div>
+            </div>
+          </div>
+        </>
+      ),
+    });
+  }
+  for (const k of mitEintraegen.slice(0, 2)) {
+    const erster = topDerKategorie(ranked[k.key], sterne, 1)[0];
+    const farbe = accentFor(k.key);
+    const note = typeof erster.score === "number"
+      ? (sterne ? String(sterneAusNote(erster.score)) + "★" : anzeigeNote(erster.score).toFixed(2))
+      : "–";
+    kacheln.push({
+      key: "platz1-" + k.key, breit: false, label: "Platz 1 " + k.label + ": " + erster.title,
+      onOeffnen: () => onKategorie(k.key),
+      inhalt: (
+        <>
+          <div style={{ ...BENTO_ETIKETT, color: farbe }}>Platz 1 · {k.label}</div>
+          <div style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: "auto", paddingTop: 10, minWidth: 0 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ ...BENTO_ZAHL, color: farbe }}>{note}</div>
+              <div style={{ fontSize: 13, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{erster.title}</div>
+            </div>
+            <Poster url={erster.poster} title={erster.title} size={30} vorrang />
+          </div>
+        </>
+      ),
+    });
+  }
+  if (bewertetGesamt > 0) {
+    kacheln.push({
+      key: "bewertet", breit: false, label: "Bewertet: " + bewertetGesamt + " — Statistik öffnen",
+      onOeffnen: onStatistik,
+      inhalt: (
+        <>
+          <div style={BENTO_ETIKETT}>Bewertet</div>
+          <div style={{ marginTop: "auto", paddingTop: 10 }}>
+            <div style={BENTO_ZAHL}>{zahlText(bewertetGesamt)}</div>
+            <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 4 }}>
+              {bewertetGesamt === 1 ? "Titel" : "Titel insgesamt"}
+            </div>
+          </div>
+        </>
+      ),
+    });
+  }
+  if (sehzeit.moeglich && sehzeit.minuten > 0) {
+    kacheln.push({
+      key: "sehzeit", breit: false, label: "Sehzeit — Statistik öffnen",
+      onOeffnen: onStatistik,
+      inhalt: (
+        <>
+          <div style={BENTO_ETIKETT}>Sehzeit</div>
+          <div style={{ marginTop: "auto", paddingTop: 10 }}>
+            <div style={BENTO_ZAHL}>{sehzeitStundenWert(sehzeit.minuten)} <span style={{ fontSize: 15, fontWeight: 600 }}>Std</span></div>
+            <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 4 }}>
+              {sehzeitTageWert(sehzeit.minuten).replace(".", ",")} Tage
+            </div>
+          </div>
+        </>
+      ),
+    });
+  }
+  kacheln.push({
+    key: "rang", breit: true, label: "Dein Rang: " + stand.rang.name + " — Übersicht öffnen",
+    onOeffnen: onRang,
+    inhalt: (
+      <>
+        <div style={BENTO_ETIKETT}>Dein Rang</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10 }}>
+          <span style={{ color: stand.rang.farbe, display: "flex", flexShrink: 0 }}>
+            <RangIcon stufe={stand.rang} groesse={30} />
+          </span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 18, fontWeight: 800, color: stand.rang.farbe }}>{stand.rang.name}</div>
+            {stand.naechster ? (
+              <>
+                <div style={{ height: 6, borderRadius: 3, background: "var(--border, #2A2A2E)", margin: "8px 0 6px", overflow: "hidden" }}>
+                  <div style={{ width: (stand.fortschritt * 100).toFixed(1) + "%", height: "100%", background: stand.rang.farbe, borderRadius: 3 }} />
+                </div>
+                <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, color: "var(--text-dim, #9A968C)" }}>
+                  {xpText(stand.xp)} / {xpText(stand.naechster.ab)} XP bis {stand.naechster.name}
+                </div>
+              </>
+            ) : (
+              <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, color: stand.rang.farbe, marginTop: 6 }}>
+                Höchster Rang erreicht · {xpText(stand.xp)} XP
+              </div>
+            )}
+          </div>
+        </div>
+      </>
+    ),
+  });
+  if (vorgemerkt > 0) {
+    kacheln.push({
+      key: "wasschauich", breit: true, label: "Was schau ich? — Minispiel öffnen",
+      onOeffnen: onWasSchauIch,
+      inhalt: (
+        <>
+          <div style={BENTO_ETIKETT}>Minispiel</div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 10 }}>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22 }}>Was schau ich?</div>
+              <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 4 }}>
+                Das Rad wählt aus {zahlText(vorgemerkt)} vorgemerkten {vorgemerkt === 1 ? "Titel" : "Titeln"}.
+              </div>
+            </div>
+            <span style={{ color: "var(--accent, var(--app-accent, #C9A227))", display: "flex", flexShrink: 0 }} aria-hidden="true">
+              <IconSpiele />
+            </span>
+          </div>
+        </>
+      ),
+    });
+  }
+
+  const angeordnet = bentoAnordnen(kacheln, spalten);
+  return (
+    <div className="inhalt-breite start-seite" style={{ maxWidth: 720, margin: "0 auto", padding: "18px 20px 20px" }}>
+      <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 26, margin: "0 0 14px" }}>
+        {begruessung(jetzt)}
+      </h2>
+      {!geladen ? (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(" + spalten + ", minmax(0, 1fr))", gap: 10 }}>
+          {Array.from({ length: spalten * 3 }, (_, i) => (
+            <SkelettFlaeche key={i} breite="100%" hoehe={118} rund={12} style={{ display: "block" }} />
+          ))}
+        </div>
+      ) : (
+        <div className="bento-raster" style={{ display: "grid", gridTemplateColumns: "repeat(" + spalten + ", minmax(0, 1fr))", gap: 10 }}>
+          {angeordnet.map((k) => (
+            <BentoKachel key={k.key} spalten={k.spalten} onOeffnen={k.onOeffnen} label={k.label}>
+              {k.inhalt}
+            </BentoKachel>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -18771,7 +19003,21 @@ export default function App() {
               onAmSchauen={startAmSchauenOeffnen}
             />
           ) : (
-            <StartPlatzhalter />
+            <BentoStart
+              geladen={loaded}
+              kategorien={sichtbareKats}
+              ranked={rankedByCategory}
+              amSchauen={amSchauenByCategory}
+              watchlist={watchlistByCategory}
+              sterne={sterneAnzeige}
+              xp={xp}
+              spalten={istDesktop ? 4 : 2}
+              onAmSchauen={startAmSchauenOeffnen}
+              onKategorie={(key) => waehleKategorie(key, 0)}
+              onStatistik={() => { setWechselRichtung(0); setActiveTab("stats"); }}
+              onRang={() => setRangOffen(true)}
+              onWasSchauIch={() => { setWechselRichtung(0); setMinispielStart("was-schau-ich"); setActiveTab("minigames"); }}
+            />
           )}
         </div>
       ) : activeTab === "stats" ? (
