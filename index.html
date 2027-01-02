@@ -137,6 +137,9 @@
          Listenzeilen, damit lange Listen fluessig rollen. */
       html[data-design="aurora"] .blatt-rein,
       html[data-design="aurora"] .blatt-raus { -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas); }
+      /* Aurora: die untere Leiste ist mit --leiste-flaeche schon fast
+         deckend; wo der Weichzeichner greift, glaettet er den Rest. */
+      html[data-design="aurora"] .untere-leiste { -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas); }
     </style>
     <script>
       /* Das gewaehlte Design sofort setzen — vor dem ersten Zeichnen.

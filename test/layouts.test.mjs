@@ -337,3 +337,18 @@ test("Feste Leisten: in Ruhe durchsichtig, festgeklebt ueber die volle Breite (n
   assert.match(QUELLE, /useKlebeFlaeche\(kopfzeile, klebtBei, offen\);/);
   assert.equal((QUELLE.match(/var\(--klebe-grund, var\(--bg, #17171A\)\)/g) || []).length, 2);
 });
+
+test("Untere Leiste: fast deckend, auch ohne Weichzeichner (Aurora mindestens 95 %)", async () => {
+  const h = html(app.UntereLeiste, { aktiv: "start", onWaehlen() {} });
+  assert.match(h, /background:var\(--leiste-flaeche, var\(--sheet, var\(--surface, #1D1D21\)\)\)/);
+  const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const aurora = index.slice(index.indexOf('html[data-design="aurora"] {'));
+  const wert = aurora.slice(0, aurora.indexOf("}")).match(/--leiste-flaeche: rgba\((\d+),(\d+),(\d+),([\d.]+)\);/);
+  assert.ok(wert, "Aurora setzt --leiste-flaeche");
+  assert.ok(Number(wert[4]) >= 0.95, "Deckkraft " + wert[4]);
+  // Neon und Editorial: --sheet ist dort ohnehin deckend.
+  for (const d of ["neon", "editorial"]) {
+    const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
+    assert.match(block.slice(0, block.indexOf("}")), /--sheet: #[0-9a-f]{6};/, d);
+  }
+});

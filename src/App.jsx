@@ -14722,7 +14722,11 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
       aria-label="Hauptnavigation"
       style={{
         position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 40,
-        background: "var(--sheet, var(--surface, #1D1D21))",
+        /* --leiste-flaeche: fast deckend (Aurora 96 %), damit nichts
+           lesbar durch die Beschriftung scheint — auch dort, wo das
+           Geraet keinen Weichzeichner kann. Ohne die Variable wie
+           bisher --sheet. */
+        background: "var(--leiste-flaeche, var(--sheet, var(--surface, #1D1D21)))",
         borderTop: "1px solid var(--line, #232326)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
       }}
