@@ -144,6 +144,7 @@ test("Die Einstellungen benutzen dieselbe Kopfzeile wie der Statistik-Tab", () =
     "Streaming-Region",
     "Bewertungsanzeige",
     "Design",
+    "Layout",
     "Teilen",
     "Export & Backup",
     "Duell-Zuschläge",
@@ -283,13 +284,14 @@ test("Der Balken des aktiven Reiters ist so breit wie dessen Drittel", () => {
 const INHALT_WEICHE = (() => {
   const anfang = QUELLE.indexOf("{/* Statistik und Minispiele treten an die Stelle des");
   assert.ok(anfang > 0, "Die Weiche fuer den Seiteninhalt ist nicht auffindbar");
-  return QUELLE.slice(anfang, anfang + 1600);
+  // Die Startseiten (Regale, Bento-Start) stehen als erster Zweig davor.
+  return QUELLE.slice(anfang, anfang + 4200);
 })();
 
 test("Bei offenen Einstellungen faellt der Seiteninhalt ganz weg", () => {
   assert.match(
     INHALT_WEICHE,
-    /\{showExport \? null : activeTab === "stats" \?/,
+    /\{showExport \? null : activeTab === "start" \? \([\s\S]*?\) : activeTab === "stats" \?/,
     "showExport blendet den Inhalt nicht aus"
   );
 });
@@ -307,6 +309,8 @@ test("Die Einstellungen bleiben ueber die Seite erreichbar", () => {
      bleibt deshalb sichtbar — genau wie beim Statistik-Tab. Er ist
      der Weg zurueck. */
   const knopf = QUELLE.indexOf('className="kategorie-knopf"');
-  const weiche = QUELLE.indexOf("{showExport ? null : activeTab === \"stats\" ?");
+  /* Vor der Statistik steht die Startseite der Layouts Regale und
+     Bento-Start — dieselbe Weiche, ein Zweig mehr. */
+  const weiche = QUELLE.indexOf("{showExport ? null : activeTab === \"start\" ?");
   assert.ok(knopf > 0 && weiche > knopf, "der Auswahlknopf steckt in der Weiche");
 });
