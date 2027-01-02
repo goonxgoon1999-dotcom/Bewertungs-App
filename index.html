@@ -15,9 +15,122 @@
     />
     <style>
       * { -webkit-tap-highlight-color: transparent; }
-      html, body, #root { margin: 0; padding: 0; background: #17171A; }
+      html, body, #root { margin: 0; padding: 0; background: var(--bg, #17171A); }
       body { -webkit-font-smoothing: antialiased; }
+
+      /* ---------------------------------------------------------------
+         DESIGNS — die Werte der drei zusaetzlichen Designs.
+
+         "Klassisch" steht hier absichtlich NICHT: Dort ist keine
+         Variable gesetzt, und jede Stelle der App faellt auf ihren
+         bisherigen Wert zurueck (var(--name, bisheriger Wert)).
+         Gesetzt wird das Design als data-design am <html> — vom
+         kleinen Skript unten schon vor dem ersten Zeichnen, damit
+         beim Start nichts im falschen Design aufblitzt. Die Liste der
+         Designs in der App (DESIGNS in src/App.jsx) muss dazu passen.
+         --------------------------------------------------------------- */
+      html[data-design="editorial"] {
+        color-scheme: light;
+        --bg: #f3ede1; --surface: #ebe3d2; --surface-2: #e2d8c2; --sheet: #f3ede1;
+        --line: #d8cfbb; --border: #d8cfbb; --border-strong: #c7bca4;
+        --text: #1b1813; --text-dim: #5f5645; --text-muted: #6f6552; --text-faint: #8a7f6a;
+        --off: #cdc3ad; --off-2: #d3c9b3; --off-3: #c3b89f; --off-4: #a99d85;
+        --danger: #b3261e; --danger-bg: #f1d8d1; --on-color: #fffaf0; --on-accent: #fffaf0;
+        --app-accent: #c8321f;
+        --font-display: 'Fraunces', Georgia, serif;
+        --font-body: 'Inter', system-ui, sans-serif;
+        --font-mono: 'Fraunces', Georgia, serif;
+        --r6: 3px; --r8: 4px; --r10: 4px; --r12: 4px; --r14: 6px;
+        --hero-fade: linear-gradient(180deg, rgba(243,237,225,0.55) 0%, rgba(243,237,225,0.72) 45%, rgba(243,237,225,0.94) 82%, #f3ede1 100%);
+        --podest1-farbe: #a3264f; --podest2-farbe: #b5474f; --podest3-farbe: #6a4bb5;
+        --podest1-groesse: 36px; --podest2-groesse: 31px; --podest3-groesse: 27px;
+        --podest-schein: none;
+        --podest-deckkraft: 0.5;
+        --podest-angaben: #5f5645;
+        --kopf-knopf: rgba(243,237,225,0.78); --kopf-knopf-rand: rgba(27,24,19,0.16);
+      }
+      html[data-design="neon"] {
+        --bg: #0b0716; --surface: #120b26; --surface-2: #1c1238; --sheet: #120b26;
+        --line: #1f1640; --border: #2c1f55; --border-strong: #3b2b70;
+        --text: #e9e4ff; --text-dim: #8b7fc2; --text-muted: #7a6eb0; --text-faint: #5d5190;
+        --off: #2f2358; --off-2: #2f2358; --off-3: #3b2b70; --off-4: #4a3c80;
+        --danger: #ff5c8a; --danger-bg: #2a0b22; --on-color: #fffaf0; --on-accent: #0b0716;
+        --app-accent: #36f5e8; --app-accent-2: #ff2fd0;
+        --font-display: 'Orbitron', system-ui, sans-serif;
+        --font-body: 'Space Mono', ui-monospace, monospace;
+        --font-mono: 'Space Mono', ui-monospace, monospace;
+        --r6: 3px; --r8: 4px; --r10: 4px; --r12: 4px; --r14: 6px;
+        --app-bg:
+          linear-gradient(rgba(54,245,232,0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+          linear-gradient(90deg, rgba(54,245,232,0.045) 1px, transparent 1px) 0 0 / 28px 28px,
+          #0b0716;
+        --hero-fade: linear-gradient(180deg, rgba(11,7,22,0.62) 0%, rgba(11,7,22,0.72) 45%, rgba(11,7,22,0.92) 82%, #0b0716 100%);
+        --schein: 0 0 12px rgba(255,47,208,0.45);
+        --kopf-bg: transparent;
+        --kopf-knopf: rgba(18,11,38,0.72); --kopf-knopf-rand: #2c1f55;
+      }
+      html[data-design="aurora"] {
+        --bg: #0d1020; --surface: rgba(255,255,255,0.08); --surface-2: rgba(255,255,255,0.05);
+        --sheet: rgba(22,26,50,0.78);
+        --line: rgba(255,255,255,0.08); --border: rgba(255,255,255,0.14); --border-strong: rgba(255,255,255,0.22);
+        --text: #eef0ff; --text-dim: #a9b0d6; --text-muted: #8990b8; --text-faint: #646b92;
+        --off: rgba(255,255,255,0.16); --off-2: rgba(255,255,255,0.14); --off-3: rgba(255,255,255,0.2); --off-4: rgba(255,255,255,0.3);
+        --danger: #ff7a8a; --danger-bg: rgba(255,90,110,0.14); --on-color: #fffaf0; --on-accent: #0d1020;
+        --app-accent: #00d2ff;
+        --font-display: 'Manrope', system-ui, sans-serif;
+        --font-body: 'Manrope', system-ui, sans-serif;
+        --font-mono: 'Manrope', system-ui, sans-serif;
+        --r6: 12px; --r8: 16px; --r10: 18px; --r12: 20px; --r14: 24px;
+        --app-bg:
+          radial-gradient(60% 420px at 12% 0%, rgba(124,92,255,0.38), transparent 70%),
+          radial-gradient(50% 380px at 88% 0%, rgba(0,210,255,0.26), transparent 70%),
+          radial-gradient(45% 320px at 50% 0%, rgba(255,110,196,0.22), transparent 72%),
+          #0d1020;
+        --hero-fade: linear-gradient(180deg, rgba(13,16,32,0.55) 0%, rgba(13,16,32,0.7) 45%, rgba(13,16,32,0.9) 82%, #0d1020 100%);
+        --glas: blur(18px) saturate(140%);
+        --kopf-bg: transparent;
+        --kopf-knopf: rgba(255,255,255,0.08); --kopf-knopf-rand: rgba(255,255,255,0.18);
+      }
+
+      /* Wenige feste Ausnahmen je Design, ueber vorhandene Klassen und
+         Elemente — kein Eingriff in den Aufbau. */
+      /* Knoepfe und Felder ohne eigene Schrift uebernehmen die des
+         Designs (in Klassisch bleibt es beim Browser-Standard). */
+      html[data-design] button, html[data-design] input,
+      html[data-design] select, html[data-design] textarea { font-family: inherit; }
+      /* Editorial: die bewegte Podest-Flaeche auf hellem Grund leiser. */
+      html[data-design="editorial"] .zeilen-schmuck.podest { opacity: var(--podest-deckkraft); }
+      /* Neon: leichtes Leuchten an Ueberschriften und Kategorie-Knopf. */
+      html[data-design="neon"] h1, html[data-design="neon"] h2, html[data-design="neon"] h3 { text-shadow: var(--schein); }
+      html[data-design="neon"] .kategorie-knopf { box-shadow: 0 0 14px rgba(54,245,232,0.18); }
+      /* Aurora: Milchglas nur auf den Blaettern (Menues) — nicht auf
+         Listenzeilen, damit lange Listen fluessig rollen. */
+      html[data-design="aurora"] .blatt-rein,
+      html[data-design="aurora"] .blatt-raus { -webkit-backdrop-filter: var(--glas); backdrop-filter: var(--glas); }
     </style>
+    <script>
+      /* Das gewaehlte Design sofort setzen — vor dem ersten Zeichnen.
+         Dazu die Statusleistenfarbe und, nur fuer dieses Design, seine
+         Schriften. Muss zu DESIGNS in src/App.jsx passen. */
+      (function () {
+        try {
+          var d = localStorage.getItem("bewertungsapp.design");
+          var M = {
+            editorial: ["#f3ede1", "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&display=swap"],
+            neon: ["#0b0716", "https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap"],
+            aurora: ["#0d1020", "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"]
+          };
+          var m = M[d];
+          if (!m) return;
+          document.documentElement.setAttribute("data-design", d);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", m[0]);
+          var l = document.createElement("link");
+          l.rel = "stylesheet"; l.href = m[1]; l.setAttribute("data-design-schriften", d);
+          document.head.appendChild(l);
+        } catch (e) { /* ohne localStorage bleibt es bei Klassisch */ }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

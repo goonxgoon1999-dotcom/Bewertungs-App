@@ -143,6 +143,7 @@ test("Die Einstellungen benutzen dieselbe Kopfzeile wie der Statistik-Tab", () =
     "Kategorien",
     "Streaming-Region",
     "Bewertungsanzeige",
+    "Design",
     "Teilen",
     "Export & Backup",
     "Duell-Zuschläge",
@@ -181,7 +182,7 @@ test("Die Kaesten um die Abschnitte sind weg — es trennt nur die Linie", () =>
      nur noch innerhalb der Abschnitte (Trennlinien im Export-Teil),
      nicht mehr als Kasten um einen ganzen Abschnitt. */
   assert.ok(
-    !/background: "#141416", border: "1px solid/.test(PANEL),
+    !/background: "var\(--surface-2, #141416\)", border: "1px solid/.test(PANEL),
     "um die Abschnitte steht noch ein Kasten"
   );
   // Die Linie kommt aus StatsAbschnitt und ist die Listenfarbe.
@@ -189,7 +190,7 @@ test("Die Kaesten um die Abschnitte sind weg — es trennt nur die Linie", () =>
     QUELLE.indexOf("function StatsAbschnitt"),
     QUELLE.indexOf("function RanglistenZeile")
   );
-  assert.match(abschnitt, /borderBottom: "1px solid #232326"/);
+  assert.match(abschnitt, /borderBottom: "1px solid var\(--line, #232326\)"/);
   assert.match(regel(".stats-abschnitt:last-child"), /border-bottom: none/);
 });
 
@@ -203,7 +204,7 @@ test("Die Ueberschriften stehen nicht mehr in Monospace-Grossschreibung", () => 
     QUELLE.indexOf("function StatsAbschnitt"),
     QUELLE.indexOf("function RanglistenZeile")
   );
-  assert.match(abschnitt, /fontFamily: "'Playfair Display', serif"/);
+  assert.match(abschnitt, /fontFamily: "var\(--font-display, 'Playfair Display', serif\)"/);
   assert.match(abschnitt, /minHeight: 44/, "die Antippflaeche bleibt bei 44px");
 });
 

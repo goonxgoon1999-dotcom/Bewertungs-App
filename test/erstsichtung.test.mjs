@@ -173,14 +173,14 @@ test("Mit eigenem Datum: normale Textfarbe, kein Zusatz", () => {
   const html = karte({ zeit: am(2011, 7, 20), eigen: true });
   assert.match(html, /20\.07\.2011/);
   assert.ok(!html.includes("(Bewertungsdatum)"), "der Zusatz gehoert hier nicht hin");
-  assert.match(html, /color:#EDEAE3/, "das eigene Datum steht in normaler Textfarbe");
+  assert.match(html, /color:var\(--text, #EDEAE3\)/, "das eigene Datum steht in normaler Textfarbe");
 });
 
 test("Ohne eigenes Datum: gedaempft und mit dem Zusatz", () => {
   const html = karte({ zeit: am(2026, 3, 1), eigen: false });
   assert.match(html, /01\.03\.2026/);
   assert.match(html, /\(Bewertungsdatum\)/);
-  assert.match(html, /color:#77746c/, "der Rueckfall steht in der gedaempften Textfarbe");
+  assert.match(html, /color:var\(--text-muted, #77746c\)/, "der Rueckfall steht in der gedaempften Textfarbe");
 });
 
 test("Die Karte hat einen Stiftknopf wie Jahr, Regie und IMDb-Note", () => {

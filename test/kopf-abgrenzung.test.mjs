@@ -60,7 +60,7 @@ const app = await ladeLogik();
 /* Die Farbe, die die App in ihren Listen fuer Trennlinien fuehrt.
    Genau diese soll auch zwischen den Statistik-Abschnitten und unter
    den Unter-Reitern stehen — keine neue. */
-const LINIENFARBE = "#232326";
+const LINIENFARBE = "var\\(--line, #232326\\)";
 
 /* Einen CSS-Regelblock aus dem <style>-Block der App holen. Gesucht
    wird nach dem Selektor am Zeilenanfang bis zur schliessenden
@@ -312,7 +312,7 @@ test("Die aktuelle Kategorie ist markiert, die uebrigen nicht", () => {
   const markiert = zeilen.filter((z) => z.includes('aria-pressed="true"'));
   assert.equal(markiert.length, 1, "genau eine Zeile ist die aktuelle");
   assert.ok(markiert[0].includes("Comedy"));
-  assert.match(markiert[0], /background:var\(--accent, #C9A227\)/, "in der Kategoriefarbe");
+  assert.match(markiert[0], /background:var\(--accent, var\(--app-accent, #C9A227\)\)/, "in der Kategoriefarbe");
 });
 
 test("Ausgeblendete Kategorien werden gar nicht erst angeboten", () => {
@@ -399,7 +399,7 @@ test("Der aktive Reiter steht in der Kategoriefarbe, die uebrigen gedaempft", ()
     QUELLE.indexOf('className="unter-reiter"'),
     QUELLE.indexOf('className="unter-reiter"') + 700
   );
-  assert.match(block, /color: unterReiter === r\.key \? "var\(--accent, #C9A227\)" : "#9A968C"/);
+  assert.match(block, /color: unterReiter === r\.key \? "var\(--accent, var\(--app-accent, #C9A227\)\)" : "var\(--text-dim, #9A968C\)"/);
 });
 
 test("Unter dem aktiven Reiter sitzt ein Balken auf der Linie auf", () => {
@@ -407,7 +407,7 @@ test("Unter dem aktiven Reiter sitzt ein Balken auf der Linie auf", () => {
   assert.match(balken, /content:\s*""/);
   assert.match(balken, /bottom:\s*0/, "der Balken sitzt auf der Linie auf");
   assert.match(balken, /height:\s*2px/);
-  assert.match(balken, /background:\s*var\(--accent, #C9A227\)/);
+  assert.match(balken, /background:\s*var\(--accent, var\(--app-accent, #C9A227\)\)/);
   /* So breit wie das Drittel des Reiters: seit die drei sich die volle
      Breite teilen, markiert der Balken das ganze Drittel und nicht
      mehr nur den Text darin (frueher 10px Einzug je Seite). */
