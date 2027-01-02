@@ -232,30 +232,30 @@ bleiben (im hellen Editorial leicht abgedunkelt). `/teilen/` bleibt
 immer Klassisch. Neue Designs: Werte in `index.html`, Eintrag in
 `DESIGNS` (`src/App.jsx`) und im Kopf-Skript von `index.html`.
 
-**Layout — vier Aufbauten.** Im Daten-Panel direkt unter **Design**
+**Layout — zwei Aufbauten.** Im Daten-Panel direkt unter **Design**
 (frei kombinierbar mit jedem Design, je Gerät gemerkt unter
 `bewertungsapp.layout`, wirkt sofort):
 
 - **Klassisch** (Vorgabe): Rangliste mit großem Bildkopf, unverändert.
-- **Poster-Wand**: nur die Liste unter „Bewertet" wird zum
-  Poster-Raster (3 Spalten, 4 ab 600 px, 6–7 ab 960 px); Note oben
-  rechts, Platz 1–3 groß in Medaillenfarbe. Reihenfolge wie die Liste,
-  auch bei Gleichstand. Verschieben bei Gleichstand nur im Klassisch-
-  Layout. Am Schauen und Watchlist bleiben Listen.
 - **Regale**: Startseite mit Banner „Weiterschauen" (zuletzt bearbeitete
   Titel aus Am Schauen, wischbar) und je Kategorie einem Regal mit den
-  Top 10; „Alle ›" öffnet die Kategorie.
-- **Bento-Start**: Startseite als Kachel-Raster (Am Schauen, Platz 1
-  der ersten zwei Kategorien, Bewertet, Sehzeit, Rang, „Was schau
-  ich?"). Kacheln ohne Daten entfallen, das Raster bleibt lückenlos.
+  Top 10; „Alle ›" öffnet die Kategorie. In der Bibliothek schaltet ein
+  kleiner Umschalter neben dem Zähler „Bewertet" zwischen Liste und
+  Poster-Raster (3 Spalten, 4 ab 600 px, 6–7 ab 960 px; gemerkt unter
+  `bewertungsapp.bibliothekAnsicht`, gilt für alle Kategorien, Vorgabe
+  Liste). Das Raster hat dieselbe Reihenfolge wie die Liste, auch bei
+  Gleichstand; verschoben wird nur in der Liste. Am Schauen und
+  Watchlist bleiben Listen.
 
-Regale und Bento-Start haben unten eine feste Leiste (Start /
-Bibliothek / Statistik / Mehr) und oben einen kompakten Kopf; am
-Desktop (ab 960 px) sitzt die Navigation im Kopf. Die Zurück-Geste
-schließt dort zuerst Menü oder Detail, geht dann zur Startseite und
-erst danach aus der App. Die Startseiten sind nur Ansichten auf
-vorhandene Daten und führen in die bestehenden Seiten. `/teilen/`
-bleibt immer Klassisch.
+Regale hat unten eine feste Leiste (Start / Bibliothek / Statistik /
+Mehr); am Desktop (ab 960 px) sitzt die Navigation im Kopf. Die
+Zurück-Geste schließt dort zuerst Menü oder Detail, geht dann zur
+Startseite und erst danach aus der App. Die Startseite ist nur eine
+Ansicht auf vorhandene Daten und führt in die bestehenden Seiten.
+Früher gab es noch „Poster-Wand" und „Bento-Start": Ein gespeicherter
+alter Wert wird beim Start übernommen (Bento-Start → Regale,
+Poster-Wand → Regale mit Poster-Ansicht). `/teilen/` bleibt immer
+Klassisch.
 
 **Teilen — öffentliche Nur-Lese-Ansicht.** Unter `/teilen/` steht eine
 eigene Seite (Einstieg `teilen/index.html` → `src/teilen.jsx` →

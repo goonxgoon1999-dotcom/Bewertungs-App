@@ -506,11 +506,16 @@ test("Im Kopfbereich stehen nur noch Bild, Titel, Abzeichen und die drei Symbole
   assert.ok(kopf.includes("<HeaderSlideshow"), "das Hintergrundbild");
   assert.ok(kopf.includes("APP_NAME_ZEILEN"), "der App-Titel");
   assert.ok(kopf.includes("<RangChip"), "das Rang-Abzeichen");
+  /* Klassisch: Minispiele, Statistik und Daten. Dazu ein vierter
+     Knopf fuer die Bibliothek von Regale, wo nur die Minispiele
+     stehen (Statistik und Daten liegen dort in der unteren Leiste). */
   assert.equal(
     (kopf.match(/<KopfIconButton/g) || []).length,
-    3,
-    "Minispiele, Statistik und Daten — drei Symbolknoepfe"
+    4,
+    "Minispiele, Statistik und Daten — drei Symbolknoepfe, plus Minispiele fuer Regale"
   );
+  const klassisch = kopf.slice(kopf.indexOf("{/* Minispiele und Statistik liegen neben den Kategorien,"));
+  assert.equal((klassisch.match(/<KopfIconButton/g) || []).length, 3, "im Zweig Klassisch bleiben es drei");
 });
 
 test("Titel und Abzeichen stehen unten links, die Symbole oben rechts", () => {

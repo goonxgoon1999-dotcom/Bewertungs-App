@@ -279,7 +279,11 @@ test("Die Kopfzeile eines offenen Abschnitts klebt oben und deckt dabei ab", () 
   assert.match(auf, /position:sticky/);
   /* Der Hintergrund der Seite unter der Kopfzeile: sonst schiene der
      Inhalt beim Scrollen durch sie hindurch. */
-  assert.match(auf, /background:var\(--bg, #17171A\)/);
+  assert.match(auf, /background:var\(--klebe-grund, var\(--bg, #17171A\)\)/);
+  /* In Klassisch ist --klebe-grund nicht gesetzt: es bleibt bei der
+     Seitenfarbe. Die Designs setzen es auf durchsichtig und ziehen
+     beim Festkleben eine Leiste ueber die volle Breite (index.html). */
+  assert.match(auf, /class="klebe-flaeche"/);
   /* Unter der klebenden Kategorie-Auswahl (zIndex 5), nicht ueber
      ihr — beide stehen untereinander. */
   assert.match(auf, /z-index:4/);

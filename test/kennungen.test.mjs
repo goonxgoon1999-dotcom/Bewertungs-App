@@ -230,6 +230,7 @@ test("Empfehlungen: Kurzfilm unter 40 Minuten faellt heraus, Kennungen gehen mit
 
 const GEPRUEFT = [
   "bestandAufbauen", "findeImBestand", "bestandStatusText", "kennungenZumEintrag", "TrefferZeile",
+  "nachtragAufStand",
 ];
 async function ladeApp() {
   const quelle = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
@@ -301,4 +302,33 @@ test("Nachtrag: Kennungen nur bei passendem Jahr und nur, wo sie fehlen", () => 
   assert.deepEqual(app.kennungenZumEintrag({ releaseYear: 2010 }, { year: 2010, quellId: "tmdb:movie:1", imdbId: "tt1" }), { quellId: "tmdb:movie:1", imdbId: "tt1" });
   assert.deepEqual(app.kennungenZumEintrag({ releaseYear: 1984 }, { year: 2021, quellId: "tmdb:movie:2" }), {});
   assert.deepEqual(app.kennungenZumEintrag({ releaseYear: 2010, quellId: "x" }, { year: 2010, quellId: "tmdb:movie:1" }), {});
+});
+
+/* Nachtrag waehrend laufender Bearbeitung: Die Schleife rechnet gegen
+   einen Abzug vom Beginn des Durchgangs. Was inzwischen gespeichert
+   wurde, darf sie nicht zurueckschreiben. */
+test("Nachtrag: nur Felder, die seit dem Abzug niemand angefasst hat", () => {
+  const abzug = { id: "m1", poster: "", releaseYear: null, genre: [], watchCount: 7 };
+  const jetzt = { id: "m1", poster: "https://x/handgesetzt.jpg", releaseYear: null, genre: [], watchCount: 9 };
+  const aenderung = { poster: "https://x/auto.jpg", posterSource: "auto", releaseYear: 2001, genre: ["Animation"], quellId: "tmdb:movie:129" };
+  assert.deepEqual(app.nachtragAufStand(abzug, jetzt, aenderung), {
+    posterSource: "auto", releaseYear: 2001, genre: ["Animation"], quellId: "tmdb:movie:129",
+  });
+  // Unveraendert: alles geht durch.
+  assert.deepEqual(app.nachtragAufStand(abzug, { ...abzug }, aenderung), aenderung);
+  assert.deepEqual(app.nachtragAufStand(abzug, jetzt, {}), {});
+});
+
+test("Nachlade-Schleife: schreibt auf dem Stand von jetzt, umgezogene Eintraege bleiben unangetastet", async () => {
+  const quelle = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+  assert.match(quelle, /const itemsJetzt = useRef\(items\);\n\s*itemsJetzt\.current = items;/);
+  const start = quelle.indexOf("const saved = await api.update(job.entry.id, {");
+  const davor = quelle.slice(start - 900, start);
+  assert.match(davor, /const jetzt = \(itemsJetzt\.current\[job\.catKey\] \|\| \[\]\)\.find\(\(f\) => f\.id === job\.entry\.id\);\s*if \(!jetzt\) continue;/);
+  assert.match(davor, /nachtragAufStand\(job\.entry, jetzt, aenderung\)/);
+  const aufruf = quelle.slice(start, quelle.indexOf("});", start));
+  assert.match(aufruf, /\.\.\.jetzt,/);
+  assert.match(aufruf, /seasons: jetzt\.seasons \|\| \[\]/);
+  assert.match(aufruf, /\.\.\.ergaenzt,/);
+  assert.doesNotMatch(aufruf, /\.\.\.job\.entry/);
 });

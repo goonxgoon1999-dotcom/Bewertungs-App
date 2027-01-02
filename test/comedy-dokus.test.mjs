@@ -238,3 +238,26 @@ test("Liste: in Comedy werden vorhandene Staffel-Zeilen nicht mitgeliefert", asy
   await api.items({ method: "GET", query: {}, body: {} }, res2);
   assert.equal(res2.body.series[0].seasons.length, 1, "in Serien weiterhin da");
 });
+
+/* Punkt 7 (gesehene Zeit): Der Umzug nimmt Laufzeit und Zaehler mit.
+   nachComedySpeichern schickt den ganzen Eintrag samt der vier
+   Laufzeit-Felder und dem Zaehler; der Server schreibt sie dann auch. */
+test("Umzug eines Films nach Comedy: Laufzeit und Zaehler werden mitgeschrieben", async () => {
+  api.stub.anweisungen.length = 0;
+  const res = antwortObjekt();
+  await api.items({
+    method: "PUT", query: { id: "s1" },
+    body: {
+      category: "comedy", title: "Rush Hour", watchlist: false, personal: 8.7, medienart: "movie", elo: 1000, duels: 0, siege: 0,
+      values: { unterhaltung: 9, inszenierung: 9, emotion: 9, charaktere: 8, schauspiel: 8, story: 7, sound: 7 },
+      seasons: [], watchCount: 7,
+      runtimeMinutes: 98, episodeRuntime: null, episodeCount: null, episodesPerSeason: [],
+    },
+  }, res);
+  assert.equal(res.status_, 200, JSON.stringify(res.body));
+  const upd = api.stub.anweisungen.find((a) => /UPDATE media_items SET\s+category/.test(a.text));
+  assert.ok(upd, "UPDATE gefunden");
+  const platz = (muster) => { const m = upd.text.match(muster); assert.ok(m, String(muster)); return m.slice(1).map((n) => upd.werte[Number(n) - 1]); };
+  assert.deepEqual(platz(/runtime_minutes\s*= CASE WHEN \$(\d+)::boolean THEN \$(\d+)::integer/), [true, 98]);
+  assert.deepEqual(platz(/watch_count\s*= COALESCE\(\$(\d+)::integer/), [7]);
+});
