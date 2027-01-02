@@ -6,10 +6,10 @@
  * Gerendert wird hier allerdings — die Zeichen sind Komponenten, also
  * werden sie mit react-dom/server zu Markup gemacht und dieses geprueft.
  *
- * Es geht um drei Dinge: dass jede Stufe ein Zeichen hat, dass die
- * Zeichen sich voneinander unterscheiden (vorher trugen alle acht
- * dasselbe Schild) und dass eine Stufe ohne hinterlegtes Zeichen auf
- * das Schild zurueckfaellt statt zu brechen.
+ * Alle acht Stufen tragen dasselbe Sechseck-Schild (Grundform aus dem
+ * Prototyp) mit dem Verlauf ihrer Stufe; unterscheiden tun sie sich in
+ * Winkeln, Rahmen, Stern, Stein, Lorbeer und Krone. Eine Stufe ohne
+ * Eintrag faellt auf das schlichte Schild in ihrer Farbe zurueck.
  *
  *   npm test
  */
@@ -24,7 +24,7 @@ import { transform } from "esbuild";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const GEPRUEFT = ["RAENGE", "RANG_ICONS", "RangIcon", "IconSchild"];
+const GEPRUEFT = ["RAENGE", "RANG_SCHILDE", "RangIcon", "RangChip"];
 
 async function ladeRang() {
   const quelle = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
@@ -46,7 +46,7 @@ async function ladeRang() {
 }
 
 const rang = await ladeRang();
-const { RAENGE, RANG_ICONS, RangIcon, IconSchild } = rang;
+const { RAENGE, RANG_SCHILDE, RangIcon, RangChip } = rang;
 
 /** Das Markup eines Zeichens — ohne die Groessenangaben im Stil. */
 function markup(element) {
@@ -59,66 +59,92 @@ function zeichnung(m) {
   return treffer ? treffer[1] : "";
 }
 
-test("Jede Stufe hat ein eigenes Zeichen", () => {
-  for (const stufe of RAENGE) {
-    assert.ok(RANG_ICONS[stufe.key], "Stufe ohne Zeichen: " + stufe.key);
+const SCHILD = "M12 1 23 7v13l-11 6L1 20V7z";
+const STERN = "m12 7 2 4.5 5 .5-3.700 3.300 1.100 4.900L12 17.600 7.600 20.200l1.100-4.900L5 12l5-.5z";
+const bild = (key) => markup(React.createElement(RangIcon, { stufe: RAENGE.find((r) => r.key === key) }));
+/** Winkel: die Pfade "Mx y L12 y' Lx y" (je zwei — Kante und Licht). */
+const winkel = (m) => (m.match(/d="M[\d.]+ [\d.]+ L12 [\d.]+ L[\d.]+ [\d.]+"/g) || []).length / 2;
+
+test("Alle acht Stufen: dasselbe Sechseck-Schild mit dem Verlauf ihrer Stufe", () => {
+  const verlauf = {
+    kupfer: ["#e0a077", "#9a5a33"], bronze: ["#cf9257", "#7b4a20"], silber: ["#f2f4f6", "#909aa3"],
+    gold: ["#ffe9a3", "#c08f1e"], platin: ["#eafaff", "#74b9cc"], smaragd: ["#6fe3a5", "#14764a"],
+    diamant: ["#e2d1ff", "#6f42b8"], champion: ["#ff9b7d", "#9b1616"],
+  };
+  assert.deepEqual(RAENGE.map((r) => r.key), Object.keys(verlauf));
+  assert.deepEqual(Object.keys(RANG_SCHILDE), Object.keys(verlauf));
+  for (const [key, [hell, dunkel]] of Object.entries(verlauf)) {
+    const m = bild(key);
+    assert.equal(m.split('d="' + SCHILD + '"').length - 1, 2, key); // Kante + Flaeche
+    assert.match(m, new RegExp('stop-color="' + hell + '"'), key);
+    assert.match(m, new RegExp('stop-color="' + dunkel + '"'), key);
+    assert.doesNotMatch(m, /👑|crown/i, key);
   }
 });
 
-test("Im Verzeichnis steht kein Zeichen zu viel", () => {
-  const schluessel = RAENGE.map((s) => s.key).sort();
-  assert.deepEqual(Object.keys(RANG_ICONS).sort(), schluessel);
+test("Kupfer 1 Winkel, Bronze 2, Silber 3; ab Gold ein Rahmen", () => {
+  assert.equal(winkel(bild("kupfer")), 1);
+  assert.equal(winkel(bild("bronze")), 2);
+  assert.equal(winkel(bild("silber")), 3);
+  const rahmen = 'd="M12 3.9 20.5 8.6v10.2L12 23.5 3.5 18.8V8.6z"';
+  for (const key of ["kupfer", "bronze", "silber"]) assert.ok(!bild(key).includes(rahmen), key);
+  for (const key of ["gold", "platin", "smaragd", "diamant", "champion"]) assert.ok(bild(key).includes(rahmen), key);
+});
+
+test("Platin Stern und zwei Punkte, Smaragd dazu Stein, Diamant dazu Lorbeer, Champion dazu Krone", () => {
+  const stern = (m) => m.includes('d="' + STERN + '"');
+  const punkte = (m) => (m.match(/<circle /g) || []).length;
+  const stein = (m) => /d="M12-[\d.]+ [\d.]+-?[\d.]+ 12 [\d.]+ [\d.]+-?[\d.]+z"/.test(m);
+  const lorbeer = (m) => (m.match(/<ellipse /g) || []).length === 4;
+  const krone = (m) => m.includes('d="M6.6 2.7 5.7-3.5');
+  const erwartet = {
+    gold: [false, 0, false, false, false], platin: [true, 2, false, false, false],
+    smaragd: [true, 2, true, false, false], diamant: [true, 2, true, true, false],
+    champion: [true, 2, true, true, true],
+  };
+  for (const [key, e] of Object.entries(erwartet)) {
+    const m = bild(key);
+    assert.deepEqual([stern(m), punkte(m), stein(m), lorbeer(m), krone(m)], e, key);
+    assert.equal(winkel(m), key === "gold" ? 3 : 0, key);
+  }
 });
 
 test("Alle acht Zeichen sind voneinander verschieden", () => {
-  const gesehen = new Map();
-  for (const stufe of RAENGE) {
-    const d = zeichnung(markup(React.createElement(RangIcon, { stufe })));
-    assert.notEqual(d.trim(), "", "Leeres Zeichen bei " + stufe.key);
-    const schon = gesehen.get(d);
-    assert.equal(schon, undefined, "Gleiches Zeichen bei " + schon + " und " + stufe.key);
-    gesehen.set(d, stufe.key);
-  }
+  const ohneId = (m) => m.replace(/rang-verlauf-[^"#)]+/g, "ID");
+  const gesehen = new Set(RAENGE.map((r) => ohneId(bild(r.key)).replace(/#[0-9a-f]{6}/g, "")));
   assert.equal(gesehen.size, RAENGE.length);
 });
 
-test("Jedes Zeichen ist eine Strichzeichnung ohne eigene Farbe", () => {
-  for (const stufe of RAENGE) {
+test("Die Groesse ist die Hoehe des Schildes; Stein, Krone und Lorbeer ragen ohne Platz darueber", () => {
+  const m = markup(React.createElement(RangIcon, { stufe: RAENGE[0], groesse: 27 }));
+  assert.match(m, /viewBox="-1.5 -6 27 35.5"/);
+  assert.match(m, /width:27px;height:35.5px;margin-top:-6px;margin-bottom:-2.5px;margin-left:-1.5px;margin-right:-1.5px/);
+});
+
+test("Eine Stufe ohne Eintrag: schlichtes Schild in ihrer Farbe", () => {
+  for (const stufe of [{ key: "titan", farbe: "#123456" }, {}, null, undefined]) {
     const m = markup(React.createElement(RangIcon, { stufe }));
-    assert.match(m, /<svg/, stufe.key);
-    assert.match(m, /viewBox="0 0 24 24"/, stufe.key);
-    assert.match(m, /stroke:currentcolor/i, stufe.key);
-    assert.match(m, /fill:none/i, stufe.key);
-    /* Keine eigene Farbe: die Rangfarbe kommt vom Umfeld. */
-    assert.doesNotMatch(m, /#[0-9a-fA-F]{3,8}/, stufe.key);
+    assert.ok(m.includes('d="' + SCHILD + '"'));
+    assert.equal(winkel(m), 0);
+    assert.ok(!m.includes("<circle"));
   }
+  assert.match(markup(React.createElement(RangIcon, { stufe: { key: "titan", farbe: "#123456" } })), /stop-color="#123456"/);
 });
 
-test("Die Groesse wird durchgereicht", () => {
-  for (const stufe of RAENGE) {
-    const m = markup(React.createElement(RangIcon, { stufe, groesse: 30 }));
-    assert.match(m, /width:30px/, stufe.key);
-    assert.match(m, /height:30px/, stufe.key);
-  }
+test("Zwei Schilde auf einer Seite haben verschiedene Verlaufs-IDs", () => {
+  const m = markup(React.createElement("div", null,
+    React.createElement(RangIcon, { stufe: RAENGE[0] }), React.createElement(RangIcon, { stufe: RAENGE[1] })));
+  const ids = [...m.matchAll(/<linearGradient id="([^"]+)"/g)].map((x) => x[1]);
+  assert.equal(ids.length, 2);
+  assert.notEqual(ids[0], ids[1]);
+  for (const id of ids) assert.ok(m.includes('fill="url(#' + id + ')"'), id);
 });
 
-test("Champion traegt den Pokal, Bronze das Schild", () => {
-  const champion = RAENGE[RAENGE.length - 1];
-  assert.equal(champion.key, "champion");
-  const schild = zeichnung(markup(React.createElement(IconSchild, {})));
-  assert.equal(
-    zeichnung(markup(React.createElement(RangIcon, { stufe: { key: "bronze" } }))),
-    schild
-  );
-  assert.notEqual(
-    zeichnung(markup(React.createElement(RangIcon, { stufe: champion }))),
-    schild
-  );
-});
-
-test("Eine Stufe ohne hinterlegtes Zeichen faellt auf das Schild zurueck", () => {
-  const schild = zeichnung(markup(React.createElement(IconSchild, {})));
-  for (const stufe of [{ key: "titan" }, {}, null, undefined]) {
-    assert.equal(zeichnung(markup(React.createElement(RangIcon, { stufe }))), schild);
-  }
+test("Der Chip zeigt das Schild, keine Krone mehr als Zeichen der Stufe", () => {
+  const m = markup(React.createElement(RangChip, { xp: 0, onClick: () => {} }));
+  assert.match(m, /class="rang-schild"/);
+  assert.match(m, />Kupfer<\/button>/);
+  // Hoehe und Grundlinie wie frueher: das Schild belegt 14 px im Fluss.
+  assert.match(m, /padding:5px 12px 5px 10px/);
+  assert.match(m, /<span style="position:relative;display:block;flex-shrink:0;width:15.1\d*px;height:14px"><span style="position:absolute;left:0;top:-1.5px"><svg class="rang-schild"/);
 });

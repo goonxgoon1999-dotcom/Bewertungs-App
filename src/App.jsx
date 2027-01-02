@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, createContext, useContext } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useId, createContext, useContext } from "react";
 import { createPortal } from "react-dom";
 
 /* ============================================================
@@ -15396,22 +15396,6 @@ function xpAusBestand(items) {
   return bewertet * XP_PRO_BEWERTUNG;
 }
 
-/* Schild — Zeichen der Stufe Bronze und Rueckfall fuer jede Stufe
-   ohne eigenes Zeichen. Wie die uebrigen Symbole der App eine reine
-   Strichzeichnung, die ihre Farbe vom Umfeld erbt. */
-function IconSchild({ groesse = 18 }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      style={{ ...symbolBasis, width: groesse, height: groesse }}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M12 3.2l7 2.5v5.2c0 4.3-2.9 8.1-7 9.2-4.1-1.1-7-4.9-7-9.2V5.7l7-2.5Z" />
-    </svg>
-  );
-}
-
 /* Haekchen fuer erreichte Stufen. */
 function IconHaken({ groesse = 18 }) {
   return (
@@ -15441,117 +15425,140 @@ function IconSchloss({ groesse = 18 }) {
   );
 }
 
-/* ------------------------------------------------------------
-   Ein eigenes Zeichen je Stufe.
+/* ============================================================
+   RANG-SCHILD — ein Sechseck-Schild fuer alle acht Stufen
 
-   Bis hierher trugen alle acht Stufen dasselbe Schild und
-   unterschieden sich allein in der Farbe — auf dem Chip unter dem
-   Titel war die Stufe damit nur am Namen zu erkennen. Jede Stufe
-   bekommt jetzt ihr eigenes Symbol, das mit ihr aufsteigt:
-   Muenze, Schild, Stern, Barren, Krone, Edelstein, Raute, Pokal.
-   Den Pokal gibt es schon (IconPokal, Turniersieger) — er wird hier
-   benutzt, nicht ein zweites Mal gezeichnet.
+   Dieselbe Grundform in jeder Stufe (Pfad des Prototyps,
+   viewBox 0 0 24 27), gefuellt mit dem Verlauf der Stufe. Was die
+   Stufen unterscheidet, kommt dazu:
+     Kupfer 1 Winkel, Bronze 2, Silber 3;
+     ab Gold ein feiner Rahmen (Gold: Rahmen und 3 Winkel);
+     Platin: Stern und zwei Punkte an den Rahmenseiten;
+     Smaragd: dazu ein Stein oben;
+     Diamant: dazu Lorbeerboegen unten;
+     Champion: dazu eine Krone oben (der Stein sitzt in ihr).
+   Die Zeichen stehen hell mit dunkler Kante da — so bleiben sie auf
+   hellen wie dunklen Stufen und Designs lesbar.
+   ============================================================ */
+const RANG_SCHILD_PFAD = "M12 1 23 7v13l-11 6L1 20V7z";
+const RANG_STERN_PFAD = "m12 7 2 4.5 5 .5-3.700 3.300 1.100 4.900L12 17.600 7.600 20.200l1.100-4.900L5 12l5-.5z";
+const RANG_SCHILDE = {
+  kupfer: { verlauf: ["#e0a077", "#9a5a33"], winkel: 1 },
+  bronze: { verlauf: ["#cf9257", "#7b4a20"], winkel: 2 },
+  silber: { verlauf: ["#f2f4f6", "#909aa3"], winkel: 3 },
+  gold: { verlauf: ["#ffe9a3", "#c08f1e"], winkel: 3, rahmen: true },
+  platin: { verlauf: ["#eafaff", "#74b9cc"], rahmen: true, stern: true },
+  smaragd: { verlauf: ["#6fe3a5", "#14764a"], rahmen: true, stern: true, stein: true },
+  diamant: { verlauf: ["#e2d1ff", "#6f42b8"], rahmen: true, stern: true, stein: true, lorbeer: true },
+  champion: { verlauf: ["#ff9b7d", "#9b1616"], rahmen: true, stern: true, stein: true, lorbeer: true, krone: true },
+};
+/* Eine Stufe ohne Eintrag (kommt spaeter eine dazu) traegt das
+   schlichte Schild in ihrer Rangfarbe. */
+const RANG_SCHILD_LEER = { verlauf: null };
 
-   Es bleiben reine Strichzeichnungen wie die uebrigen Symbole der
-   App (symbolBasis): kein Fuellen, Farbe kommt vom Umfeld. Damit
-   traegt jedes Zeichen weiterhin die Rangfarbe, ohne dass hier eine
-   Farbe steht.
-   ------------------------------------------------------------ */
+/* "#rrggbb" um `anteil` Richtung Weiss. */
+function rangAufhellen(hex, anteil) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const kanal = (v) => Math.round(v + (255 - v) * anteil).toString(16).padStart(2, "0");
+  return "#" + kanal(n >> 16) + kanal((n >> 8) & 255) + kanal(n & 255);
+}
 
-/* Huelle fuer die Rang-Zeichen — spart acht Mal dasselbe Geruest. */
-function RangSymbol({ groesse = 18, children }) {
+/* Hoehe der Winkel je Anzahl (obere Spitze). */
+const RANG_WINKEL_Y = { 1: [12.8], 2: [10.4, 15.6], 3: [8.6, 13.1, 17.6] };
+
+/**
+ * Das Schild einer Stufe. `groesse` ist die Hoehe des Schildes selbst
+ * (Breite 24/27 davon); Stein, Krone und Lorbeer ragen darueber
+ * hinaus, ohne den Platz im Fluss zu vergroessern (negative Raender).
+ */
+function RangIcon({ stufe, groesse = 18 }) {
+  const roh = useId();
+  const art = (stufe && RANG_SCHILDE[stufe.key]) || RANG_SCHILD_LEER;
+  const id = "rang-verlauf-" + ((stufe && RANG_SCHILDE[stufe.key] && stufe.key) || "x") + "-" + roh.replace(/[^a-zA-Z0-9_-]/g, "");
+  const farbe = (stufe && stufe.farbe) || "#9A968C";
+  const [hell, dunkel] = art.verlauf || [mitDeckkraft(farbe, 0.9), farbe];
+  const s = groesse / 27;
+  const kante = { stroke: dunkel, strokeLinejoin: "round", strokeLinecap: "round" };
+  // Die Winkel etwas heller als der Rand — auf Kupfer und Bronze
+  // staende der helle Verlaufston sonst zu nah am Grund.
+  const licht = rangAufhellen(hell, 0.45);
+  const winkel = (RANG_WINKEL_Y[art.winkel] || []).map((y) => {
+    const halb = art.rahmen ? 4.4 : 5;
+    return "M" + (12 - halb) + " " + (y + 3) + " L12 " + y + " L" + (12 + halb) + " " + (y + 3);
+  });
   return (
     <svg
-      viewBox="0 0 24 24"
-      style={{ ...symbolBasis, width: groesse, height: groesse }}
+      className="rang-schild"
+      viewBox="-1.5 -6 27 35.5"
       aria-hidden="true"
       focusable="false"
+      style={{
+        display: "block", flexShrink: 0, width: 27 * s, height: 35.5 * s,
+        // Im Fluss zaehlt nur das Schild (x 0–24, y 0–27 der Zeichnung).
+        marginTop: -6 * s, marginBottom: -2.5 * s, marginLeft: -1.5 * s, marginRight: -1.5 * s,
+      }}
     >
-      {children}
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stopColor={hell} />
+          <stop offset="1" stopColor={dunkel} />
+        </linearGradient>
+      </defs>
+      {art.lorbeer && (
+        <g fill="none" {...kante}>
+          <path d="M10.4 27.9Q3.2 26.9 0.6 19.6M13.6 27.9Q20.8 26.9 23.4 19.6" strokeWidth="2.8" />
+          <path d="M10.4 27.9Q3.2 26.9 0.6 19.6M13.6 27.9Q20.8 26.9 23.4 19.6" stroke={hell} strokeWidth="1.3" />
+          <g fill={hell} strokeWidth="0.6">
+            <ellipse cx="4.6" cy="25.3" rx="1.7" ry="0.8" transform="rotate(-35 4.6 25.3)" />
+            <ellipse cx="1.9" cy="22.4" rx="1.6" ry="0.75" transform="rotate(-62 1.9 22.4)" />
+            <ellipse cx="19.4" cy="25.3" rx="1.7" ry="0.8" transform="rotate(35 19.4 25.3)" />
+            <ellipse cx="22.1" cy="22.4" rx="1.6" ry="0.75" transform="rotate(62 22.1 22.4)" />
+          </g>
+        </g>
+      )}
+      <path d={RANG_SCHILD_PFAD} fill="none" {...kante} strokeWidth="3" />
+      <path d={RANG_SCHILD_PFAD} fill={"url(#" + id + ")"} stroke={hell} strokeWidth="1.6" strokeLinejoin="round" />
+      {art.rahmen && (
+        <path d="M12 3.9 20.5 8.6v10.2L12 23.5 3.5 18.8V8.6z" fill="none" stroke={hell} strokeWidth="0.9" strokeLinejoin="round" opacity="0.9" />
+      )}
+      {winkel.length > 0 && (
+        <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+          {winkel.map((d) => <path key={"a" + d} d={d} stroke={dunkel} strokeWidth="3.3" />)}
+          {winkel.map((d) => <path key={"b" + d} d={d} stroke={licht} strokeWidth="1.9" />)}
+        </g>
+      )}
+      {art.stern && (
+        <>
+          <path d={RANG_STERN_PFAD} fill={hell} {...kante} strokeWidth="0.8" />
+          <circle cx="3.5" cy="13.7" r="1.35" fill={hell} {...kante} strokeWidth="0.7" />
+          <circle cx="20.5" cy="13.7" r="1.35" fill={hell} {...kante} strokeWidth="0.7" />
+        </>
+      )}
+      {art.krone && (
+        <path d="M6.6 2.7 5.7-3.5l3.5 2.6L12-4.7l2.8 3.8 3.5-2.6-.9 6.2z" fill={hell} {...kante} strokeWidth="0.9" />
+      )}
+      {art.stein && (
+        art.krone
+          ? <path d="M12-1.6 13.4.4 12 2.3 10.6.4z" fill={dunkel} stroke={hell} strokeWidth="0.6" strokeLinejoin="round" />
+          : <path d="M12-3.4 14.7-.4 12 2.7 9.3-.4z" fill={hell} {...kante} strokeWidth="0.9" />
+      )}
     </svg>
   );
 }
 
-/* Kupfer — Muenze. */
-function IconMuenze({ groesse = 18 }) {
+/* Das Schild `groesse` hoch, im Fluss aber nur `fluss` hoch (die
+   Hoehe des frueheren Zeichens): so bleiben Hoehe und Grundlinie von
+   Chip und Leiterzeile — und damit alles um sie herum — wo sie waren. */
+function RangSchildImFluss({ stufe, groesse, fluss }) {
   return (
-    <RangSymbol groesse={groesse}>
-      <circle cx="12" cy="12" r="8.2" />
-      <circle cx="12" cy="12" r="3.4" />
-    </RangSymbol>
+    <span style={{ position: "relative", display: "block", flexShrink: 0, width: groesse * 24 / 27, height: fluss }}>
+      <span style={{ position: "absolute", left: 0, top: (fluss - groesse) / 2 }}>
+        <RangIcon stufe={stufe} groesse={groesse} />
+      </span>
+    </span>
   );
-}
-
-/* Silber — Stern. */
-function IconStern({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8-5.2-2.75-5.2 2.75 1-5.8-4.2-4.1 5.8-.85L12 3.6Z" />
-    </RangSymbol>
-  );
-}
-
-/* Gold — Barren. */
-function IconBarren({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M3.4 18.8h17.2l-3.4-8.4H6.8L3.4 18.8Z" />
-      <path d="M6.8 10.4l2-5.2h6.4l2 5.2" />
-    </RangSymbol>
-  );
-}
-
-/* Platin — Krone. */
-function IconKrone({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M5.4 17.6l-1.5-9.2 4.6 3.5L12 5.6l3.5 6.3 4.6-3.5-1.5 9.2H5.4Z" />
-      <path d="M5.9 20.2h12.2" />
-    </RangSymbol>
-  );
-}
-
-/* Smaragd — geschliffener Stein: Krone, Rundiste, zwei Facetten. */
-function IconEdelstein({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M8.2 4.6h7.6L19 9.7 12 19.6 5 9.7l3.2-5.1Z" />
-      <path d="M5 9.7h14" />
-      <path d="M9.5 9.7L12 4.6l2.5 5.1" />
-    </RangSymbol>
-  );
-}
-
-/* Diamant — Raute mit Tafel. Spitze Ecken, damit sie sich vom
-   geschliffenen Stein der Stufe darunter klar unterscheidet. */
-function IconRaute({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M12 3.2 20.8 12 12 20.8 3.2 12 12 3.2Z" />
-      <path d="M12 8.4 15.6 12 12 15.6 8.4 12 12 8.4Z" />
-    </RangSymbol>
-  );
-}
-
-/* Welches Zeichen zu welcher Stufe gehoert. Der Schluessel ist der
-   der Stufe (RAENGE) — kommt spaeter eine dazu, ohne dass hier ein
-   Zeichen hinterlegt wird, traegt sie das Schild wie bisher. */
-const RANG_ICONS = {
-  kupfer: IconMuenze,
-  bronze: IconSchild,
-  silber: IconStern,
-  gold: IconBarren,
-  platin: IconKrone,
-  smaragd: IconEdelstein,
-  diamant: IconRaute,
-  // Champion — derselbe Pokal wie beim Turniersieger.
-  champion: IconPokal,
-};
-
-/* Das Zeichen einer Stufe. Ohne hinterlegtes Zeichen das Schild. */
-function RangIcon({ stufe, groesse = 18 }) {
-  const Zeichen = (stufe && RANG_ICONS[stufe.key]) || IconSchild;
-  return <Zeichen groesse={groesse} />;
 }
 
 /* Der Rang unter dem Titel: Zeichen und Name in der Rangfarbe. */
@@ -15573,7 +15580,7 @@ function RangChip({ xp, onClick, stil }) {
         ...stil,
       }}
     >
-      <RangIcon stufe={rang} groesse={14} />
+      <RangSchildImFluss stufe={rang} groesse={17} fluss={14} />
       {rang.name}
     </button>
   );
@@ -15593,7 +15600,7 @@ function RangZeile({ stufe, platz, erreicht, aktuell }) {
       }}
     >
       <span style={{ color: stufe.farbe, display: "flex", flexShrink: 0 }}>
-        <RangIcon stufe={stufe} groesse={16} />
+        <RangSchildImFluss stufe={stufe} groesse={20} fluss={16} />
       </span>
       <span
         style={{
