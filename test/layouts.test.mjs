@@ -15,7 +15,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const GEPRUEFT = [
-  "LAYOUTS", "layoutLesen", "layoutMitStart", "einstellungLayoutText", "navigationAktiv",
+  "APP_NAME_ZEILEN", "LAYOUTS", "layoutLesen", "layoutMitStart", "einstellungLayoutText", "navigationAktiv",
   "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME",
   "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
   "topDerKategorie", "amSchauenUeberAlle", "RegaleStart", "CATEGORIES", "accentFor",
@@ -127,7 +127,10 @@ test("Die Leiste: vier Punkte, der aktive als aktuelle Seite; bei offener Tastat
 
 test("Kompakter Kopf: App-Name aus der Konfiguration, Minispiele, kein Statistik- oder Zahnrad-Symbol", () => {
   const h = html(app.KompaktKopf, { xp: 0, geladen: true, onRang() {}, minispieleAktiv: false, onMinispiele() {}, navigation: null });
-  assert.ok(h.includes(app.APP_NAME.replace(/'/g, "&#x27;")));
+  // Der Name steht zweizeilig (APP_NAME_ZEILEN), vollstaendig und ohne Kuerzung.
+  for (const zeile of app.APP_NAME_ZEILEN) assert.ok(h.includes(">" + zeile.replace(/'/g, "&#x27;") + "<"), zeile);
+  assert.ok(!/text-overflow:ellipsis/.test(h), "nie mit …");
+  assert.match(h, /font-size:15px/);
   assert.match(h, /title="Minispiele"/);
   assert.ok(!/title="Statistik"/.test(h));
   assert.ok(!/title="Daten/.test(h));
@@ -142,8 +145,9 @@ test("Im Quelltext: Layout-Zeile direkt unter Design, Leiste nur mit Startseite 
   assert.match(QUELLE, /\{mitStart && !istDesktop && \(\s*<UntereLeiste/);
   assert.match(QUELLE, /navigation=\{istDesktop \? <KopfNavigation/);
   assert.match(QUELLE, /useZurueckGeste\(mitStart, zurueckEbenen\)/);
-  // Kein Personenname fest im Kopf: der Name kommt aus APP_NAME.
-  assert.match(QUELLE, /\{APP_NAME\}\s*<\/div>/);
+  // Kein Personenname fest im Kopf: der Name kommt aus APP_NAME (in Zeilen).
+  const kompakt = QUELLE.slice(QUELLE.indexOf("function KompaktKopf"), QUELLE.indexOf("function useTastaturOffen"));
+  assert.match(kompakt, /\{APP_NAME_ZEILEN\.map\(\(zeile, i\) => \(/);
 });
 
 /* ---------------- Poster-Raster ---------------- */

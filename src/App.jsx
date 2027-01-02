@@ -14745,13 +14745,21 @@ function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navig
         className="inhalt-breite"
         style={{ maxWidth: 720, margin: "0 auto", padding: "10px 20px", display: "flex", alignItems: "center", gap: 12, minHeight: 58, boxSizing: "border-box" }}
       >
+        {/* Der Name steht immer ganz da, nie mit "…": zweizeilig wie im
+            grossen Kopf (appNameZeilen, ein Wort bzw. Teil je Zeile) und
+            kleiner gesetzt. Zwei Zeilen zu 15px passen in die
+            Mindesthoehe von 58px, der Kopf wird also nicht hoeher. Nur
+            ein einzelnes Wort, das breiter ist als der ganze Platz,
+            bricht notfalls innerhalb um. */}
         <div
           style={{
-            fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 20,
-            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", minWidth: 0, flex: "0 1 auto",
+            fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 15,
+            lineHeight: 1.08, minWidth: 0, flex: "0 1 auto", overflowWrap: "anywhere",
           }}
         >
-          {APP_NAME}
+          {APP_NAME_ZEILEN.map((zeile, i) => (
+            <span key={i} style={{ display: "block" }}>{zeile}</span>
+          ))}
         </div>
         <div style={{ flexShrink: 0 }}>
           {geladen ? (
