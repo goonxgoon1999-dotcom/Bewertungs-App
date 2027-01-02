@@ -15812,7 +15812,7 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
 /* Dieselben vier Punkte ab 960px oben im Kopf. */
 function KopfNavigation({ aktiv, onWaehlen }) {
   return (
-    <nav aria-label="Hauptnavigation" style={{ display: "flex", gap: 4 }}>
+    <nav aria-label="Hauptnavigation" className="kopf-navigation" style={{ display: "flex", gap: 4 }}>
       {NAVIGATION_PUNKTE.map(({ key, label }) => {
         const an = aktiv === key;
         return (
@@ -15839,11 +15839,23 @@ function KopfNavigation({ aktiv, onWaehlen }) {
 /* Der kompakte Kopf von Regale: App-Name,
    Rang-Abzeichen und Minispiele. Statistik und Daten-Panel stehen in
    der Leiste. Er steht im Fluss, nicht klebend — der Statistik-Tab
-   haelt seine Auswahl selbst oben fest. */
-function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navigation }) {
+   haelt seine Auswahl selbst oben fest.
+
+   Auf Start und Statistik liegt der grosse Kopf unsichtbar darueber
+   (siehe useVersteckterKopf). Ist er aufgezogen ("offen"), steht der
+   Name schon dort: hier blendet er aus, und das Abzeichen rueckt an
+   seine Stelle — nur mit transform und opacity, die Hoehe bleibt. */
+function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navigation, offen = false }) {
+  const kopfRef = useRef(null);
+  const nameRef = useRef(null);
+  useLayoutEffect(() => {
+    const kopf = kopfRef.current, name = nameRef.current;
+    if (kopf && name) kopf.style.setProperty("--name-platz", name.offsetWidth + 12 + "px");
+  });
   return (
     <header
-      className="kompakt-kopf"
+      ref={kopfRef}
+      className={"kompakt-kopf" + (offen ? " offen" : "")}
       style={{
         background: "var(--sheet, var(--bg, #17171A))",
         borderBottom: "1px solid var(--line, #232326)",
@@ -15861,6 +15873,7 @@ function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navig
             ein einzelnes Wort, das breiter ist als der ganze Platz,
             bricht notfalls innerhalb um. */}
         <div
+          ref={nameRef}
           className="kompakt-name"
           style={{
             fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 15,
@@ -15977,9 +15990,11 @@ function useZurueckGeste(aktiv, ebenen) {
 /* Die Scrollposition je Seite (Start, Bibliothek je Kategorie,
    Statistik, ...) — beim Zurueckkehren steht man wieder dort, wo man
    war. Nur fuer Layouts mit Startseite; Klassisch bleibt unberuehrt. */
-function useScrollJeSeite(aktiv, seite) {
+function useScrollJeSeite(aktiv, seite, zielFuer = null) {
   const positionen = useRef({});
   const aktuelle = useRef(seite);
+  const zielRef = useRef(zielFuer);
+  zielRef.current = zielFuer;
   useEffect(() => {
     if (!aktiv || typeof window === "undefined") return undefined;
     const merken = () => { positionen.current[aktuelle.current] = window.scrollY; };
@@ -15990,12 +16005,72 @@ function useScrollJeSeite(aktiv, seite) {
     if (!aktiv || typeof window === "undefined") { aktuelle.current = seite; return; }
     if (aktuelle.current === seite) return;
     aktuelle.current = seite;
-    const ziel = positionen.current[seite] || 0;
+    // Eine feste Stelle (schmale Ansicht von Start und Statistik) geht vor.
+    const fest = zielRef.current ? zielRef.current(seite) : null;
+    const ziel = typeof fest === "number" ? fest : positionen.current[seite] || 0;
     window.scrollTo(0, ziel);
     // Der Inhalt baut sich womoeglich erst im naechsten Bild auf.
     const bild = requestAnimationFrame(() => { if (aktuelle.current === seite) window.scrollTo(0, ziel); });
     return () => cancelAnimationFrame(bild);
   }, [aktiv, seite]);
+}
+
+/* Der versteckte grosse Kopf von Regale (Start und Statistik): Er
+   steht ueber dem schmalen Kopf, die Seite ist aber so weit gerollt,
+   dass nur der schmale zu sehen ist. Wer nach oben rollt, zieht ihn
+   auf; beim Loslassen rastet die Seite weich ein (scroll-snap
+   proximity auf der Wurzel, Klasse kopf-versteckt).
+
+   schmaleAnsicht() rollt genau an die Kante — aufgerufen aus einem
+   Layout-Effekt, also vor dem ersten Bild: der grosse Kopf blitzt
+   nie auf. Damit die Stelle auch bei kurzem Inhalt (Laden, leere
+   Sammlung) erreichbar ist, ist die Flaeche so lange mindestens
+   Bildschirm plus Kopf hoch (--versteckt-hoehe).
+
+   "offen": mehr als gut ein Viertel des grossen Kopfs ist zu sehen —
+   dann traegt er den Namen, und der schmale blendet seinen aus. */
+function useVersteckterKopf(aktiv, kopfRef, flaecheRef) {
+  const [offen, setOffen] = useState(false);
+  function hoehe() {
+    const k = kopfRef.current;
+    return k ? k.offsetHeight : 0;
+  }
+  function vorbereiten() {
+    const h = hoehe();
+    if (flaecheRef.current) flaecheRef.current.style.setProperty("--versteckt-hoehe", h + "px");
+    return h;
+  }
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    document.documentElement.classList.toggle("kopf-versteckt", aktiv);
+    if (!aktiv) { setOffen(false); return undefined; }
+    vorbereiten();
+    const pruefen = () => {
+      const o = window.scrollY < hoehe() * 0.72;
+      setOffen((alt) => (alt === o ? alt : o));
+    };
+    window.addEventListener("scroll", pruefen, { passive: true });
+    let beobachter = null;
+    if (typeof ResizeObserver !== "undefined" && kopfRef.current) {
+      beobachter = new ResizeObserver(() => { vorbereiten(); pruefen(); });
+      beobachter.observe(kopfRef.current);
+    }
+    pruefen();
+    return () => {
+      window.removeEventListener("scroll", pruefen);
+      if (beobachter) beobachter.disconnect();
+      document.documentElement.classList.remove("kopf-versteckt");
+    };
+  }, [aktiv]);
+  /* An die Kante rollen; ruhig = ohne Bewegung (Seitenwechsel, Start). */
+  function schmaleAnsicht(ruhig = true) {
+    const h = vorbereiten();
+    if (typeof window === "undefined") return h;
+    const still = ruhig || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    window.scrollTo({ top: h, behavior: still ? "auto" : "smooth" });
+    return h;
+  }
+  return { offen, schmaleAnsicht, vorbereiten };
 }
 
 /* ============================================================
@@ -18870,6 +18945,14 @@ export default function App() {
   const navAktiv = navigationAktiv({ showExport, activeTab });
   // Regale: die Bibliothek traegt den grossen Bildkopf wie Klassisch.
   const bildkopfInBibliothek = mitStart && navAktiv === "bibliothek";
+  /* Start und Statistik: der grosse Kopf liegt unsichtbar ueber dem
+     schmalen und laesst sich aufziehen (useVersteckterKopf). "Mehr"
+     und die Minispiele bleiben beim schmalen Kopf ohne Bild. */
+  const versteckterKopf = mitStart && (navAktiv === "start" || navAktiv === "statistik");
+  const mitBildkopf = !mitStart || bildkopfInBibliothek || versteckterKopf;
+  const kopfbereichRef = useRef(null);
+  const appFlaecheRef = useRef(null);
+  const kopfVersteck = useVersteckterKopf(versteckterKopf, kopfbereichRef, appFlaecheRef);
   const tastaturOffen = useTastaturOffen(mitStart && !istDesktop);
 
   function datenPanelOeffnen() {
@@ -18887,6 +18970,12 @@ export default function App() {
       return;
     }
     if (showExport) { setShowExport(false); setSammelPlan(null); }
+    /* Start und Statistik zeigen beim Antippen immer die schmale
+       Ansicht — auch ein zweites Mal auf derselben Seite. Von einer
+       anderen Seite aus stellt useScrollJeSeite die Stelle ein. */
+    if (mitStart && !showExport && ((ziel === "start" && activeTab === "start") || (ziel === "statistik" && activeTab === "stats"))) {
+      kopfVersteck.schmaleAnsicht(false);
+    }
     if (ziel === "start") setActiveTab("start");
     else if (ziel === "statistik") setActiveTab("stats");
     else setActiveTab(category);
@@ -18945,7 +19034,21 @@ export default function App() {
     : activeTab === "start" || activeTab === "stats" || activeTab === "minigames"
       ? activeTab
       : "bibliothek:" + category + ":" + unterReiter;
-  useScrollJeSeite(mitStart, scrollSeite);
+  useScrollJeSeite(mitStart, scrollSeite, (seite) =>
+    versteckterKopf && (seite === "start" || seite === "stats") ? kopfVersteck.vorbereiten() : null
+  );
+  /* Beim Oeffnen der App (und beim Wechsel ins Layout Regale direkt
+     auf Start): schmale Ansicht, bevor das erste Bild steht. */
+  const ersteSchmaleAnsicht = useRef(false);
+  useLayoutEffect(() => {
+    if (!versteckterKopf) { ersteSchmaleAnsicht.current = false; return; }
+    if (ersteSchmaleAnsicht.current) return;
+    ersteSchmaleAnsicht.current = true;
+    if (typeof window !== "undefined" && window.history && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    kopfVersteck.schmaleAnsicht(true);
+  }, [versteckterKopf]);
 
   return (
     /* overflowX: "clip" faengt den Versatz der Kategorie-Bewegung ab —
@@ -18956,7 +19059,7 @@ export default function App() {
        unberuehrt. */
     <SterneAnzeigeContext.Provider value={sterneAnzeige}>
     <KategorieAnsichtContext.Provider value={kategorieAnsichtWert}>
-    <div className="app-flaeche" style={{ "--accent": accent, minHeight: "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: mitStart && !istDesktop ? "0 0 calc(" + (60 + UNTERE_LEISTE_HOEHE) + "px + env(safe-area-inset-bottom, 0px)) 0" : "0 0 60px 0", overflowX: "clip" }}>
+    <div ref={appFlaecheRef} className="app-flaeche" style={{ "--accent": accent, minHeight: versteckterKopf ? "calc(100vh + var(--versteckt-hoehe, 0px))" : "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: mitStart && !istDesktop ? "0 0 calc(" + (60 + UNTERE_LEISTE_HOEHE) + "px + env(safe-area-inset-bottom, 0px)) 0" : "0 0 60px 0", overflowX: "clip" }}>
       <style>{`
         /* ----------------------------------------------------------
            Grundwerte der Bewegung. Alles, was sich in der App bewegt,
@@ -19687,25 +19790,25 @@ export default function App() {
         .kopf-teilchen.angehalten i { animation-play-state: paused; }
         @keyframes teilchen-fall { to { transform: translate(var(--dx), 860px) rotate(var(--rt)); } }
         @media (prefers-reduced-motion: reduce) { .kopf-teilchen { display: none; } }
+        /* Regale, Start und Statistik: weiches Einrasten am grossen
+           und am schmalen Kopf (siehe useVersteckterKopf). */
+        html.kopf-versteckt { scroll-snap-type: y proximity; }
+        html.kopf-versteckt .kopfbereich, html.kopf-versteckt .kompakt-kopf { scroll-snap-align: start; }
+        .kompakt-name, .kompakt-rang { transition: opacity var(--bewegung-rein), transform var(--bewegung-rein); }
+        .kompakt-kopf.offen .kompakt-name { opacity: 0; pointer-events: none; }
+        .kompakt-kopf.offen .kompakt-rang { transform: translateX(calc(-1 * var(--name-platz, 0px))); }
         @media (min-width: 960px) {
           .start-seite { --banner-hoehe: 320px; --regal-breite: 150px; }
         }
       `}</style>
 
-      {/* Regale: kompakter Kopf statt Bildkopf — ausser in der
-          Bibliothek, die denselben Bildkopf wie Klassisch zeigt. */}
-      {mitStart && !bildkopfInBibliothek ? (
-        <KompaktKopf
-          xp={xp}
-          geladen={loaded}
-          onRang={() => setRangOffen(true)}
-          minispieleAktiv={activeTab === "minigames" && !showExport}
-          onMinispiele={minispieleUmschalten}
-          navigation={istDesktop ? <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} /> : null}
-        />
-      ) : (
+      {/* Regale: die Bibliothek zeigt denselben Bildkopf wie Klassisch;
+          Start und Statistik haben ihn versteckt ueber dem schmalen
+          Kopf; "Mehr" und die Minispiele nur den schmalen. */}
+      {mitBildkopf && (
       /* Header — mit laufendem Poster-Hintergrund */
       <div
+        ref={kopfbereichRef}
         className="kopfbereich"
         style={{
           position: "relative",
@@ -19744,12 +19847,14 @@ export default function App() {
           }}
         >
           <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", display: "flex", justifyContent: "flex-end", gap: 8 }}>
-            {bildkopfInBibliothek ? (
+            {mitStart ? (
               /* Regale: Statistik und Einstellungen stehen schon in der
                  unteren Leiste — hier nur die Minispiele. Am Desktop,
                  wo es keine Leiste gibt, steht davor die Navigation. */
               <>
-                {istDesktop && (
+                {/* Auf Start und Statistik steht die Navigation schon im
+                    schmalen Kopf direkt darunter. */}
+                {istDesktop && bildkopfInBibliothek && (
                   <div style={{ pointerEvents: "auto", display: "flex", alignItems: "center", marginRight: 4 }}>
                     <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} />
                   </div>
@@ -19855,6 +19960,17 @@ export default function App() {
           </div>
         </div>
       </div>
+      )}
+      {mitStart && !bildkopfInBibliothek && (
+        <KompaktKopf
+          xp={xp}
+          geladen={loaded}
+          onRang={() => setRangOffen(true)}
+          minispieleAktiv={activeTab === "minigames" && !showExport}
+          onMinispiele={minispieleUmschalten}
+          navigation={istDesktop ? <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} /> : null}
+          offen={versteckterKopf && kopfVersteck.offen}
+        />
       )}
 
       {/* Der Kategorie-Auswahlknopf — unmittelbar unter dem

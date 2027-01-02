@@ -97,6 +97,12 @@ html[data-design="winter"] .leiste-knopf[aria-current="page"] { color: var(--na,
    tragen die Anzeigeschrift; Fliesstext bleibt in der Textschrift. */
 html[data-design="winter"] h1, html[data-design="winter"] h2, html[data-design="winter"] h3 { font-weight: 700; }
 
+/* --- Navigation am Desktop auf dem Kopfbild: eigene Flaeche, damit
+   sie auf jedem Bild lesbar bleibt. */
+html[data-design="winter"] .kopf-symbole .kopf-navigation { background: var(--s); border: 1px solid var(--ln); border-radius: var(--r); padding: 0 4px; }
+html[data-design="winter"] .kopf-navigation button { font-family: var(--fb) !important; }
+html[data-design="winter"] .kopf-navigation button[aria-current="page"] { color: var(--ac) !important; border-bottom-color: var(--ac) !important; }
+
 /* ==========================================================
    Winterburg — Nacht, Schnee, Antiqua
    ========================================================== */

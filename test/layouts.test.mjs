@@ -298,13 +298,41 @@ test("Im Quelltext: Umschalter nur in Regale und nur unter Bewertet", () => {
 
 /* ---------------- Bildkopf in der Bibliothek ---------------- */
 
-test("Im Quelltext: Regale zeigt in der Bibliothek den Bildkopf, sonst den kompakten Kopf", () => {
+test("Im Quelltext: Regale zeigt in der Bibliothek den Bildkopf, auf Start/Statistik versteckt ueber dem kompakten Kopf", () => {
   assert.match(QUELLE, /const bildkopfInBibliothek = mitStart && navAktiv === "bibliothek";/);
-  assert.match(QUELLE, /\{mitStart && !bildkopfInBibliothek \? \(\s*<KompaktKopf/);
+  assert.match(QUELLE, /const versteckterKopf = mitStart && \(navAktiv === "start" \|\| navAktiv === "statistik"\);/);
+  assert.match(QUELLE, /const mitBildkopf = !mitStart \|\| bildkopfInBibliothek \|\| versteckterKopf;/);
+  assert.match(QUELLE, /\{mitBildkopf && \(\s*\/\* Header/);
+  assert.match(QUELLE, /\{mitStart && !bildkopfInBibliothek && \(\s*<KompaktKopf/);
   // Im Bildkopf von Regale nur das Minispiele-Symbol (am Desktop davor die Navigation).
-  const zweig = QUELLE.slice(QUELLE.indexOf("{bildkopfInBibliothek ? ("), QUELLE.indexOf("{bildkopfInBibliothek ? (") + 900);
+  const zweig = QUELLE.slice(QUELLE.indexOf("{mitStart ? ("), QUELLE.indexOf("{mitStart ? (") + 900);
   assert.match(zweig, /title="Minispiele"/);
   assert.ok(!/title="Statistik"/.test(zweig) && !/title="Daten/.test(zweig));
+});
+
+test("Versteckter Kopf: schmale Ansicht vor dem ersten Bild, weiches Einrasten, Name nie doppelt", () => {
+  // Die Stelle wird in einem Layout-Effekt eingestellt, nicht danach.
+  const haken = QUELLE.slice(QUELLE.indexOf("function useVersteckterKopf("), QUELLE.indexOf("POSTER — Bausteine fuer Regale"));
+  assert.match(haken, /useLayoutEffect\(\(\) => \{\s*if \(typeof document === "undefined"\) return undefined;\s*document\.documentElement\.classList\.toggle\("kopf-versteckt", aktiv\);/);
+  assert.match(haken, /window\.scrollY < hoehe\(\) \* 0\.72/);
+  assert.match(QUELLE, /const ersteSchmaleAnsicht = useRef\(false\);\s*useLayoutEffect\(/);
+  // Seitenwechsel auf Start/Statistik: feste Stelle statt gemerkter Position.
+  assert.match(QUELLE, /versteckterKopf && \(seite === "start" \|\| seite === "stats"\) \? kopfVersteck\.vorbereiten\(\) : null/);
+  // Erneutes Antippen in der Leiste: wieder schmal.
+  assert.match(QUELLE, /\(ziel === "start" && activeTab === "start"\) \|\| \(ziel === "statistik" && activeTab === "stats"\)\)\) \{\s*kopfVersteck\.schmaleAnsicht\(false\);/);
+  assert.match(QUELLE, /html\.kopf-versteckt \{ scroll-snap-type: y proximity; \}/);
+  assert.match(QUELLE, /\.kompakt-kopf\.offen \.kompakt-name \{ opacity: 0; pointer-events: none; \}/);
+  assert.match(QUELLE, /\.kompakt-kopf\.offen \.kompakt-rang \{ transform: translateX\(calc\(-1 \* var\(--name-platz, 0px\)\)\); \}/);
+  // Nur transform und opacity bewegen sich.
+  assert.match(QUELLE, /\.kompakt-name, \.kompakt-rang \{ transition: opacity var\(--bewegung-rein\), transform var\(--bewegung-rein\); \}/);
+  // Genug Hoehe, damit die Stelle auch bei kurzem Inhalt erreichbar ist.
+  assert.match(QUELLE, /minHeight: versteckterKopf \? "calc\(100vh \+ var\(--versteckt-hoehe, 0px\)\)" : "100vh"/);
+});
+
+test("Kompakter Kopf: offen blendet den Namen aus, sonst steht er da", () => {
+  const props = { xp: 0, geladen: true, onRang() {}, minispieleAktiv: false, onMinispiele() {} };
+  assert.match(html(app.KompaktKopf, props), /class="kompakt-kopf"/);
+  assert.match(html(app.KompaktKopf, { ...props, offen: true }), /class="kompakt-kopf offen"/);
 });
 
 test("Bildkopf laeuft in den Designs transparent aus, Klassisch ohne Maske", async () => {
