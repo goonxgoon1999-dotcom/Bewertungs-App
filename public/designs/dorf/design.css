@@ -1,0 +1,188 @@
+/* ==========================================================
+   Themen-Design — gemeinsame Regeln
+
+   Nach dem Prototyp themen-designs.html: dieselben Grundregeln fuer
+   alle fuenf Themen-Designs, gefuellt mit den Werten des jeweiligen
+   Designs (--ac Akzent, --on Schrift darauf, --s Flaeche, --ln Linie,
+   --r Rundung, --fd Anzeigeschrift, --fb Textschrift, --nv Leiste,
+   --nd/--na Leistenschrift, --pr Rundung des Plus, --chb/--chc
+   schmaler Kopf). Die Werte stehen weiter unten in dieser Datei, die
+   Grundfarben der App zusaetzlich in index.html.
+
+   Die App setzt ihre Masse meist direkt am Element; wo das Aussehen
+   des Prototyps davon abweicht, steht hier !important. Nur diese
+   Datei gilt, und nur, solange das Design aktiv ist.
+   ========================================================== */
+
+/* --- Schmaler Kopf ----------------------------------------- */
+html[data-design="dorf"] .kompakt-kopf { background: var(--chb, var(--nv)) !important; border-bottom: 1px solid var(--ln) !important; }
+html[data-design="dorf"] .kompakt-kopf .inhalt-breite { padding-top: 11px !important; padding-bottom: 11px !important; }
+html[data-design="dorf"] .kompakt-name { font-family: var(--fd) !important; font-size: 19px !important; line-height: 1.08 !important; font-weight: 700 !important; color: var(--chc, var(--text)); }
+
+/* --- Rang-Abzeichen ---------------------------------------- */
+html[data-design="dorf"] .rang-chip {
+  gap: 7px !important; padding: 5px 12px 5px 8px !important; font-size: 13px !important; font-weight: 700 !important;
+  border: 1px solid var(--ln) !important; background: var(--s) !important; border-radius: var(--r) !important;
+  color: var(--text) !important; font-family: var(--fb) !important;
+}
+
+/* --- Symbolknoepfe im Kopf ---------------------------------- */
+html[data-design="dorf"] .kopf-icon { width: 42px !important; height: 42px !important; border-radius: var(--r) !important; background: var(--s) !important; border: 1px solid var(--ln) !important; color: var(--text) !important; }
+html[data-design="dorf"] .kopf-icon[aria-pressed="true"] { border-color: var(--ac) !important; color: var(--ac) !important; }
+
+/* --- Kategorie-Knopf, Reiter, Suche ------------------------- */
+html[data-design="dorf"] .kategorie-knopf { padding: 13px 15px !important; border: 1px solid var(--ac) !important; color: var(--ac) !important; border-radius: var(--r) !important; font-size: 16px !important; font-weight: 700 !important; }
+html[data-design="dorf"] .kategorie-knopf-zahl { color: inherit !important; opacity: 0.6; font-family: inherit !important; font-size: 0.9em !important; }
+html[data-design="dorf"] .unter-reiter-leiste { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="dorf"] .unter-reiter { font-size: 14px !important; font-weight: 400 !important; color: var(--dim) !important; }
+html[data-design="dorf"] .unter-reiter + .unter-reiter::before { display: none; }
+html[data-design="dorf"] .unter-reiter[aria-pressed="true"] { color: var(--ac) !important; font-weight: 700 !important; }
+html[data-design="dorf"] .unter-reiter[aria-pressed="true"]::after { background: var(--ac) !important; height: 2px !important; }
+html[data-design="dorf"] .suchfeld { background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; color: var(--text) !important; font-size: 14px !important; font-family: var(--fb) !important; }
+html[data-design="dorf"] .suchfeld::placeholder { color: var(--dim); opacity: 1; }
+html[data-design="dorf"] .neu-knopf { border-radius: var(--r) !important; background: var(--ac) !important; color: var(--on) !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="dorf"] .listen-eintrag { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="dorf"] .listen-eintrag .rang-zahl {
+  font-family: var(--fd) !important; font-size: 16px !important; color: var(--dim) !important; width: 28px !important;
+  text-align: center !important; text-shadow: none !important; font-weight: 400 !important; line-height: 1 !important;
+}
+html[data-design="dorf"] .listen-eintrag.themen-oben .rang-zahl { font-size: 29px !important; color: var(--ac) !important; }
+html[data-design="dorf"] .listen-eintrag .poster-klein { border-radius: calc(var(--r) * 0.5) !important; }
+html[data-design="dorf"] .zeilen-titel { font-weight: 600; font-size: 15.5px !important; }
+html[data-design="dorf"] .angaben-zeile { font-family: var(--fb) !important; font-size: 12.5px !important; color: var(--dim) !important; }
+/* Die Flaeche der Plaetze 1-3 (themenZeilenSchmuck) */
+html[data-design="dorf"] .zeilen-schmuck.themen-top { left: calc(-50vw + 50%) !important; }
+
+/* --- Noten -------------------------------------------------- */
+html[data-design="dorf"] .note { font-family: var(--fb) !important; font-weight: 700; font-size: 14px; color: #fff !important; border-radius: 7px; padding: 5px 9px !important; min-width: 54px; text-align: center; }
+html[data-design="dorf"] .poster-note { font-size: 12px !important; padding: 3px 6px !important; min-width: 0 !important; }
+
+/* --- Regale und Poster -------------------------------------- */
+html[data-design="dorf"] .regal-titel { font-family: var(--fd) !important; font-size: 21px !important; font-weight: 700; color: var(--text) !important; }
+html[data-design="dorf"] .regal-alle { font-size: 13px !important; color: var(--dim) !important; font-weight: 400 !important; }
+html[data-design="dorf"] .regal-reihe { gap: 11px !important; }
+html[data-design="dorf"] .raster-kachel .kachel-titel { font-size: 12.5px !important; margin-top: 7px !important; color: var(--text); }
+html[data-design="dorf"] .poster-flaeche { border-radius: var(--r) !important; }
+html[data-design="dorf"] .raster-kachel .poster-note { position: relative; }
+
+/* --- Weiterschauen ----------------------------------------- */
+html[data-design="dorf"] .banner-folie { height: auto !important; min-height: 0 !important; background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; }
+html[data-design="dorf"] .banner-folie .banner-bild, html[data-design="dorf"] .banner-folie .banner-schleier { display: none !important; }
+html[data-design="dorf"] .banner-folie .banner-text { position: relative !important; left: auto !important; right: auto !important; bottom: auto !important; padding: 16px !important; }
+html[data-design="dorf"] .banner-zeile { font-family: var(--fb) !important; font-size: 11.5px !important; letter-spacing: 0.09em !important; color: var(--ac) !important; font-weight: 700; text-shadow: none !important; }
+html[data-design="dorf"] .banner-titel { font-family: var(--fd) !important; font-size: 25px !important; margin: 4px 0 11px !important; -webkit-line-clamp: 2; }
+html[data-design="dorf"] .banner-stand { font-family: var(--fb) !important; font-size: 12.5px !important; }
+html[data-design="dorf"] .balken { height: 5px !important; background: var(--ln) !important; border-radius: 9px !important; }
+html[data-design="dorf"] .balken-fuellung { background: var(--ac) !important; }
+
+/* --- Knoepfe ----------------------------------------------- */
+html[data-design="dorf"] .stremio-knopf {
+  height: 40px; padding: 0 15px !important; font-size: 13.5px !important; font-weight: 700 !important;
+  border-radius: var(--r) !important; border: 1px solid var(--ac) !important; background: var(--ac) !important;
+  color: var(--on) !important; font-family: var(--fb) !important; box-sizing: border-box;
+}
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="dorf"] .stat-chip { border-radius: var(--r) !important; font-size: 13.5px !important; border-color: var(--ln) !important; color: var(--dim) !important; font-family: var(--fb) !important; }
+html[data-design="dorf"] .stat-chip[aria-pressed="true"] { background: var(--ac) !important; color: var(--on) !important; border-color: var(--ac) !important; font-weight: 700 !important; }
+
+/* --- Untere Leiste ----------------------------------------- */
+html[data-design="dorf"] .untere-leiste { background: var(--nv) !important; border-top: 1px solid var(--ln) !important; }
+html[data-design="dorf"] .leiste-knopf { color: var(--nd, var(--dim)) !important; font-size: 11.5px !important; font-family: var(--fb) !important; }
+html[data-design="dorf"] .leiste-knopf[aria-current="page"] { color: var(--na, var(--ac)) !important; font-weight: 700 !important; }
+
+/* --- Ueberschriften ohne Vorlage (Detail, Formular, Statistik …)
+   tragen die Anzeigeschrift; Fliesstext bleibt in der Textschrift. */
+html[data-design="dorf"] h1, html[data-design="dorf"] h2, html[data-design="dorf"] h3 { font-weight: 700; }
+
+/* ==========================================================
+   Ninja-Dorf — Sonne, Laub, Pinselschrift
+   ========================================================== */
+@font-face { font-family: "DS Ninja"; src: url("/designs/schriften/ninja.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "DS Archivo Black"; src: url("/designs/schriften/archivo-black.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "DS Kanji"; src: url("/designs/schriften/kanji.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "DS Manrope"; src: url("/designs/schriften/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+html[data-design="dorf"] {
+  --s: #fffaf0; --ln: #dccba6; --ac: #f26a12; --on: #fff; --dim: #6c6a78; --r: 9px; --pr: 13px;
+  --fd: 'DS Ninja', 'DS Archivo Black', sans-serif; --fb: 'DS Manrope', system-ui, sans-serif;
+  --nv: #171d36; --nd: #a9b2d6; --na: #ff9437;
+  --chb: #171d36; --chc: #ffffff;
+  --kopf-hoehe: 286px;
+}
+
+/* --- Kopf -------------------------------------------------- */
+html[data-design="dorf"] .kopfbereich {
+  aspect-ratio: auto !important; box-sizing: border-box !important; padding-top: 0 !important;
+  min-height: calc(var(--kopf-hoehe) + env(safe-area-inset-top, 0px)) !important; background: #171d36 !important;
+  border-bottom: 5px solid #171d36;
+}
+@media (min-width: 768px) { html[data-design="dorf"] { --kopf-hoehe: 360px; } }
+html[data-design="dorf"] .kopf-titel { position: absolute !important; inset: env(safe-area-inset-top, 0px) 0 0 0 !important; padding: 0 20px !important; z-index: 2 !important; pointer-events: none; }
+html[data-design="dorf"] .kopf-titel > .inhalt-breite { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 14px; box-sizing: border-box; }
+html[data-design="dorf"] .kopf-titel h1 { margin-left: -8px !important; }
+html[data-design="dorf"] .kopf-rang { position: absolute; top: 16px; left: 0; pointer-events: auto; }
+html[data-design="dorf"] .kopf-rang .rang-chip { margin-top: 0 !important; background: #fff !important; border: 2.5px solid #171d36 !important; color: #171d36 !important; }
+html[data-design="dorf"] .kopf-symbole { padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important; }
+html[data-design="dorf"] .kopf-icon { background: #fff !important; color: #171d36 !important; border: 2.5px solid #171d36 !important; }
+
+/* --- Schmaler Kopf ------------------------------------------ */
+html[data-design="dorf"] .kompakt-kopf { border-bottom: 0 !important; }
+html[data-design="dorf"] .kompakt-name { font-weight: 400 !important; font-size: 24px !important; line-height: .95 !important; color: #fff; text-shadow: 2px 2px 0 #e2560b; }
+html[data-design="dorf"] .kompakt-rang .rang-chip { background: #fff !important; color: #171d36 !important; border: 0 !important; }
+
+/* --- Kategorie, Reiter, Suche ------------------------------- */
+html[data-design="dorf"] .kategorie-knopf { border: 2.5px solid #171d36 !important; color: #171d36 !important; background: #fff !important; }
+html[data-design="dorf"] .suchfeld { border: 2.5px solid #171d36 !important; background: #fff !important; color: #171d36 !important; }
+html[data-design="dorf"] .suchfeld::placeholder { color: #6c6a78; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="dorf"] .listen-eintrag { border-bottom: 2px solid rgba(23,29,54,0.13) !important; }
+html[data-design="dorf"] .listen-eintrag .rang-zahl { font-family: 'DS Kanji', 'Noto Sans JP', sans-serif !important; font-size: 20px !important; color: #171d36 !important; width: 32px !important; }
+html[data-design="dorf"] .listen-eintrag .rang-zahl[data-laenge="2"] { font-size: 14px !important; }
+html[data-design="dorf"] .listen-eintrag .rang-zahl[data-laenge="3"] { font-size: 10.5px !important; }
+html[data-design="dorf"] .listen-eintrag.themen-oben .rang-zahl { font-size: 34px !important; color: #f26a12 !important; -webkit-text-stroke: 1.5px #171d36; paint-order: stroke fill; }
+html[data-design="dorf"] .zeilen-schmuck.themen-top { background: linear-gradient(100deg, #ffd08a 0 16%, #ffe3b3 16% 42%, transparent 70%) !important; }
+html[data-design="dorf"] .zeilen-titel { font-weight: 700 !important; }
+html[data-design="dorf"] .listen-eintrag .poster-klein { border: 2px solid #171d36 !important; border-radius: 8px !important; }
+
+/* --- Noten: kraeftig umrandet ------------------------------- */
+html[data-design="dorf"] .note { font-family: 'DS Archivo Black', sans-serif !important; font-weight: 400 !important; font-size: 14.5px !important; line-height: 1.2 !important; border: 2.5px solid #171d36; border-radius: 7px !important; padding: 5px 9px !important; }
+html[data-design="dorf"] .poster-note { font-size: 12.5px !important; padding: 3px 7px !important; }
+
+/* --- Regale ------------------------------------------------- */
+html[data-design="dorf"] .regal-kopf { align-items: center !important; padding-top: 0; }
+html[data-design="dorf"] .regal-titel {
+  position: relative; color: #fff !important; font-weight: 400 !important; font-size: 26px !important; line-height: 1.1;
+  padding: 5px 32px 5px 18px; z-index: 0; margin-left: 10px !important;
+}
+html[data-design="dorf"] .regal-titel::before {
+  content: ""; position: absolute; inset: 0 -8px 0 -10px; z-index: -1; background: #171d36;
+  clip-path: polygon(0 18%, 5% 4%, 40% 8%, 78% 0, 100% 7%, 93% 22%, 98% 34%, 90% 46%, 96% 60%, 88% 72%, 92% 90%, 60% 95%, 24% 91%, 3% 100%, 1% 70%, 4% 52%);
+  border-left: 9px solid var(--ac);
+}
+html[data-design="dorf"] .raster-kachel .poster-flaeche { border: 3px solid #171d36 !important; border-radius: 8px !important; box-shadow: 0 4px 0 #171d36; }
+
+/* --- Weiterschauen: Sonnenstrahlen -------------------------- */
+html[data-design="dorf"] .banner-folie {
+  border: 3px solid #171d36 !important; border-radius: 12px !important; color: #fff;
+  background: repeating-conic-gradient(from 3deg at 84% 42%, #ff8a2b 0 3deg, #f26a12 3deg 8deg, #ffa245 8deg 9.5deg, #f26a12 9.5deg 15deg) !important;
+  box-shadow: 0 5px 0 #171d36; margin-bottom: 5px;
+}
+html[data-design="dorf"] .banner-folie::after {
+  content: "次"; position: absolute; right: 13px; top: 2px; font: 86px/1 'DS Kanji', sans-serif; color: #fff;
+  -webkit-text-stroke: 3px #171d36; transform: rotate(7deg); pointer-events: none;
+}
+html[data-design="dorf"] .banner-zeile { color: #fff !important; background: #171d36; padding: 3px 9px; border-radius: 4px; display: inline-block; position: relative; z-index: 1; }
+html[data-design="dorf"] .banner-titel { font-weight: 400 !important; font-size: 36px !important; line-height: 1.05 !important; margin: 9px 0 !important; letter-spacing: .01em; text-shadow: 3px 3px 0 #171d36; color: #fff; position: relative; z-index: 1; padding-right: 70px; }
+html[data-design="dorf"] .banner-folie .balken { height: 11px !important; border: 2.5px solid #171d36; background: #fff !important; box-sizing: border-box; }
+html[data-design="dorf"] .banner-folie .balken-fuellung { background: #2f8fe0 !important; }
+html[data-design="dorf"] .banner-stand { color: #fff !important; text-shadow: 1px 1px 0 #171d36; }
+html[data-design="dorf"] .banner-folie .stremio-knopf { background: #171d36 !important; color: #fff !important; border: 2.5px solid #171d36 !important; }
+html[data-design="dorf"] .stremio-knopf { border-width: 2px !important; border-color: #171d36 !important; }
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="dorf"] .stat-chip { border: 2px solid #171d36 !important; color: #171d36 !important; background: #fff !important; }
+html[data-design="dorf"] .stat-chip[aria-pressed="true"] { background: var(--ac) !important; color: #fff !important; }

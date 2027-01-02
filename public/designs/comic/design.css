@@ -1,0 +1,170 @@
+/* ==========================================================
+   Themen-Design — gemeinsame Regeln
+
+   Nach dem Prototyp themen-designs.html: dieselben Grundregeln fuer
+   alle fuenf Themen-Designs, gefuellt mit den Werten des jeweiligen
+   Designs (--ac Akzent, --on Schrift darauf, --s Flaeche, --ln Linie,
+   --r Rundung, --fd Anzeigeschrift, --fb Textschrift, --nv Leiste,
+   --nd/--na Leistenschrift, --pr Rundung des Plus, --chb/--chc
+   schmaler Kopf). Die Werte stehen weiter unten in dieser Datei, die
+   Grundfarben der App zusaetzlich in index.html.
+
+   Die App setzt ihre Masse meist direkt am Element; wo das Aussehen
+   des Prototyps davon abweicht, steht hier !important. Nur diese
+   Datei gilt, und nur, solange das Design aktiv ist.
+   ========================================================== */
+
+/* --- Schmaler Kopf ----------------------------------------- */
+html[data-design="comic"] .kompakt-kopf { background: var(--chb, var(--nv)) !important; border-bottom: 1px solid var(--ln) !important; }
+html[data-design="comic"] .kompakt-kopf .inhalt-breite { padding-top: 11px !important; padding-bottom: 11px !important; }
+html[data-design="comic"] .kompakt-name { font-family: var(--fd) !important; font-size: 19px !important; line-height: 1.08 !important; font-weight: 700 !important; color: var(--chc, var(--text)); }
+
+/* --- Rang-Abzeichen ---------------------------------------- */
+html[data-design="comic"] .rang-chip {
+  gap: 7px !important; padding: 5px 12px 5px 8px !important; font-size: 13px !important; font-weight: 700 !important;
+  border: 1px solid var(--ln) !important; background: var(--s) !important; border-radius: var(--r) !important;
+  color: var(--text) !important; font-family: var(--fb) !important;
+}
+
+/* --- Symbolknoepfe im Kopf ---------------------------------- */
+html[data-design="comic"] .kopf-icon { width: 42px !important; height: 42px !important; border-radius: var(--r) !important; background: var(--s) !important; border: 1px solid var(--ln) !important; color: var(--text) !important; }
+html[data-design="comic"] .kopf-icon[aria-pressed="true"] { border-color: var(--ac) !important; color: var(--ac) !important; }
+
+/* --- Kategorie-Knopf, Reiter, Suche ------------------------- */
+html[data-design="comic"] .kategorie-knopf { padding: 13px 15px !important; border: 1px solid var(--ac) !important; color: var(--ac) !important; border-radius: var(--r) !important; font-size: 16px !important; font-weight: 700 !important; }
+html[data-design="comic"] .kategorie-knopf-zahl { color: inherit !important; opacity: 0.6; font-family: inherit !important; font-size: 0.9em !important; }
+html[data-design="comic"] .unter-reiter-leiste { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="comic"] .unter-reiter { font-size: 14px !important; font-weight: 400 !important; color: var(--dim) !important; }
+html[data-design="comic"] .unter-reiter + .unter-reiter::before { display: none; }
+html[data-design="comic"] .unter-reiter[aria-pressed="true"] { color: var(--ac) !important; font-weight: 700 !important; }
+html[data-design="comic"] .unter-reiter[aria-pressed="true"]::after { background: var(--ac) !important; height: 2px !important; }
+html[data-design="comic"] .suchfeld { background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; color: var(--text) !important; font-size: 14px !important; font-family: var(--fb) !important; }
+html[data-design="comic"] .suchfeld::placeholder { color: var(--dim); opacity: 1; }
+html[data-design="comic"] .neu-knopf { border-radius: var(--r) !important; background: var(--ac) !important; color: var(--on) !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="comic"] .listen-eintrag { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="comic"] .listen-eintrag .rang-zahl {
+  font-family: var(--fd) !important; font-size: 16px !important; color: var(--dim) !important; width: 28px !important;
+  text-align: center !important; text-shadow: none !important; font-weight: 400 !important; line-height: 1 !important;
+}
+html[data-design="comic"] .listen-eintrag.themen-oben .rang-zahl { font-size: 29px !important; color: var(--ac) !important; }
+html[data-design="comic"] .listen-eintrag .poster-klein { border-radius: calc(var(--r) * 0.5) !important; }
+html[data-design="comic"] .zeilen-titel { font-weight: 600; font-size: 15.5px !important; }
+html[data-design="comic"] .angaben-zeile { font-family: var(--fb) !important; font-size: 12.5px !important; color: var(--dim) !important; }
+/* Die Flaeche der Plaetze 1-3 (themenZeilenSchmuck) */
+html[data-design="comic"] .zeilen-schmuck.themen-top { left: calc(-50vw + 50%) !important; }
+
+/* --- Noten -------------------------------------------------- */
+html[data-design="comic"] .note { font-family: var(--fb) !important; font-weight: 700; font-size: 14px; color: #fff !important; border-radius: 7px; padding: 5px 9px !important; min-width: 54px; text-align: center; }
+html[data-design="comic"] .poster-note { font-size: 12px !important; padding: 3px 6px !important; min-width: 0 !important; }
+
+/* --- Regale und Poster -------------------------------------- */
+html[data-design="comic"] .regal-titel { font-family: var(--fd) !important; font-size: 21px !important; font-weight: 700; color: var(--text) !important; }
+html[data-design="comic"] .regal-alle { font-size: 13px !important; color: var(--dim) !important; font-weight: 400 !important; }
+html[data-design="comic"] .regal-reihe { gap: 11px !important; }
+html[data-design="comic"] .raster-kachel .kachel-titel { font-size: 12.5px !important; margin-top: 7px !important; color: var(--text); }
+html[data-design="comic"] .poster-flaeche { border-radius: var(--r) !important; }
+html[data-design="comic"] .raster-kachel .poster-note { position: relative; }
+
+/* --- Weiterschauen ----------------------------------------- */
+html[data-design="comic"] .banner-folie { height: auto !important; min-height: 0 !important; background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; }
+html[data-design="comic"] .banner-folie .banner-bild, html[data-design="comic"] .banner-folie .banner-schleier { display: none !important; }
+html[data-design="comic"] .banner-folie .banner-text { position: relative !important; left: auto !important; right: auto !important; bottom: auto !important; padding: 16px !important; }
+html[data-design="comic"] .banner-zeile { font-family: var(--fb) !important; font-size: 11.5px !important; letter-spacing: 0.09em !important; color: var(--ac) !important; font-weight: 700; text-shadow: none !important; }
+html[data-design="comic"] .banner-titel { font-family: var(--fd) !important; font-size: 25px !important; margin: 4px 0 11px !important; -webkit-line-clamp: 2; }
+html[data-design="comic"] .banner-stand { font-family: var(--fb) !important; font-size: 12.5px !important; }
+html[data-design="comic"] .balken { height: 5px !important; background: var(--ln) !important; border-radius: 9px !important; }
+html[data-design="comic"] .balken-fuellung { background: var(--ac) !important; }
+
+/* --- Knoepfe ----------------------------------------------- */
+html[data-design="comic"] .stremio-knopf {
+  height: 40px; padding: 0 15px !important; font-size: 13.5px !important; font-weight: 700 !important;
+  border-radius: var(--r) !important; border: 1px solid var(--ac) !important; background: var(--ac) !important;
+  color: var(--on) !important; font-family: var(--fb) !important; box-sizing: border-box;
+}
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="comic"] .stat-chip { border-radius: var(--r) !important; font-size: 13.5px !important; border-color: var(--ln) !important; color: var(--dim) !important; font-family: var(--fb) !important; }
+html[data-design="comic"] .stat-chip[aria-pressed="true"] { background: var(--ac) !important; color: var(--on) !important; border-color: var(--ac) !important; font-weight: 700 !important; }
+
+/* --- Untere Leiste ----------------------------------------- */
+html[data-design="comic"] .untere-leiste { background: var(--nv) !important; border-top: 1px solid var(--ln) !important; }
+html[data-design="comic"] .leiste-knopf { color: var(--nd, var(--dim)) !important; font-size: 11.5px !important; font-family: var(--fb) !important; }
+html[data-design="comic"] .leiste-knopf[aria-current="page"] { color: var(--na, var(--ac)) !important; font-weight: 700 !important; }
+
+/* --- Ueberschriften ohne Vorlage (Detail, Formular, Statistik …)
+   tragen die Anzeigeschrift; Fliesstext bleibt in der Textschrift. */
+html[data-design="comic"] h1, html[data-design="comic"] h2, html[data-design="comic"] h3 { font-weight: 700; }
+
+/* ==========================================================
+   Heldencomic — Raster, Sprechblase, Bangers
+   ========================================================== */
+@font-face { font-family: "DS Bangers"; src: url("/designs/schriften/bangers.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "DS Manrope"; src: url("/designs/schriften/manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+html[data-design="comic"] {
+  --s: #232a58; --ln: #05060f; --ac: #ffc933; --on: #14172f; --dim: #b6bde6; --r: 0px; --pr: 0;
+  --fd: 'DS Bangers', Impact, sans-serif; --fb: 'DS Manrope', system-ui, sans-serif;
+  --nv: #c9232b; --nd: #ffd9d3; --na: #ffdf6b;
+  --chb: #c9232b; --chc: #ffc933;
+}
+
+/* --- Kopf: gezeichnete Szene, Titel wie im Heft ------------- */
+html[data-design="comic"] .themen-kopf-szene { object-position: center; }
+html[data-design="comic"] .themen-kopf-eigen img { filter: contrast(1.2) saturate(1.3); }
+html[data-design="comic"] .kopfbereich h1 {
+  font-weight: 400 !important; font-size: 47px !important; letter-spacing: .03em; color: #ffc933;
+  transform: rotate(-4deg); transform-origin: left bottom; line-height: .95 !important;
+  text-shadow: -2px -2px #000, 2px -2px #000, -2px 2px #000, 2px 2px #000, 5px 5px #000;
+}
+html[data-design="comic"] .kopf-rang .rang-chip { border: 3px solid #000 !important; }
+html[data-design="comic"] .kopf-icon { border: 3px solid #000 !important; }
+
+/* --- Schmaler Kopf ------------------------------------------ */
+html[data-design="comic"] .kompakt-kopf { border-bottom: 4px solid #000 !important; }
+html[data-design="comic"] .kompakt-name { font-weight: 400 !important; font-size: 25px !important; line-height: .98 !important; letter-spacing: .04em; text-shadow: 2px 2px 0 #000; transform: rotate(-2deg); transform-origin: left center; }
+html[data-design="comic"] .kompakt-rang .rang-chip { border: 3px solid #000 !important; }
+
+/* --- Kategorie, Reiter, Suche ------------------------------- */
+html[data-design="comic"] .kategorie-knopf, html[data-design="comic"] .suchfeld { border: 3px solid #000 !important; box-shadow: 4px 4px #000; }
+html[data-design="comic"] .kategorie-knopf { background: #232a58 !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="comic"] .listen-eintrag { background: rgba(23,27,58,0.85); border-bottom: 3px solid #000 !important; }
+html[data-design="comic"] .listen-eintrag.themen-oben .rang-zahl { color: #ffc933 !important; text-shadow: 2px 2px #000 !important; font-size: 34px !important; }
+html[data-design="comic"] .zeilen-schmuck.themen-top { background: linear-gradient(104deg, #d72a31 0 17%, #000 17% 18.2%, rgba(23,27,58,0.85) 18.2%) !important; left: calc(-50vw + 50%) !important; }
+html[data-design="comic"] .listen-eintrag .poster-klein { border: 2px solid #000 !important; border-radius: 0 !important; }
+
+/* --- Noten: schraeg, schwarz umrandet ----------------------- */
+html[data-design="comic"] .note {
+  border: 3px solid #000; border-radius: 0 !important; transform: skewX(-9deg); font-family: var(--fd) !important;
+  font-weight: 400 !important; font-size: 17px !important; letter-spacing: .05em; padding: 3px 9px !important;
+}
+html[data-design="comic"] .poster-note { font-size: 14px !important; padding: 1px 6px !important; }
+
+/* --- Regale ------------------------------------------------- */
+html[data-design="comic"] .regal-kopf { align-items: center !important; }
+html[data-design="comic"] .regal-titel {
+  font-weight: 400 !important; font-size: 22px !important; letter-spacing: .05em; background: #ffc933; color: #14172f !important;
+  border: 3px solid #000; padding: 3px 15px 2px 11px; transform: skewX(-9deg); box-shadow: 4px 4px #000; margin-left: 4px !important;
+}
+html[data-design="comic"] .raster-kachel .poster-flaeche { border: 3px solid #000 !important; box-shadow: 4px 4px #000; }
+html[data-design="comic"] .regal-reihe > .raster-kachel:nth-child(odd) .poster-flaeche { transform: rotate(-1.2deg); }
+html[data-design="comic"] .regal-reihe > .raster-kachel:nth-child(even) .poster-flaeche { transform: rotate(1deg); }
+html[data-design="comic"] .regal-reihe { padding: 6px 6px 8px 2px !important; }
+
+/* --- Weiterschauen: rot-blau geteilt ----------------------- */
+html[data-design="comic"] .banner-folie {
+  background: linear-gradient(104deg, #d72a31 0 63%, #000 63% 64.5%, #2d6fe0 64.5%) !important; border: 3px solid #000 !important;
+  box-shadow: 4px 4px #000; margin-right: 4px; margin-bottom: 4px;
+}
+html[data-design="comic"] .banner-zeile { color: #fff !important; }
+html[data-design="comic"] .banner-titel { font-weight: 400 !important; font-size: 32px !important; letter-spacing: .03em; text-shadow: 3px 3px #000; color: #fff; }
+html[data-design="comic"] .balken { border: 2px solid #000; height: 11px !important; background: #fff !important; box-sizing: border-box; }
+html[data-design="comic"] .banner-stand { color: #fff !important; }
+html[data-design="comic"] .stremio-knopf { border: 3px solid #000 !important; }
+
+/* --- Statistik, Leiste -------------------------------------- */
+html[data-design="comic"] .stat-chip { border: 1px solid #05060f !important; }
+html[data-design="comic"] .untere-leiste { border-top: 4px solid #000 !important; }

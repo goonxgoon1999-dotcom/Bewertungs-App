@@ -529,18 +529,47 @@ const DESIGNS = [
     vorschau: { bg: "#f3ede1", flaeche: "#ebe3d2", linie: "#d8cfbb", text: "#1b1813", akzent: "#c8321f", rund: 2 },
   },
   {
-    key: "neon", label: "Neon Arcade", beschreibung: "Dunkel, Gitter, Orbitron",
-    themeColor: "#0b0716",
-    schriften: "https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap",
-    akzent: "#36f5e8", kategorieFarben: null,
-    vorschau: { bg: "#0b0716", flaeche: "#120b26", linie: "#2c1f55", text: "#e9e4ff", akzent: "#36f5e8", akzent2: "#ff2fd0", rund: 2 },
-  },
-  {
     key: "aurora", label: "Aurora Glass", beschreibung: "Dunkel, Milchglas, Manrope",
     themeColor: "#0d1020",
     schriften: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap",
     akzent: "#00d2ff", kategorieFarben: null,
     vorschau: { bg: "#0d1020", flaeche: "rgba(255,255,255,0.1)", linie: "rgba(255,255,255,0.18)", text: "#eef0ff", akzent: "#7c5cff", akzent2: "#ff6ec4", rund: 10 },
+  },
+  /* Die fuenf Themen-Designs. Jedes bringt eine eigene Datei mit
+     (public/designs/<key>/design.css: Schriften und Aussehen der
+     Bausteine), dazu sein Kopfbild und die gezeichnete Szene als
+     Ersatz, falls das Bild nicht laedt. Geladen wird das alles nur,
+     wenn das Design aktiv ist. `kopf.bild` fehlt bei Heldencomic —
+     dort ist die gezeichnete Szene selbst das Bild des Designs. */
+  {
+    key: "winter", label: "Winterburg", beschreibung: "Nacht, Schnee, Antiqua",
+    themeColor: "#07090c", schriften: "/designs/winter/design.css", akzent: "#d99a4e", kategorieFarben: null,
+    kopf: { bild: "/designs/winter/kopf.jpg", szene: "/designs/winter/szene.svg", teilchen: "schnee", zahlen: "roemisch" },
+    vorschau: { bg: "#0a0d11", flaeche: "#12171c", linie: "#2b343b", text: "#dde3e6", akzent: "#d99a4e", rund: 1 },
+  },
+  {
+    key: "dorf", label: "Ninja-Dorf", beschreibung: "Sonne, Laub, Pinselschrift",
+    themeColor: "#171d36", schriften: "/designs/dorf/design.css", akzent: "#f26a12", kategorieFarben: null,
+    kopf: { bild: "/designs/dorf/kopf.jpg", szene: "/designs/dorf/szene.svg", teilchen: "laub", zahlen: "japanisch" },
+    vorschau: { bg: "#fff3d9", flaeche: "#fffaf0", linie: "#171d36", text: "#171d36", akzent: "#f26a12", rund: 9 },
+  },
+  {
+    key: "mauer", label: "Letzte Mauer", beschreibung: "Glut, Mauerwerk, Fraktur",
+    themeColor: "#0b0605", schriften: "/designs/mauer/design.css", akzent: "#c3301c", kategorieFarben: null,
+    kopf: { bild: "/designs/mauer/kopf.jpg", szene: "/designs/mauer/szene.svg", teilchen: "glut", zahlen: null },
+    vorschau: { bg: "#120b08", flaeche: "#1f1410", linie: "#3b281f", text: "#efe4d0", akzent: "#c3301c", rund: 0 },
+  },
+  {
+    key: "pfad", label: "Himmelstempel", beschreibung: "Papier, Wolken, Pinsel",
+    themeColor: "#1c4668", schriften: "/designs/pfad/design.css", akzent: "#2b6ca3", kategorieFarben: null,
+    kopf: { bild: "/designs/pfad/kopf.jpg", szene: "/designs/pfad/szene.svg", teilchen: "blaetter", zahlen: null },
+    vorschau: { bg: "#f3e6c4", flaeche: "#faedcb", linie: "#6b4a34", text: "#382820", akzent: "#2b6ca3", rund: 7 },
+  },
+  {
+    key: "comic", label: "Heldencomic", beschreibung: "Raster, Sprechblase, Bangers",
+    themeColor: "#c9232b", schriften: "/designs/comic/design.css", akzent: "#ffc933", kategorieFarben: null,
+    kopf: { bild: null, szene: "/designs/comic/szene.svg", teilchen: null, zahlen: null },
+    vorschau: { bg: "#171b3a", flaeche: "#232a58", linie: "#05060f", text: "#ffffff", akzent: "#ffc933", akzent2: "#c9232b", rund: 0 },
   },
 ];
 const DESIGN_NACH_KEY = Object.fromEntries(DESIGNS.map((d) => [d.key, d]));
@@ -550,8 +579,16 @@ const DESIGN_NACH_KEY = Object.fromEntries(DESIGNS.map((d) => [d.key, d]));
    Tests — bleibt es bei Klassisch. */
 let aktivesDesign = DESIGN_STANDARD;
 
+/* Unbekanntes wird Klassisch — auch das entfernte "neon" (Neon
+   Arcade): wer es gewaehlt hatte, landet ohne Zutun bei der Vorgabe. */
 function designLesen(roh) {
   return DESIGN_NACH_KEY[roh] ? roh : DESIGN_STANDARD;
+}
+
+/** Eines der fuenf Themen-Designs (mit eigenem Kopf, siehe DESIGNS)? */
+function istThemenDesign(key) {
+  const d = DESIGN_NACH_KEY[key];
+  return !!(d && d.kopf);
 }
 
 function ladeDesign() {
@@ -594,6 +631,64 @@ function designAnwenden(key, doc = typeof document !== "undefined" ? document : 
 /** Zusammenfassung der Zeile "Design" im Daten-Panel. */
 function einstellungDesignText(key) {
   return DESIGN_NACH_KEY[designLesen(key)].label;
+}
+
+/* ------------------------------------------------------------
+   Kopfbild je Themen-Design
+
+   "Bild des Designs" (Vorgabe) oder "Eigene Bilder": eine Auswahl aus
+   der vorhandenen Liste der Kopfbereich-Bilder, bei mehreren
+   wechselnd wie bisher. Gespeichert je Design und mit im Backup:
+     { winter: { art: "eigen", bilder: ["https://…", …] }, … }
+   Klassisch, Editorial und Aurora kennen die Wahl nicht — sie zeigen
+   wie bisher alle Bilder der Liste.
+   ------------------------------------------------------------ */
+const DESIGN_KOPFBILDER_SCHLUESSEL = "bewertungsapp.designKopfbilder";
+
+/** Einen gespeicherten oder importierten Stand saeubern. */
+function designKopfbilderLesen(roh) {
+  const rein = {};
+  if (!roh || typeof roh !== "object" || Array.isArray(roh)) return rein;
+  for (const d of DESIGNS) {
+    if (!d.kopf) continue;
+    const w = roh[d.key];
+    if (!w || typeof w !== "object") continue;
+    const bilder = Array.isArray(w.bilder)
+      ? [...new Set(w.bilder.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u.trim())).map((u) => u.trim()))]
+      : [];
+    rein[d.key] = { art: w.art === "eigen" ? "eigen" : "design", bilder };
+  }
+  return rein;
+}
+
+function ladeDesignKopfbilder() {
+  try {
+    return designKopfbilderLesen(JSON.parse(window.localStorage.getItem(DESIGN_KOPFBILDER_SCHLUESSEL) || "null"));
+  } catch (e) {
+    return {};
+  }
+}
+
+function speichereDesignKopfbilder(stand) {
+  try {
+    window.localStorage.setItem(DESIGN_KOPFBILDER_SCHLUESSEL, JSON.stringify(stand));
+  } catch (e) {
+    // Ohne localStorage gilt die Wahl nur fuer diesen Besuch.
+  }
+}
+
+/**
+ * Welche Bilder der Kopf eines Themen-Designs zeigt: die eigene
+ * Auswahl (nur Bilder, die noch in der Liste stehen) oder null fuer
+ * das Bild des Designs. Eine leere eigene Auswahl zeigt ebenfalls das
+ * Bild des Designs.
+ */
+function designKopfbildUrls(stand, designKey, listenUrls) {
+  const w = stand && stand[designKey];
+  if (!w || w.art !== "eigen") return null;
+  const liste = new Set(listenUrls || []);
+  const bilder = w.bilder.filter((u) => liste.has(u));
+  return bilder.length ? bilder : null;
 }
 
 /* ============================================================
@@ -733,6 +828,8 @@ function accentFor(category) {
      Kategorie (etwa "Alle" in der Statistik) ist die Akzentfarbe des
      Designs. In "Klassisch" bleibt alles beim Alten. */
   const design = DESIGN_NACH_KEY[aktivesDesign];
+  // Die Themen-Designs haben eine einzige Akzentfarbe (siehe DESIGNS).
+  if (design && design.kopf) return design.akzent;
   if (design && design.kategorieFarben && design.kategorieFarben[category]) return design.kategorieFarben[category];
   return CATEGORY_COLORS[category] || (design && design.akzent) || "#C9A227";
 }
@@ -865,6 +962,44 @@ function podestSchmuck(platz) {
    unveraendert der Verlauf aus rangSchmuck. */
 function zeilenSchmuck(platz, akzent) {
   return podestSchmuck(platz) || rangSchmuck(platz, akzent);
+}
+
+/* In den Themen-Designs tragen die Plaetze 1-3 das Aussehen des
+   Prototyps (Flaeche und Zahl stehen in der Datei des Designs); das
+   Podest und der Verlauf der Plaetze 4-10 entfallen dort. */
+function themenZeilenSchmuck(platz) {
+  return {
+    zahl: {},
+    klasse: platz <= 3 ? "themen-top themen-top" + platz : null,
+    ebenen: [],
+    verlauf: undefined,
+    themen: true,
+  };
+}
+
+/* Rangzahlen: roemisch in Winterburg, japanisch in Ninja-Dorf (siehe
+   DESIGNS, kopf.zahlen). Lange Zahlen waeren dort nicht mehr lesbar
+   (CLXXXVIII, 百八十八): roemisch bis 50, japanisch bis 99, danach
+   wie ueblich in Ziffern. */
+const ROEMISCH = [[50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+function roemischeZahl(n) {
+  let rest = n;
+  let text = "";
+  for (const [wert, zeichen] of ROEMISCH) {
+    while (rest >= wert) { text += zeichen; rest -= wert; }
+  }
+  return text;
+}
+const KANJI_ZIFFERN = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+function japanischeZahl(n) {
+  const zehner = Math.floor(n / 10);
+  const einer = n % 10;
+  return (zehner > 1 ? KANJI_ZIFFERN[zehner] : "") + (zehner ? "十" : "") + KANJI_ZIFFERN[einer];
+}
+function rangZahlText(platz, art) {
+  if (art === "roemisch" && platz >= 1 && platz <= 50) return roemischeZahl(platz);
+  if (art === "japanisch" && platz >= 1 && platz <= 99) return japanischeZahl(platz);
+  return String(platz);
 }
 
 /* Alle vorkommenden Kriterien-Felder, in stabiler Reihenfolge —
@@ -3878,6 +4013,7 @@ function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
       <a
         href={ziel.href}
         onClick={geklickt}
+        className={"stremio-knopf" + (klein ? " klein" : "")}
         style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
           padding: klein ? "4px 9px" : "12px 14px", borderRadius: klein ? "var(--r6, 6px)" : "var(--r8, 8px)",
@@ -4246,7 +4382,7 @@ function useDesktop() {
    ausgewaehlt (nie zweimal dasselbe hintereinander); bei einem Bild
    steht es fest, bei keinem bleibt der Bereich schlicht dunkel.
    ------------------------------------------------------------ */
-function HeaderSlideshow({ urls }) {
+function HeaderSlideshow({ urls, ersatz = null }) {
   const reducedMotion = usePrefersReducedMotion();
   const [index, setIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState(null);
@@ -4300,7 +4436,7 @@ function HeaderSlideshow({ urls }) {
     return () => clearTimeout(timer);
   }, [prevIndex, tick]);
 
-  if (!brauchbar.length) return null;
+  if (!brauchbar.length) return ersatz;
 
   const aktuell = brauchbar[index % brauchbar.length];
   const vorher = prevIndex === null ? null : brauchbar[prevIndex % brauchbar.length];
@@ -4372,6 +4508,289 @@ function HeaderSlideshow({ urls }) {
             "var(--hero-fade, linear-gradient(180deg, rgba(23,23,26,0.62) 0%, rgba(23,23,26,0.72) 45%, rgba(23,23,26,0.92) 82%, #17171A 100%))",
         }}
       />
+    </div>
+  );
+}
+
+/* ============================================================
+   KOPF DER THEMEN-DESIGNS
+
+   Bild des Designs (oder die eigene Auswahl), darueber die Teilchen
+   (Schnee, Laub, Glut) und der Schriftzug mit dem App-Namen. Laedt
+   das Bild nicht, steht die gezeichnete Szene des Designs da — bei
+   Heldencomic ist sie selbst das Bild.
+   ============================================================ */
+
+/* Ein fester Zufall: dieselben Teilchen bei jedem Zeichnen (und in
+   jedem Screenshot). Dieselbe Rechnung wie im Prototyp. */
+function festerZufall(start) {
+  let z = start;
+  return (a = 0, b = 1) => {
+    z = (z * 16807) % 2147483647;
+    return a + (z / 2147483647) * (b - a);
+  };
+}
+
+/* Die Teilchen je Design — Anzahl, Groessen, Farben und Tempo wie im
+   Prototyp. Bewegt wird nur transform (siehe @keyframes teilchen-fall). */
+function teilchenListe(art) {
+  const r = festerZufall(11);
+  const liste = [];
+  if (art === "schnee") {
+    for (let i = 0; i < 46; i++) {
+      const g = r(1.5, 4.5);
+      liste.push({
+        left: r(-12, 100) + "%", top: -10, width: g, height: g, borderRadius: "50%", background: "#eef5f9",
+        opacity: r(0.35, 0.95), "--dx": r(20, 80) + "px", "--rt": "0deg",
+        animationDuration: r(7, 17) + "s", animationDelay: -r(0, 17) + "s",
+      });
+    }
+  } else if (art === "laub" || art === "blaetter") {
+    for (let i = 0; i < 13; i++) {
+      const g = r(8, 15);
+      const hell = r() < 0.5;
+      liste.push({
+        left: r(-30, 95) + "%", top: -20, width: g, height: g * 0.6, borderRadius: "0 100% 0 100%",
+        background: art === "laub" ? (hell ? "#58b04a" : "#8ccf5a") : "#6fa84f",
+        border: "1.5px solid " + (art === "laub" ? "#1a2340" : "#3d6b2f"),
+        "--dx": r(90, 230) + "px", "--rt": r(300, 900) + "deg",
+        animationDuration: r(8, 16) + "s", animationDelay: -r(0, 16) + "s",
+      });
+    }
+  } else if (art === "glut") {
+    for (let i = 0; i < 30; i++) {
+      const g = r(1.5, 4);
+      const glut = i % 3;
+      liste.push({
+        left: r(0, 120) + "%", top: -10, width: g, height: g, borderRadius: "40%",
+        background: glut ? "#ffab55" : "#c9b8a6", opacity: r(0.4, 1),
+        boxShadow: glut ? "0 0 6px #ff7a2e" : undefined,
+        "--dx": -r(40, 170) + "px", "--rt": "200deg",
+        animationDuration: r(7, 15) + "s", animationDelay: -r(0, 15) + "s",
+      });
+    }
+  }
+  return liste;
+}
+
+/* Die Teilchen ueber dem Kopfbild. Sie ruhen, sobald der Kopf aus dem
+   Bild ist, und fehlen ganz bei "Bewegung reduzieren". */
+function KopfTeilchen({ art }) {
+  const reduziert = usePrefersReducedMotion();
+  const ref = useRef(null);
+  const [sichtbar, setSichtbar] = useState(true);
+  const liste = useMemo(() => teilchenListe(art), [art]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const beobachter = new IntersectionObserver(([e]) => setSichtbar(e.isIntersecting), { threshold: 0 });
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, [reduziert]);
+  if (!art || reduziert || !liste.length) return null;
+  return (
+    <div ref={ref} aria-hidden="true" className={"kopf-teilchen" + (sichtbar ? "" : " angehalten")}>
+      {liste.map((stil, i) => <i key={i} style={stil} />)}
+    </div>
+  );
+}
+
+/* Das Bild im Kopf eines Themen-Designs. `eigeneUrls`: die eigene
+   Auswahl aus der Kopfbild-Liste (wechselnd) oder null fuer das Bild
+   des Designs. */
+function ThemenKopfBild({ design, eigeneUrls }) {
+  const [bildKaputt, setBildKaputt] = useState(false);
+  const kopf = design.kopf;
+  const szene = <img className="themen-kopf-szene" src={kopf.szene} alt="" decoding="async" />;
+  let bild;
+  if (eigeneUrls && eigeneUrls.length) {
+    bild = (
+      <div className="themen-kopf-eigen">
+        <HeaderSlideshow urls={eigeneUrls} ersatz={szene} />
+      </div>
+    );
+  } else if (kopf.bild && !bildKaputt) {
+    bild = (
+      <img
+        className="themen-kopf-bild"
+        src={kopf.bild}
+        alt=""
+        fetchPriority="high"
+        decoding="async"
+        onError={() => setBildKaputt(true)}
+      />
+    );
+  } else {
+    bild = szene;
+  }
+  return (
+    <div className="themen-kopf" aria-hidden="true">
+      {bild}
+      <KopfTeilchen art={kopf.teilchen} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------
+   Der Schriftzug: der App-Name in der Schrift des Designs, in zwei
+   Zeilen (appNameZeilen). Masse und Ebenen wie im Prototyp; passt
+   ein langer Name nicht hinein, waechst die Zeichenflaeche mit und
+   das Ganze wird kleiner gezeigt — abgeschnitten wird nie.
+   ------------------------------------------------------------ */
+const SCHRIFTZUG_MASSE = { winter: [356, 112], dorf: [330, 122], mauer: [330, 120], pfad: [320, 112] };
+
+function schriftzugZeilen(zeilen) {
+  const a = zeilen[0] || "";
+  const b = zeilen.length > 1 ? zeilen[1] : "";
+  return b ? [a, b] : ["", a];
+}
+
+function SchriftzugInhalt({ design, a, b, zierde }) {
+  const zwei = (x, y1, y2, s1, s2, extra = {}) => (
+    <>
+      {a && <text x={x} y={y1} fontSize={s1} {...extra}>{a}</text>}
+      <text x={x} y={y2} fontSize={s2} {...extra}>{b}</text>
+    </>
+  );
+  if (design === "winter") {
+    return (
+      <>
+        <defs>
+          <linearGradient id="schriftzug-winter" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="96">
+            <stop stopColor="#fff" /><stop offset=".45" stopColor="#cfe0ec" /><stop offset=".62" stopColor="#8ca7ba" /><stop offset="1" stopColor="#f2f8fc" />
+          </linearGradient>
+        </defs>
+        <g
+          fontFamily="'DS Cardo', Georgia, serif" textAnchor="middle" fill="url(#schriftzug-winter)" transform="scale(1 1.2)"
+          style={{ filter: "drop-shadow(0 1px 1px #000) drop-shadow(0 2px 10px #02060a) drop-shadow(0 0 18px #02060a)" }}
+        >
+          {a && <text data-zeile="a" x="183" y="26" fontSize="25" letterSpacing="10">{a.toUpperCase()}</text>}
+          <text x="180" y="68" fontSize="42" letterSpacing="3.5">{b.toUpperCase()}</text>
+        </g>
+        {a && zierde && (
+          <path d={"M14 20H" + zierde[0] + "M" + zierde[1] + " 20H342"} stroke="#b9cfde" strokeWidth="1.2" />
+        )}
+        <path d="M14 98h152M190 98h152" stroke="#b9cfde" strokeWidth="1.2" />
+        <path d="M178 92l6 6-6 6-6-6z" fill="#f0a04c" />
+      </>
+    );
+  }
+  if (design === "dorf") {
+    const ebenen = [["#141a33", 17, "#141a33", 3, 4], ["#ee5f0d", 9, "#ee5f0d", 0, 0], ["#141a33", 3.5, "#141a33", 0, 0], ["none", 0, "url(#schriftzug-dorf)", 0, 0]];
+    return (
+      <>
+        <defs>
+          <linearGradient id="schriftzug-dorf" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="110">
+            <stop stopColor="#fff" /><stop offset="1" stopColor="#ffe9b8" />
+          </linearGradient>
+        </defs>
+        <g fontFamily="'DS Ninja', 'DS Archivo Black', sans-serif" transform="rotate(-4 0 110)" strokeLinejoin="round">
+          {ebenen.map((l, i) => (
+            <g key={i} stroke={l[0]} strokeWidth={l[1]} fill={l[2]} transform={"translate(" + l[3] + " " + l[4] + ")"}>
+              {a && <text x="14" y="48" fontSize="48">{a}</text>}
+              <text x="12" y="108" fontSize="68">{b}</text>
+            </g>
+          ))}
+        </g>
+      </>
+    );
+  }
+  if (design === "mauer") {
+    return (
+      <>
+        <defs>
+          <filter id="schriftzug-abrieb" x="-4%" y="-8%" width="108%" height="116%">
+            <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="2" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2" result="d" />
+            <feTurbulence type="fractalNoise" baseFrequency=".05 .09" numOctaves="4" seed="5" result="s" />
+            <feColorMatrix in="s" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -12 8.900" result="m" />
+            <feComposite in="d" in2="m" operator="in" />
+          </filter>
+        </defs>
+        <g fontFamily="'DS Fraktur', 'DS Crimson', serif" transform="skewY(3.5)" strokeLinejoin="round">
+          <g fill="#f0a566" opacity=".55" transform="translate(1.5 2.5)">{zwei(4, 42, 98, 48, 62)}</g>
+          <g fill="#160705" stroke="#160705" strokeWidth="5" opacity=".92">{zwei(4, 42, 98, 48, 62)}</g>
+          <g fill="#ffeed6" stroke="#ffeed6" strokeWidth="1" filter="url(#schriftzug-abrieb)">{zwei(4, 42, 98, 48, 62)}</g>
+        </g>
+      </>
+    );
+  }
+  // pfad
+  return (
+    <g fontFamily="'DS Wind', 'DS Chorus', serif">
+      <g fill="#fff" stroke="#fff" strokeWidth="12" strokeLinejoin="round" opacity=".75" style={{ filter: "blur(5px)" }}>{zwei(8, 42, 98, 44, 62)}</g>
+      <g fill="#fff" stroke="#fff" strokeWidth="5" strokeLinejoin="round">{zwei(8, 42, 98, 44, 62)}</g>
+      <g fill="#163d60">{zwei(8, 42, 98, 44, 62)}</g>
+    </g>
+  );
+}
+
+function Schriftzug({ design, zeilen }) {
+  const [breite, hoehe] = SCHRIFTZUG_MASSE[design] || [330, 120];
+  const [a, b] = schriftzugZeilen(zeilen);
+  const ref = useRef(null);
+  // Gemessen: die Zeichenflaeche (wenn der Name breiter ist) und in
+  // Winterburg die Enden der Linien neben der ersten Zeile.
+  const [mass, setMass] = useState({ box: [0, 0, breite, hoehe], zierde: null });
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg || typeof svg.getBBox !== "function") return undefined;
+    let aus = false;
+    const messen = () => {
+      if (aus) return;
+      try {
+        const inhalt = svg.querySelector("[data-inhalt]");
+        const bb = inhalt.getBBox();
+        const rand = 10;
+        const x0 = Math.min(0, bb.x - rand);
+        const x1 = Math.max(breite, bb.x + bb.width + rand);
+        const y0 = Math.min(0, bb.y - rand);
+        const y1 = Math.max(hoehe, bb.y + bb.height + rand);
+        let zierde = null;
+        const zeileA = svg.querySelector('[data-zeile="a"]');
+        if (zeileA) {
+          const l = zeileA.getComputedTextLength();
+          const links = 183 - l / 2 - 14;
+          const rechts = 183 + l / 2 - 10 + 14;
+          if (links - 14 >= 24 && 342 - rechts >= 24) zierde = [Math.round(links), Math.round(rechts)];
+        }
+        setMass((alt) => {
+          const box = [x0, y0, x1 - x0, y1 - y0].map((v) => Math.round(v));
+          const gleich = alt.box.join() === box.join() && String(alt.zierde) === String(zierde);
+          return gleich ? alt : { box, zierde };
+        });
+      } catch (e) {
+        // Ohne Messung bleibt es bei den Massen des Prototyps.
+      }
+    };
+    messen();
+    // Die Schrift kommt eventuell erst nach dem ersten Zeichnen.
+    if (typeof document !== "undefined" && document.fonts) {
+      document.fonts.ready.then(messen);
+      document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", messen);
+    }
+    return () => {
+      aus = true;
+      if (typeof document !== "undefined" && document.fonts && document.fonts.removeEventListener) {
+        document.fonts.removeEventListener("loadingdone", messen);
+      }
+    };
+  }, [design, a, b, breite, hoehe]);
+  return (
+    <div className={"schriftzug schriftzug-" + design}>
+      <svg
+        ref={ref}
+        role="img"
+        aria-label={APP_NAME}
+        viewBox={mass.box.join(" ")}
+        width={mass.box[2]}
+        height={mass.box[3]}
+        style={{ display: "block", overflow: "visible", maxWidth: "100%", height: "auto" }}
+      >
+        <g data-inhalt="">
+          <SchriftzugInhalt design={design} a={a} b={b} zierde={mass.zierde} />
+        </g>
+      </svg>
     </div>
   );
 }
@@ -4527,7 +4946,11 @@ function ScoreBadge({ score, size = "md", mitZahl = false }) {
   return (
     <span
       title={unbewertet ? "Unbewertet — die Summe der Staffelgewichte ist 0" : undefined}
+      className={"note" + (big ? " note-gross" : "")}
       style={{
+        /* Die Notenfarbe auch als Variable: die Themen-Designs setzen
+           die Form des Prototyps (Raute, Stempel, Unterstrich) in ihr. */
+        "--note-farbe": unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         background: unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         color: "var(--on-color, #faf7f0)",
         borderRadius: 4,
@@ -4889,6 +5312,7 @@ function Poster({ url, title, size = 44, vorrang = false }) {
         fetchPriority={vorrang ? "high" : undefined}
         onLoad={() => setGeladen(true)}
         onError={() => setBroken(true)}
+        className="poster-klein"
         style={{
           ...base, objectFit: "cover", backgroundColor: "var(--surface-2, #141416)", display: "block",
           opacity: geladen ? 1 : 0,
@@ -4901,6 +5325,7 @@ function Poster({ url, title, size = 44, vorrang = false }) {
   return (
     <div
       title={title}
+      className="poster-klein poster-ohne-bild"
       style={{
         ...base,
         ...placeholderStyle(title),
@@ -9240,7 +9665,7 @@ function AngabenZeile({ eintrag, mitImdb, farbe }) {
 
   return (
     <div
-      className={nurImdb ? "nur-desktop-block" : undefined}
+      className={"angaben-zeile" + (nurImdb ? " nur-desktop-block" : "")}
       style={{
         fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
         fontSize: 11,
@@ -10484,7 +10909,7 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
         padding: "12px 0 10px", marginBottom: 18,
       }}
     >
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      <div className="stat-chips" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         {bereiche.map((b) => {
           const aktiv = b.key === "all" ? alle : !alle && auswahl.has(b.key);
           const farbe = b.key === "all" ? "#C9A227" : accentFor(b.key);
@@ -10493,6 +10918,7 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
               key={b.key}
               onClick={() => onUmschalten(b.key)}
               aria-pressed={aktiv}
+              className="stat-chip"
               style={{
                 padding: "9px 14px", borderRadius: "var(--r6, 6px)", fontSize: 13, cursor: "pointer",
                 background: aktiv ? farbe : "transparent",
@@ -11000,7 +11426,8 @@ function DesignVorschau({ v }) {
   );
 }
 
-function DesignEinstellung({ wahl, onAendern }) {
+function DesignEinstellung({ wahl, onAendern, kopfbilder = null, kopfbildWahl = null, onKopfbildAendern = null }) {
+  const d = DESIGN_NACH_KEY[wahl] || DESIGNS[0];
   return (
     <div>
       <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 12 }}>
@@ -11030,6 +11457,95 @@ function DesignEinstellung({ wahl, onAendern }) {
           );
         })}
       </div>
+      {onKopfbildAendern && (
+        d.kopf ? (
+          <DesignKopfbildWahl design={d} wahl={kopfbildWahl} bilder={kopfbilder || []} onAendern={onKopfbildAendern} />
+        ) : (
+          <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginTop: 12 }}>
+            {d.label} zeigt oben alle Bilder der Kopfbild-Liste im Wechsel.
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+/* Kopfbild eines Themen-Designs: das Bild des Designs (Vorgabe) oder
+   eine eigene Auswahl aus der Kopfbild-Liste. Mehrere gewaehlte Bilder
+   wechseln sich ab wie bisher. Gespeichert je Design
+   (DESIGN_KOPFBILDER_SCHLUESSEL) und mit im Backup. */
+function DesignKopfbildWahl({ design, wahl, bilder, onAendern }) {
+  const eigen = !!(wahl && wahl.art === "eigen");
+  const gewaehlt = new Set((wahl && wahl.bilder) || []);
+  const inListe = bilder.filter((b) => gewaehlt.has(b.url)).length;
+  const setzen = (art, liste) => onAendern(design.key, { art, bilder: liste });
+  const umschalten = (url) => {
+    const liste = [...gewaehlt];
+    setzen("eigen", gewaehlt.has(url) ? liste.filter((u) => u !== url) : [...liste, url]);
+  };
+  const wahlKnopf = (an) => ({
+    flex: 1, padding: "9px 10px", borderRadius: "var(--r8, 8px)", cursor: "pointer", fontFamily: "inherit",
+    fontSize: 13, fontWeight: 700, minHeight: 40,
+    background: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--surface-2, #141416)",
+    color: an ? "var(--on-accent, #0b0b0c)" : "var(--text, #EDEAE3)",
+    border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+  });
+  return (
+    <div style={{ marginTop: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text, #EDEAE3)", marginBottom: 8 }}>Kopfbild für {design.label}</div>
+      <div role="radiogroup" aria-label={"Kopfbild für " + design.label} style={{ display: "flex", gap: 8 }}>
+        <button type="button" role="radio" aria-checked={!eigen} onClick={() => setzen("design", [...gewaehlt])} style={wahlKnopf(!eigen)}>
+          Bild des Designs
+        </button>
+        <button type="button" role="radio" aria-checked={eigen} onClick={() => setzen("eigen", [...gewaehlt])} style={wahlKnopf(eigen)}>
+          Eigene Bilder
+        </button>
+      </div>
+      {eigen && (
+        bilder.length === 0 ? (
+          <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginTop: 10 }}>
+            Die Kopfbild-Liste ist leer. Bilder kommen unter „Export &amp; Backup“ → „Bilder im Kopfbereich“ dazu;
+            bis dahin zeigt der Kopf das Bild des Designs.
+          </div>
+        ) : (
+          <>
+            <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", lineHeight: 1.5, margin: "10px 0 8px" }}>
+              {inListe === 0
+                ? "Noch kein Bild gewählt — bis dahin zeigt der Kopf das Bild des Designs."
+                : inListe === 1
+                  ? "1 Bild gewählt."
+                  : inListe + " Bilder gewählt — sie wechseln sich ab."}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))", gap: 6 }}>
+              {bilder.map((b, i) => {
+                const an = gewaehlt.has(b.url);
+                return (
+                  <button
+                    key={b.id || b.url}
+                    type="button"
+                    aria-pressed={an}
+                    aria-label={"Kopfbild " + (i + 1) + (an ? ", gewählt" : "")}
+                    onClick={() => umschalten(b.url)}
+                    style={{
+                      position: "relative", padding: 0, cursor: "pointer", aspectRatio: "16 / 9", overflow: "hidden",
+                      borderRadius: "var(--r8, 8px)", background: "var(--surface-2, #141416)",
+                      border: "2px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "transparent"),
+                    }}
+                  >
+                    <img src={b.url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: an ? 1 : 0.72 }} />
+                    {an && (
+                      <span aria-hidden="true" style={{
+                        position: "absolute", top: 4, right: 4, width: 20, height: 20, borderRadius: "50%", display: "grid", placeItems: "center",
+                        background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #0b0b0c)", fontSize: 12, fontWeight: 800,
+                      }}>✓</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )
+      )}
     </div>
   );
 }
@@ -14888,6 +15404,7 @@ function RangChip({ xp, onClick, stil }) {
       onClick={onClick}
       title="Dein Rang"
       aria-label={"Dein Rang: " + rang.name + " — Übersicht öffnen"}
+      className="rang-chip"
       style={{
         display: "inline-flex", alignItems: "center", gap: 7,
         marginTop: 10, padding: "5px 12px 5px 10px", borderRadius: 999,
@@ -15274,6 +15791,7 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
               type="button"
               onClick={() => onWaehlen(key)}
               aria-current={an ? "page" : undefined}
+              className="leiste-knopf"
               style={{
                 flex: "1 1 0", height: UNTERE_LEISTE_HOEHE, background: "transparent", border: "none",
                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
@@ -15343,6 +15861,7 @@ function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navig
             ein einzelnes Wort, das breiter ist als der ganze Platz,
             bricht notfalls innerhalb um. */}
         <div
+          className="kompakt-name"
           style={{
             fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 15,
             lineHeight: 1.08, minWidth: 0, flex: "0 1 auto", overflowWrap: "anywhere",
@@ -15352,7 +15871,7 @@ function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navig
             <span key={i} style={{ display: "block" }}>{zeile}</span>
           ))}
         </div>
-        <div style={{ flexShrink: 0 }}>
+        <div className="kompakt-rang" style={{ flexShrink: 0 }}>
           {geladen ? (
             <RangChip xp={xp} onClick={onRang} stil={{ marginTop: 0 }} />
           ) : (
@@ -15492,7 +16011,9 @@ function PosterNote({ score, gross = false }) {
   const text = unbewertet ? "–" : sterne ? String(sterneAusNote(score)) + "★" : gezeigt.toFixed(2);
   return (
     <span
+      className="note poster-note"
       style={{
+        "--note-farbe": unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         display: "inline-block",
         background: unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         color: "var(--on-color, #faf7f0)",
@@ -15528,6 +16049,7 @@ function PosterFlaeche({ url, title, vorrang = false, children, stil }) {
   const mitBild = usable && !kaputt;
   return (
     <span
+      className={"poster-flaeche" + (mitBild ? "" : " poster-ohne-bild")}
       style={{
         position: "relative", display: "block", width: "100%", aspectRatio: "2 / 3",
         borderRadius: "var(--r6, 6px)", overflow: "hidden",
@@ -15593,6 +16115,7 @@ function RasterKachel({ eintrag, platz, vorrang, onOeffnen }) {
         </span>
         <span
           aria-hidden="true"
+          className={"raster-platz" + (podest ? " raster-podest" : "")}
           style={
             podest
               ? {
@@ -15607,7 +16130,7 @@ function RasterKachel({ eintrag, platz, vorrang, onOeffnen }) {
                 }
           }
         >
-          {platz}
+          {rangZahlText(platz, istThemenDesign(aktivesDesign) ? DESIGN_NACH_KEY[aktivesDesign].kopf.zahlen : null)}
         </span>
       </PosterFlaeche>
     </button>
@@ -15659,6 +16182,7 @@ function FortschrittBalken({ stand, farbe }) {
   const anteil = stand ? Math.min(1, stand.folge / stand.gesamt) : 0;
   return (
     <div
+      className="balken"
       style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "var(--border, #2A2A2E)", overflow: "hidden" }}
       role="progressbar"
       aria-valuenow={stand.folge}
@@ -15666,7 +16190,7 @@ function FortschrittBalken({ stand, farbe }) {
       aria-valuemax={stand.gesamt}
       aria-label={"Staffel " + stand.staffel}
     >
-      <div style={{ width: Math.round(anteil * 100) + "%", height: "100%", background: farbe }} />
+      <div className="balken-fuellung" style={{ width: Math.round(anteil * 100) + "%", height: "100%", background: farbe }} />
     </div>
   );
 }
@@ -15724,13 +16248,14 @@ function WeiterschauenFolie({ eintrag, kategorie, breit, onOeffnen }) {
       }}
     >
       {bild && (
-        <img src={bild} alt="" loading="lazy" decoding="async"
+        <img className="banner-bild" src={bild} alt="" loading="lazy" decoding="async"
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       )}
       <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 16px 14px" }}>
+      <div className="banner-text" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 16px 14px" }}>
         <div className="banner-zeile" style={{ ...MONO_KLEIN, color: farbe }}>Weiterschauen · {kategorie.label}</div>
         <div
+          className="banner-titel"
           style={{
             fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, lineHeight: 1.15,
             marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
@@ -15742,7 +16267,7 @@ function WeiterschauenFolie({ eintrag, kategorie, breit, onOeffnen }) {
         {stand && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             <FortschrittBalken stand={stand} farbe={farbe} />
-            <span style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>
+            <span className="banner-stand" style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>
               {fortschrittText(stand)}
             </span>
           </div>
@@ -15766,19 +16291,20 @@ function WeiterschauenBanner({ laufend, kopfbild, onOeffnen }) {
     const bild = kopfbild && isLikelyUrl(kopfbild) ? kopfbild : "";
     return (
       <div
+        className="banner-folie banner-leer"
         style={{
           position: "relative", height: "var(--banner-hoehe, 220px)", borderRadius: "var(--r12, 12px)", overflow: "hidden",
           background: "var(--surface-2, #141416)", border: "1px solid var(--line, #232326)", boxSizing: "border-box",
         }}
       >
         {bild && (
-          <img src={bild} alt="" decoding="async"
+          <img className="banner-bild" src={bild} alt="" decoding="async"
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         )}
         <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
-        <div style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
+        <div className="banner-text" style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
           <div className="banner-zeile" style={{ ...MONO_KLEIN, color: "var(--text-dim, #9A968C)" }}>Weiterschauen</div>
-          <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, marginTop: 4 }}>
+          <div className="banner-titel" style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, marginTop: 4 }}>
             Gerade läuft nichts
           </div>
         </div>
@@ -15848,6 +16374,7 @@ function RegalKachel({ eintrag, platz, onOeffnen }) {
         </span>
       </PosterFlaeche>
       <span
+        className="kachel-titel"
         style={{
           display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
           fontSize: 12.5, lineHeight: 1.3, marginTop: 6, overflowWrap: "anywhere",
@@ -15863,15 +16390,16 @@ function RegalKachel({ eintrag, platz, onOeffnen }) {
 function Regal({ kategorie, liste, onOeffnen, onAlle }) {
   const farbe = accentFor(kategorie.key);
   return (
-    <section style={{ marginTop: 26 }} aria-label={kategorie.label}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: 0, color: farbe }}>
+    <section className="regal" style={{ marginTop: 26 }} aria-label={kategorie.label}>
+      <div className="regal-kopf" style={{ "--kategorie-farbe": CATEGORY_COLORS[kategorie.key], display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+        <h2 className="regal-titel" style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: 0, color: farbe }}>
           {kategorie.label}
         </h2>
         <button
           type="button"
           onClick={onAlle}
           aria-label={"Alle " + kategorie.label}
+          className="regal-alle"
           style={{
             background: "transparent", border: "none", padding: "4px 0", cursor: "pointer", fontFamily: "inherit",
             color: "var(--text-dim, #9A968C)", fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap",
@@ -15881,7 +16409,7 @@ function Regal({ kategorie, liste, onOeffnen, onAlle }) {
         </button>
       </div>
       <div
-        className="wisch-reihe"
+        className="wisch-reihe regal-reihe"
         style={{ display: "flex", alignItems: "flex-start", gap: 10, overflowX: "auto", scrollSnapType: "x proximity", paddingBottom: 4 }}
       >
         {liste.map((f, i) => (
@@ -16037,6 +16565,18 @@ export default function App() {
      Farben des neuen Designs liefert. */
   const [design, setDesign] = useState(ladeDesign);
   aktivesDesign = design;
+  const designInfo = DESIGN_NACH_KEY[design];
+  const themenDesign = !!designInfo.kopf;
+  /* Kopfbild je Themen-Design: Bild des Designs oder eigene Auswahl
+     aus der Kopfbild-Liste (siehe designKopfbildUrls). */
+  const [designKopfbilder, setDesignKopfbilder] = useState(ladeDesignKopfbilder);
+  function aendereDesignKopfbild(key, wahl) {
+    setDesignKopfbilder((alt) => {
+      const neu = designKopfbilderLesen({ ...alt, [key]: wahl });
+      speichereDesignKopfbilder(neu);
+      return neu;
+    });
+  }
   /* Das Layout gilt global und wirkt sofort (siehe LAYOUTS). */
   const [layout, setLayout] = useState(ladeLayout);
   const mitStart = layoutMitStart(layout);
@@ -18054,6 +18594,8 @@ export default function App() {
         scope: scopeName,
         data: exportData(),
         headerImages: headerImages.map((b) => b.url),
+        /* Das Kopfbild je Themen-Design (siehe DESIGN_KOPFBILDER_SCHLUESSEL). */
+        designKopfbilder,
         /* Die Liste "Abgebrochen". Aeltere Fassungen der App lesen das
            Feld nicht und ueberspringen es. */
         abgebrochen: abgebrochen.map((e) => ({
@@ -18184,12 +18726,15 @@ export default function App() {
         /* "Abgebrochen" ist optional — aeltere Backups haben es nicht. */
         const abgebrochenImport = abgebrochenAusBackup(parsed);
 
-        if (totalValid === 0 && !kopfbilder.length && !abgebrochenImport.length) {
+        /* Das Kopfbild je Design ist optional — aeltere Backups haben es nicht. */
+        const designKopfImport = designKopfbilderLesen(parsed && parsed.designKopfbilder);
+
+        if (totalValid === 0 && !kopfbilder.length && !abgebrochenImport.length && !Object.keys(designKopfImport).length) {
           setImportError("Die Datei enthält keine gültigen Einträge. Import wurde abgebrochen.");
           setImportPreview(null);
         } else {
           setImportError("");
-          setImportPreview({ cleaned, count: totalValid, kopfbilder, abgebrochen: abgebrochenImport });
+          setImportPreview({ cleaned, count: totalValid, kopfbilder, abgebrochen: abgebrochenImport, designKopfbilder: designKopfImport });
         }
       } catch (err) {
         setImportError("Diese Datei ist kein gültiges JSON-Backup und konnte nicht gelesen werden.");
@@ -18239,6 +18784,17 @@ export default function App() {
           vorhanden.add(url);
           bilderNeu++;
         }
+      }
+
+      /* Das Kopfbild je Design aus der Sicherung gilt fuer die Designs,
+         die sie nennt; die uebrigen bleiben, wie sie sind. */
+      const designKopfNeu = importPreview.designKopfbilder || {};
+      if (Object.keys(designKopfNeu).length) {
+        setDesignKopfbilder((alt) => {
+          const neu = designKopfbilderLesen({ ...alt, ...designKopfNeu });
+          speichereDesignKopfbilder(neu);
+          return neu;
+        });
       }
 
       /* Abgebrochenes ergaenzen, ohne Doppelte (gleiche Kategorie,
@@ -18400,7 +18956,7 @@ export default function App() {
        unberuehrt. */
     <SterneAnzeigeContext.Provider value={sterneAnzeige}>
     <KategorieAnsichtContext.Provider value={kategorieAnsichtWert}>
-    <div style={{ "--accent": accent, minHeight: "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: mitStart && !istDesktop ? "0 0 calc(" + (60 + UNTERE_LEISTE_HOEHE) + "px + env(safe-area-inset-bottom, 0px)) 0" : "0 0 60px 0", overflowX: "clip" }}>
+    <div className="app-flaeche" style={{ "--accent": accent, minHeight: "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: mitStart && !istDesktop ? "0 0 calc(" + (60 + UNTERE_LEISTE_HOEHE) + "px + env(safe-area-inset-bottom, 0px)) 0" : "0 0 60px 0", overflowX: "clip" }}>
       <style>{`
         /* ----------------------------------------------------------
            Grundwerte der Bewegung. Alles, was sich in der App bewegt,
@@ -19115,6 +19671,22 @@ export default function App() {
            Textblocks, wo der Verlauf noch duenn ist: auf hellen Bildern
            verschwand sie. Ein Schatten in der Seitenfarbe traegt sie. */
         .banner-zeile { text-shadow: 0 1px 2px color-mix(in srgb, var(--bg, #17171A) 90%, transparent), 0 0 10px color-mix(in srgb, var(--bg, #17171A) 80%, transparent); }
+        /* Kopf der Themen-Designs (siehe ThemenKopfBild): Bild oder
+           Szene fuellen den Kopf, darueber die Teilchen. Bewegt wird
+           nur transform; ausserhalb des Bildes ruhen sie (angehalten),
+           bei "Bewegung reduzieren" gibt es sie nicht. */
+        .themen-kopf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .themen-kopf-bild, .themen-kopf-szene {
+          position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+          object-fit: cover; object-position: center; display: block;
+        }
+        .themen-kopf-szene { object-position: center top; }
+        .themen-kopf-eigen { position: absolute; inset: 0; }
+        .kopf-teilchen { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+        .kopf-teilchen i { position: absolute; animation: teilchen-fall linear infinite; }
+        .kopf-teilchen.angehalten i { animation-play-state: paused; }
+        @keyframes teilchen-fall { to { transform: translate(var(--dx), 860px) rotate(var(--rt)); } }
+        @media (prefers-reduced-motion: reduce) { .kopf-teilchen { display: none; } }
         @media (min-width: 960px) {
           .start-seite { --banner-hoehe: 320px; --regal-breite: 150px; }
         }
@@ -19152,12 +19724,20 @@ export default function App() {
           justifyContent: "flex-end",
         }}
       >
-        <HeaderSlideshow urls={headerImages.map((b) => b.url)} />
+        {themenDesign ? (
+          <ThemenKopfBild
+            design={designInfo}
+            eigeneUrls={designKopfbildUrls(designKopfbilder, design, headerImages.map((b) => b.url))}
+          />
+        ) : (
+          <HeaderSlideshow urls={headerImages.map((b) => b.url)} />
+        )}
 
         {/* Minispiele, Statistik und Daten-Panel sitzen als Symbole oben
             rechts auf dem Bild — alle drei gehoeren zu keiner einzelnen
             Kategorie. */}
         <div
+          className="kopf-symbole"
           style={{
             position: "absolute", top: 0, left: 0, right: 0, zIndex: 2,
             padding: "12px 20px 0", pointerEvents: "none",
@@ -19231,13 +19811,21 @@ export default function App() {
             haengt am unteren Rand (justify-content: flex-end). Die
             Hoehe des Kopfbereichs steht fest, der Block rutscht also
             nur um diese 20px nach oben. */}
-        <div style={{ position: "relative", zIndex: 1, padding: "32px 20px 20px" }}>
+        <div className="kopf-titel" style={{ position: "relative", zIndex: 1, padding: "32px 20px 20px" }}>
           <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto" }}>
+            {/* Die Themen-Designs mit Bild setzen den Namen als
+                Schriftzug; die Ueberschrift bleibt fuer Vorleser da. */}
+            {themenDesign && SCHRIFTZUG_MASSE[design] ? (
+              <h1 style={{ margin: 0 }}>
+                <Schriftzug design={design} zeilen={APP_NAME_ZEILEN} />
+              </h1>
+            ) : (
             <h1 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 34, margin: 0, lineHeight: 1.08 }}>
               {APP_NAME_ZEILEN.map((zeile, i) => (
                 <span key={i} style={{ display: "block" }}>{zeile}</span>
               ))}
             </h1>
+            )}
             {/* Der eigene Rang — er gehoert zum Nutzer, nicht zu einer
                 Kategorie, und steht deshalb direkt unter dem Titel.
 
@@ -19247,7 +19835,7 @@ export default function App() {
                 Stattdessen haelt ein gedimmter Platzhalter genau
                 dessen Platz frei, damit beim Eintreffen nichts
                 springt. */}
-            <div>
+            <div className="kopf-rang">
               {loaded ? (
                 <RangChip xp={xp} onClick={() => setRangOffen(true)} />
               ) : (
@@ -19349,7 +19937,13 @@ export default function App() {
             zusammenfassung={einstellungDesignText(design)}
             {...panelKlapper("design")}
           >
-            <DesignEinstellung wahl={design} onAendern={aendereDesign} />
+            <DesignEinstellung
+              wahl={design}
+              onAendern={aendereDesign}
+              kopfbilder={headerImages}
+              kopfbildWahl={designKopfbilder[design] || null}
+              onKopfbildAendern={aendereDesignKopfbild}
+            />
           </StatsAbschnitt>
 
           {/* Die Aufteilung der App — unabhaengig vom Design. */}
@@ -19910,6 +20504,7 @@ export default function App() {
             const suchfeld = (
                 <input
                   type="text"
+                  className="suchfeld"
                   placeholder={`${catInfo.label} durchsuchen...`}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -19979,7 +20574,8 @@ export default function App() {
                     Hoehensprung. */}
                 {!loaded && !zeigtCache && <SkelettListe />}
                 {(loaded || zeigtCache) && filtered.map((f, i) => {
-                  const rang = zeilenSchmuck(i + 1, accent);
+                  const rang = themenDesign ? themenZeilenSchmuck(i + 1) : zeilenSchmuck(i + 1, accent);
+                  const rangText = rangZahlText(i + 1, themenDesign ? designInfo.kopf.zahlen : null);
                   /* Ziehen bei Gleichstand: im Normalzustand ohne
                      jede sichtbare Aenderung, siehe useGleichstandZiehen. */
                   const ziehen = gleichstandZiehen.zeile(i);
@@ -19991,7 +20587,7 @@ export default function App() {
                        Cache ist reine Anzeige und darf nie Ausgangspunkt
                        eines Schreibvorgangs werden. */
                     onClick={zeigtCache ? undefined : () => { setSelectedId(f.id); setMode("list"); }}
-                    className="listen-eintrag"
+                    className={"listen-eintrag" + (rang.themen && i < 3 ? " themen-oben themen-oben" + (i + 1) : "")}
                     style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", gap: 10, cursor: zeigtCache ? "default" : "pointer", position: "relative", animationDelay: listenVersatz(i), ...ziehen.stil }}
                   >
                     {/* Der Verlauf gehoert an den Bildschirmrand, nicht an
@@ -20020,8 +20616,8 @@ export default function App() {
                       </div>
                     )}
                     <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1, position: "relative", zIndex: 1 }}>
-                      <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-faint, #55524c)", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
-                        {i + 1}
+                      <span className="rang-zahl" data-laenge={rangText.length} style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-faint, #55524c)", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
+                        {rangText}
                       </span>
                       {/* Die ersten sichtbaren Zeilen holt der Browser
                           vorrangig, alles darunter erst beim
@@ -20033,13 +20629,13 @@ export default function App() {
                             einer Zeile: Das Badge gehoert an den Titel,
                             nicht in die Angabenzeile darunter. */}
                         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                          <span style={{ fontSize: 15, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.title}</span>
+                          <span className="zeilen-titel" style={{ fontSize: 15, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.title}</span>
                           {neueStaffelIds.has(f.id) && <NeueStaffelBadge />}
                         </div>
                         {/* Platz 1-3: Jahr und Regie etwas heller, damit sie
                             auf der bewegten Podest-Flaeche lesbar bleiben.
                             Die Flaeche selbst bleibt, wie sie ist. */}
-                        <AngabenZeile eintrag={f} mitImdb farbe={rang.klasse ? PODEST_ANGABEN_FARBE : undefined} />
+                        <AngabenZeile eintrag={f} mitImdb farbe={rang.klasse && !rang.themen ? PODEST_ANGABEN_FARBE : undefined} />
                       </div>
                     </div>
                     {/* Auffaellige Bewertung: das Zeichen steht als
@@ -20279,7 +20875,12 @@ export default function App() {
             (importPreview.abgebrochen && importPreview.abgebrochen.length
               ? ` Dazu ${importPreview.abgebrochen.length} abgebrochene Titel.`
               : "") +
-            " Sie werden zu deinen bestehenden Bewertungen hinzugefügt, nichts wird überschrieben."
+            " Sie werden zu deinen bestehenden Bewertungen hinzugefügt, nichts wird überschrieben." +
+            (importPreview.designKopfbilder && Object.keys(importPreview.designKopfbilder).length
+              ? " Die Kopfbild-Wahl der Designs " +
+                Object.keys(importPreview.designKopfbilder).map((k) => DESIGN_NACH_KEY[k].label).join(", ") +
+                " kommt aus der Datei."
+              : "")
           }
           confirmLabel="Importieren"
           onConfirm={confirmImport}

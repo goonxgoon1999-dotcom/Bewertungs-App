@@ -1,0 +1,202 @@
+/* ==========================================================
+   Themen-Design — gemeinsame Regeln
+
+   Nach dem Prototyp themen-designs.html: dieselben Grundregeln fuer
+   alle fuenf Themen-Designs, gefuellt mit den Werten des jeweiligen
+   Designs (--ac Akzent, --on Schrift darauf, --s Flaeche, --ln Linie,
+   --r Rundung, --fd Anzeigeschrift, --fb Textschrift, --nv Leiste,
+   --nd/--na Leistenschrift, --pr Rundung des Plus, --chb/--chc
+   schmaler Kopf). Die Werte stehen weiter unten in dieser Datei, die
+   Grundfarben der App zusaetzlich in index.html.
+
+   Die App setzt ihre Masse meist direkt am Element; wo das Aussehen
+   des Prototyps davon abweicht, steht hier !important. Nur diese
+   Datei gilt, und nur, solange das Design aktiv ist.
+   ========================================================== */
+
+/* --- Schmaler Kopf ----------------------------------------- */
+html[data-design="winter"] .kompakt-kopf { background: var(--chb, var(--nv)) !important; border-bottom: 1px solid var(--ln) !important; }
+html[data-design="winter"] .kompakt-kopf .inhalt-breite { padding-top: 11px !important; padding-bottom: 11px !important; }
+html[data-design="winter"] .kompakt-name { font-family: var(--fd) !important; font-size: 19px !important; line-height: 1.08 !important; font-weight: 700 !important; color: var(--chc, var(--text)); }
+
+/* --- Rang-Abzeichen ---------------------------------------- */
+html[data-design="winter"] .rang-chip {
+  gap: 7px !important; padding: 5px 12px 5px 8px !important; font-size: 13px !important; font-weight: 700 !important;
+  border: 1px solid var(--ln) !important; background: var(--s) !important; border-radius: var(--r) !important;
+  color: var(--text) !important; font-family: var(--fb) !important;
+}
+
+/* --- Symbolknoepfe im Kopf ---------------------------------- */
+html[data-design="winter"] .kopf-icon { width: 42px !important; height: 42px !important; border-radius: var(--r) !important; background: var(--s) !important; border: 1px solid var(--ln) !important; color: var(--text) !important; }
+html[data-design="winter"] .kopf-icon[aria-pressed="true"] { border-color: var(--ac) !important; color: var(--ac) !important; }
+
+/* --- Kategorie-Knopf, Reiter, Suche ------------------------- */
+html[data-design="winter"] .kategorie-knopf { padding: 13px 15px !important; border: 1px solid var(--ac) !important; color: var(--ac) !important; border-radius: var(--r) !important; font-size: 16px !important; font-weight: 700 !important; }
+html[data-design="winter"] .kategorie-knopf-zahl { color: inherit !important; opacity: 0.6; font-family: inherit !important; font-size: 0.9em !important; }
+html[data-design="winter"] .unter-reiter-leiste { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="winter"] .unter-reiter { font-size: 14px !important; font-weight: 400 !important; color: var(--dim) !important; }
+html[data-design="winter"] .unter-reiter + .unter-reiter::before { display: none; }
+html[data-design="winter"] .unter-reiter[aria-pressed="true"] { color: var(--ac) !important; font-weight: 700 !important; }
+html[data-design="winter"] .unter-reiter[aria-pressed="true"]::after { background: var(--ac) !important; height: 2px !important; }
+html[data-design="winter"] .suchfeld { background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; color: var(--text) !important; font-size: 14px !important; font-family: var(--fb) !important; }
+html[data-design="winter"] .suchfeld::placeholder { color: var(--dim); opacity: 1; }
+html[data-design="winter"] .neu-knopf { border-radius: var(--r) !important; background: var(--ac) !important; color: var(--on) !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="winter"] .listen-eintrag { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="winter"] .listen-eintrag .rang-zahl {
+  font-family: var(--fd) !important; font-size: 16px !important; color: var(--dim) !important; width: 28px !important;
+  text-align: center !important; text-shadow: none !important; font-weight: 400 !important; line-height: 1 !important;
+}
+html[data-design="winter"] .listen-eintrag.themen-oben .rang-zahl { font-size: 29px !important; color: var(--ac) !important; }
+html[data-design="winter"] .listen-eintrag .poster-klein { border-radius: calc(var(--r) * 0.5) !important; }
+html[data-design="winter"] .zeilen-titel { font-weight: 600; font-size: 15.5px !important; }
+html[data-design="winter"] .angaben-zeile { font-family: var(--fb) !important; font-size: 12.5px !important; color: var(--dim) !important; }
+/* Die Flaeche der Plaetze 1-3 (themenZeilenSchmuck) */
+html[data-design="winter"] .zeilen-schmuck.themen-top { left: calc(-50vw + 50%) !important; }
+
+/* --- Noten -------------------------------------------------- */
+html[data-design="winter"] .note { font-family: var(--fb) !important; font-weight: 700; font-size: 14px; color: #fff !important; border-radius: 7px; padding: 5px 9px !important; min-width: 54px; text-align: center; }
+html[data-design="winter"] .poster-note { font-size: 12px !important; padding: 3px 6px !important; min-width: 0 !important; }
+
+/* --- Regale und Poster -------------------------------------- */
+html[data-design="winter"] .regal-titel { font-family: var(--fd) !important; font-size: 21px !important; font-weight: 700; color: var(--text) !important; }
+html[data-design="winter"] .regal-alle { font-size: 13px !important; color: var(--dim) !important; font-weight: 400 !important; }
+html[data-design="winter"] .regal-reihe { gap: 11px !important; }
+html[data-design="winter"] .raster-kachel .kachel-titel { font-size: 12.5px !important; margin-top: 7px !important; color: var(--text); }
+html[data-design="winter"] .poster-flaeche { border-radius: var(--r) !important; }
+html[data-design="winter"] .raster-kachel .poster-note { position: relative; }
+
+/* --- Weiterschauen ----------------------------------------- */
+html[data-design="winter"] .banner-folie { height: auto !important; min-height: 0 !important; background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; }
+html[data-design="winter"] .banner-folie .banner-bild, html[data-design="winter"] .banner-folie .banner-schleier { display: none !important; }
+html[data-design="winter"] .banner-folie .banner-text { position: relative !important; left: auto !important; right: auto !important; bottom: auto !important; padding: 16px !important; }
+html[data-design="winter"] .banner-zeile { font-family: var(--fb) !important; font-size: 11.5px !important; letter-spacing: 0.09em !important; color: var(--ac) !important; font-weight: 700; text-shadow: none !important; }
+html[data-design="winter"] .banner-titel { font-family: var(--fd) !important; font-size: 25px !important; margin: 4px 0 11px !important; -webkit-line-clamp: 2; }
+html[data-design="winter"] .banner-stand { font-family: var(--fb) !important; font-size: 12.5px !important; }
+html[data-design="winter"] .balken { height: 5px !important; background: var(--ln) !important; border-radius: 9px !important; }
+html[data-design="winter"] .balken-fuellung { background: var(--ac) !important; }
+
+/* --- Knoepfe ----------------------------------------------- */
+html[data-design="winter"] .stremio-knopf {
+  height: 40px; padding: 0 15px !important; font-size: 13.5px !important; font-weight: 700 !important;
+  border-radius: var(--r) !important; border: 1px solid var(--ac) !important; background: var(--ac) !important;
+  color: var(--on) !important; font-family: var(--fb) !important; box-sizing: border-box;
+}
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="winter"] .stat-chip { border-radius: var(--r) !important; font-size: 13.5px !important; border-color: var(--ln) !important; color: var(--dim) !important; font-family: var(--fb) !important; }
+html[data-design="winter"] .stat-chip[aria-pressed="true"] { background: var(--ac) !important; color: var(--on) !important; border-color: var(--ac) !important; font-weight: 700 !important; }
+
+/* --- Untere Leiste ----------------------------------------- */
+html[data-design="winter"] .untere-leiste { background: var(--nv) !important; border-top: 1px solid var(--ln) !important; }
+html[data-design="winter"] .leiste-knopf { color: var(--nd, var(--dim)) !important; font-size: 11.5px !important; font-family: var(--fb) !important; }
+html[data-design="winter"] .leiste-knopf[aria-current="page"] { color: var(--na, var(--ac)) !important; font-weight: 700 !important; }
+
+/* --- Ueberschriften ohne Vorlage (Detail, Formular, Statistik …)
+   tragen die Anzeigeschrift; Fliesstext bleibt in der Textschrift. */
+html[data-design="winter"] h1, html[data-design="winter"] h2, html[data-design="winter"] h3 { font-weight: 700; }
+
+/* ==========================================================
+   Winterburg — Nacht, Schnee, Antiqua
+   ========================================================== */
+@font-face { font-family: "DS Cardo"; src: url("/designs/schriften/cardo.woff2") format("woff2"); font-display: block; }
+/* Crimson laeuft klein: 112 % bringen die Texte der App auf die
+   Groesse, die der Prototyp ihnen gibt (13,5 → 15 px). */
+@font-face { font-family: "DS Crimson"; src: url("/designs/schriften/crimson.woff2") format("woff2"); font-display: swap; size-adjust: 112%; }
+
+html[data-design="winter"] {
+  --s: #12171c; --ln: #2b343b; --ac: #d99a4e; --on: #120c05; --dim: #87939b; --r: 1px; --pr: 1px;
+  --fd: 'DS Cardo', Georgia, serif; --fb: 'DS Crimson', Georgia, serif; --nv: #07090c;
+  --chb: linear-gradient(#0d1216, #090c10);
+  --kopf-hoehe: 308px;
+  --app-bg:
+    radial-gradient(60% 260px at 50% 430px, rgba(217,154,78,0.06), transparent),
+    linear-gradient(#07090c 0, #07090c 320px, #0b0f13 620px, #0a0d11 900px);
+}
+
+/* --- Kopf -------------------------------------------------- */
+html[data-design="winter"] .kopfbereich {
+  aspect-ratio: auto !important; box-sizing: border-box !important; padding-top: 0 !important;
+  min-height: calc(var(--kopf-hoehe) + env(safe-area-inset-top, 0px)) !important; background: #07090c !important;
+}
+@media (min-width: 768px) { html[data-design="winter"] { --kopf-hoehe: 360px; } }
+html[data-design="winter"] .themen-kopf-bild { object-position: center 40%; }
+html[data-design="winter"] .themen-kopf-eigen img { filter: saturate(.6) contrast(1.08) brightness(.85); }
+html[data-design="winter"] .themen-kopf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: linear-gradient(rgba(7,9,12,0), #07090c); z-index: 1; }
+html[data-design="winter"] .kopf-titel { position: absolute !important; inset: env(safe-area-inset-top, 0px) 0 0 0 !important; padding: 0 20px !important; z-index: 2 !important; pointer-events: none; }
+html[data-design="winter"] .kopf-titel > .inhalt-breite { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 12px; box-sizing: border-box; }
+html[data-design="winter"] .kopf-titel h1 { display: flex; justify-content: center; }
+html[data-design="winter"] .schriftzug-winter { position: relative; }
+html[data-design="winter"] .schriftzug-winter::before { content: ""; position: absolute; inset: -20px 0 -14px; background: radial-gradient(60% 60% at 50% 50%, rgba(5,8,11,0.85), transparent); }
+html[data-design="winter"] .schriftzug svg { position: relative; }
+html[data-design="winter"] .kopf-rang { position: absolute; top: 16px; left: 0; pointer-events: auto; }
+html[data-design="winter"] .kopf-rang .rang-chip {
+  margin-top: 0 !important; background: rgba(10,15,20,0.8) !important; border: 1px solid #6f8798 !important;
+  text-transform: uppercase; letter-spacing: .14em; font-size: 12.5px !important;
+}
+html[data-design="winter"] .kopf-symbole { padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important; }
+
+/* --- Schmaler Kopf ------------------------------------------ */
+html[data-design="winter"] .kompakt-name { text-transform: uppercase; letter-spacing: .09em; font-size: 15px !important; font-weight: 400 !important; transform: scaleY(1.16); transform-origin: left center; }
+html[data-design="winter"] .kompakt-rang .rang-chip { border-color: #5b4426 !important; background: #15110c !important; }
+
+/* --- Kategorie, Reiter, Suche ------------------------------- */
+html[data-design="winter"] .kategorie-knopf { font-family: var(--fd) !important; letter-spacing: .06em; border-color: #5b4426 !important; background: #12171c !important; font-weight: 700 !important; }
+html[data-design="winter"] .kategorie-knopf-zahl { font-weight: 400 !important; }
+html[data-design="winter"] .unter-reiter, html[data-design="winter"] .suchfeld { font-size: 13.4px !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="winter"] .listen-eintrag .rang-zahl { width: 34px !important; font-size: 17px !important; letter-spacing: .02em; }
+html[data-design="winter"] .listen-eintrag .rang-zahl[data-laenge="4"], html[data-design="winter"] .listen-eintrag .rang-zahl[data-laenge="5"] { font-size: 12.5px !important; letter-spacing: 0; }
+html[data-design="winter"] .listen-eintrag .rang-zahl[data-laenge="6"], html[data-design="winter"] .listen-eintrag .rang-zahl[data-laenge="7"] { font-size: 10px !important; letter-spacing: 0; }
+html[data-design="winter"] .listen-eintrag.themen-oben .rang-zahl { font-size: 27px !important; color: #e3b06b !important; }
+html[data-design="winter"] .zeilen-schmuck.themen-top { background: linear-gradient(90deg, rgba(217,154,78,0.11), transparent 60%) !important; }
+html[data-design="winter"] .zeilen-titel { font-size: 15.6px !important; }
+html[data-design="winter"] .angaben-zeile { font-size: 13.4px !important; }
+html[data-design="winter"] .listen-eintrag .poster-klein { border-radius: .5px !important; border-color: #47535b !important; filter: saturate(.55) contrast(1.05) brightness(.9); }
+
+/* --- Noten: dunkles Feld, davor eine Raute in der Notenfarbe --- */
+html[data-design="winter"] .note {
+  background: rgba(7,9,12,0.88) !important; border-radius: 0 !important; font-family: var(--fd) !important;
+  font-size: 17px !important; padding: 4px 6px !important; color: #eef2f4 !important; min-width: 66px !important;
+  font-weight: 400 !important; white-space: nowrap;
+}
+html[data-design="winter"] .note::before { content: ""; display: inline-block; width: 7px; height: 7px; transform: rotate(45deg); background: var(--note-farbe); margin: 0 8px 2px 0; }
+html[data-design="winter"] .listen-eintrag .note { background: none !important; }
+html[data-design="winter"] .poster-note { font-size: 13px !important; padding: 3px 6px !important; }
+
+/* --- Regale ------------------------------------------------- */
+html[data-design="winter"] .regal { margin-top: 0 !important; }
+html[data-design="winter"] .regal-kopf { display: block !important; position: relative; text-align: center; padding: 34px 0 16px; margin-bottom: 0 !important; }
+html[data-design="winter"] .regal-kopf::before {
+  content: ""; display: block; width: 22px; height: 34px; margin: -10px auto 9px;
+  background: linear-gradient(90deg, rgba(0,0,0,0.33), transparent 30% 70%, rgba(0,0,0,0.4)), var(--kategorie-farbe, var(--ac));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); filter: saturate(.7) brightness(.8);
+}
+html[data-design="winter"] .regal-titel { text-transform: uppercase; letter-spacing: .24em; font-size: 18px !important; font-weight: 400 !important; display: flex; align-items: center; gap: 14px; }
+html[data-design="winter"] .regal-titel::before, html[data-design="winter"] .regal-titel::after { content: ""; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #8d9aa3); }
+html[data-design="winter"] .regal-titel::after { transform: scaleX(-1); }
+html[data-design="winter"] .regal-alle { position: absolute; right: 0; top: 20px; }
+html[data-design="winter"] .raster-kachel .poster-flaeche { border: 1px solid #47535b !important; filter: saturate(.55) contrast(1.05) brightness(.9); box-shadow: 0 8px 18px rgba(0,0,0,0.8); overflow: hidden; }
+html[data-design="winter"] .raster-kachel .kachel-titel { font-size: 13.4px !important; }
+
+/* --- Weiterschauen: Bronze mit Siegel ------------------------ */
+html[data-design="winter"] .banner-folie {
+  background: radial-gradient(120% 120% at 20% 0, #3a2d1d, #1c150d 60%, #120d08) !important; border: 1px solid #5b4426 !important;
+  box-shadow: inset 0 0 40px rgba(0,0,0,0.67);
+}
+html[data-design="winter"] .banner-folie .banner-text { padding: 22px 20px !important; }
+html[data-design="winter"] .banner-folie::after {
+  content: ""; position: absolute; right: 20px; top: 18px; width: 46px; height: 46px;
+  border-radius: 47% 53% 50% 50% / 52% 47% 53% 48%;
+  background: radial-gradient(circle at 38% 32%, #c9463a, #8c1a14 55%, #560d0a);
+  box-shadow: inset 0 0 0 6px #7a1611, inset 0 0 0 7.5px #b43a2f, 0 3px 8px rgba(0,0,0,0.67);
+}
+html[data-design="winter"] .banner-zeile { color: #d9a869 !important; letter-spacing: .2em !important; font-size: 11px !important; padding-right: 60px; }
+html[data-design="winter"] .banner-titel { font-weight: 400 !important; letter-spacing: .03em; font-size: 28px !important; padding-right: 56px; }
+html[data-design="winter"] .stremio-knopf, html[data-design="winter"] .neu-knopf { background: linear-gradient(#e0a65d, #a86a28) !important; border-color: #a86a28 !important; }
+
+/* --- Statistik, Leiste -------------------------------------- */
+html[data-design="winter"] .stat-chip { font-size: 13.4px !important; }
+html[data-design="winter"] .stat-chip[aria-pressed="true"] { background: linear-gradient(#e0a65d, #a86a28) !important; }

@@ -1,0 +1,195 @@
+/* ==========================================================
+   Themen-Design — gemeinsame Regeln
+
+   Nach dem Prototyp themen-designs.html: dieselben Grundregeln fuer
+   alle fuenf Themen-Designs, gefuellt mit den Werten des jeweiligen
+   Designs (--ac Akzent, --on Schrift darauf, --s Flaeche, --ln Linie,
+   --r Rundung, --fd Anzeigeschrift, --fb Textschrift, --nv Leiste,
+   --nd/--na Leistenschrift, --pr Rundung des Plus, --chb/--chc
+   schmaler Kopf). Die Werte stehen weiter unten in dieser Datei, die
+   Grundfarben der App zusaetzlich in index.html.
+
+   Die App setzt ihre Masse meist direkt am Element; wo das Aussehen
+   des Prototyps davon abweicht, steht hier !important. Nur diese
+   Datei gilt, und nur, solange das Design aktiv ist.
+   ========================================================== */
+
+/* --- Schmaler Kopf ----------------------------------------- */
+html[data-design="mauer"] .kompakt-kopf { background: var(--chb, var(--nv)) !important; border-bottom: 1px solid var(--ln) !important; }
+html[data-design="mauer"] .kompakt-kopf .inhalt-breite { padding-top: 11px !important; padding-bottom: 11px !important; }
+html[data-design="mauer"] .kompakt-name { font-family: var(--fd) !important; font-size: 19px !important; line-height: 1.08 !important; font-weight: 700 !important; color: var(--chc, var(--text)); }
+
+/* --- Rang-Abzeichen ---------------------------------------- */
+html[data-design="mauer"] .rang-chip {
+  gap: 7px !important; padding: 5px 12px 5px 8px !important; font-size: 13px !important; font-weight: 700 !important;
+  border: 1px solid var(--ln) !important; background: var(--s) !important; border-radius: var(--r) !important;
+  color: var(--text) !important; font-family: var(--fb) !important;
+}
+
+/* --- Symbolknoepfe im Kopf ---------------------------------- */
+html[data-design="mauer"] .kopf-icon { width: 42px !important; height: 42px !important; border-radius: var(--r) !important; background: var(--s) !important; border: 1px solid var(--ln) !important; color: var(--text) !important; }
+html[data-design="mauer"] .kopf-icon[aria-pressed="true"] { border-color: var(--ac) !important; color: var(--ac) !important; }
+
+/* --- Kategorie-Knopf, Reiter, Suche ------------------------- */
+html[data-design="mauer"] .kategorie-knopf { padding: 13px 15px !important; border: 1px solid var(--ac) !important; color: var(--ac) !important; border-radius: var(--r) !important; font-size: 16px !important; font-weight: 700 !important; }
+html[data-design="mauer"] .kategorie-knopf-zahl { color: inherit !important; opacity: 0.6; font-family: inherit !important; font-size: 0.9em !important; }
+html[data-design="mauer"] .unter-reiter-leiste { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="mauer"] .unter-reiter { font-size: 14px !important; font-weight: 400 !important; color: var(--dim) !important; }
+html[data-design="mauer"] .unter-reiter + .unter-reiter::before { display: none; }
+html[data-design="mauer"] .unter-reiter[aria-pressed="true"] { color: var(--ac) !important; font-weight: 700 !important; }
+html[data-design="mauer"] .unter-reiter[aria-pressed="true"]::after { background: var(--ac) !important; height: 2px !important; }
+html[data-design="mauer"] .suchfeld { background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; color: var(--text) !important; font-size: 14px !important; font-family: var(--fb) !important; }
+html[data-design="mauer"] .suchfeld::placeholder { color: var(--dim); opacity: 1; }
+html[data-design="mauer"] .neu-knopf { border-radius: var(--r) !important; background: var(--ac) !important; color: var(--on) !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="mauer"] .listen-eintrag { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="mauer"] .listen-eintrag .rang-zahl {
+  font-family: var(--fd) !important; font-size: 16px !important; color: var(--dim) !important; width: 28px !important;
+  text-align: center !important; text-shadow: none !important; font-weight: 400 !important; line-height: 1 !important;
+}
+html[data-design="mauer"] .listen-eintrag.themen-oben .rang-zahl { font-size: 29px !important; color: var(--ac) !important; }
+html[data-design="mauer"] .listen-eintrag .poster-klein { border-radius: calc(var(--r) * 0.5) !important; }
+html[data-design="mauer"] .zeilen-titel { font-weight: 600; font-size: 15.5px !important; }
+html[data-design="mauer"] .angaben-zeile { font-family: var(--fb) !important; font-size: 12.5px !important; color: var(--dim) !important; }
+/* Die Flaeche der Plaetze 1-3 (themenZeilenSchmuck) */
+html[data-design="mauer"] .zeilen-schmuck.themen-top { left: calc(-50vw + 50%) !important; }
+
+/* --- Noten -------------------------------------------------- */
+html[data-design="mauer"] .note { font-family: var(--fb) !important; font-weight: 700; font-size: 14px; color: #fff !important; border-radius: 7px; padding: 5px 9px !important; min-width: 54px; text-align: center; }
+html[data-design="mauer"] .poster-note { font-size: 12px !important; padding: 3px 6px !important; min-width: 0 !important; }
+
+/* --- Regale und Poster -------------------------------------- */
+html[data-design="mauer"] .regal-titel { font-family: var(--fd) !important; font-size: 21px !important; font-weight: 700; color: var(--text) !important; }
+html[data-design="mauer"] .regal-alle { font-size: 13px !important; color: var(--dim) !important; font-weight: 400 !important; }
+html[data-design="mauer"] .regal-reihe { gap: 11px !important; }
+html[data-design="mauer"] .raster-kachel .kachel-titel { font-size: 12.5px !important; margin-top: 7px !important; color: var(--text); }
+html[data-design="mauer"] .poster-flaeche { border-radius: var(--r) !important; }
+html[data-design="mauer"] .raster-kachel .poster-note { position: relative; }
+
+/* --- Weiterschauen ----------------------------------------- */
+html[data-design="mauer"] .banner-folie { height: auto !important; min-height: 0 !important; background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; }
+html[data-design="mauer"] .banner-folie .banner-bild, html[data-design="mauer"] .banner-folie .banner-schleier { display: none !important; }
+html[data-design="mauer"] .banner-folie .banner-text { position: relative !important; left: auto !important; right: auto !important; bottom: auto !important; padding: 16px !important; }
+html[data-design="mauer"] .banner-zeile { font-family: var(--fb) !important; font-size: 11.5px !important; letter-spacing: 0.09em !important; color: var(--ac) !important; font-weight: 700; text-shadow: none !important; }
+html[data-design="mauer"] .banner-titel { font-family: var(--fd) !important; font-size: 25px !important; margin: 4px 0 11px !important; -webkit-line-clamp: 2; }
+html[data-design="mauer"] .banner-stand { font-family: var(--fb) !important; font-size: 12.5px !important; }
+html[data-design="mauer"] .balken { height: 5px !important; background: var(--ln) !important; border-radius: 9px !important; }
+html[data-design="mauer"] .balken-fuellung { background: var(--ac) !important; }
+
+/* --- Knoepfe ----------------------------------------------- */
+html[data-design="mauer"] .stremio-knopf {
+  height: 40px; padding: 0 15px !important; font-size: 13.5px !important; font-weight: 700 !important;
+  border-radius: var(--r) !important; border: 1px solid var(--ac) !important; background: var(--ac) !important;
+  color: var(--on) !important; font-family: var(--fb) !important; box-sizing: border-box;
+}
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="mauer"] .stat-chip { border-radius: var(--r) !important; font-size: 13.5px !important; border-color: var(--ln) !important; color: var(--dim) !important; font-family: var(--fb) !important; }
+html[data-design="mauer"] .stat-chip[aria-pressed="true"] { background: var(--ac) !important; color: var(--on) !important; border-color: var(--ac) !important; font-weight: 700 !important; }
+
+/* --- Untere Leiste ----------------------------------------- */
+html[data-design="mauer"] .untere-leiste { background: var(--nv) !important; border-top: 1px solid var(--ln) !important; }
+html[data-design="mauer"] .leiste-knopf { color: var(--nd, var(--dim)) !important; font-size: 11.5px !important; font-family: var(--fb) !important; }
+html[data-design="mauer"] .leiste-knopf[aria-current="page"] { color: var(--na, var(--ac)) !important; font-weight: 700 !important; }
+
+/* --- Ueberschriften ohne Vorlage (Detail, Formular, Statistik …)
+   tragen die Anzeigeschrift; Fliesstext bleibt in der Textschrift. */
+html[data-design="mauer"] h1, html[data-design="mauer"] h2, html[data-design="mauer"] h3 { font-weight: 700; }
+
+/* ==========================================================
+   Letzte Mauer — Glut, Mauerwerk, Fraktur
+   ========================================================== */
+@font-face { font-family: "DS Fraktur"; src: url("/designs/schriften/fraktur.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "DS Cardo"; src: url("/designs/schriften/cardo.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "DS Crimson"; src: url("/designs/schriften/crimson.woff2") format("woff2"); font-display: swap; size-adjust: 112%; }
+
+html[data-design="mauer"] {
+  --s: #1f1410; --ln: #3b281f; --ac: #c3301c; --on: #fff1dc; --dim: #a08c78; --r: 0px; --pr: 0;
+  --fd: 'DS Fraktur', 'DS Crimson', Georgia, serif; --fb: 'DS Crimson', Georgia, serif;
+  --nv: #0b0605; --na: #f0a35a;
+  --chb: #0b0605;
+  --kopf-hoehe: 286px;
+  --app-bg:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .3' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .75 0 0 0 0 .5 0 0 0 0 .35 0 0 0 1.100 -.58'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23a)' opacity='.34'/%3E%3C/svg%3E"),
+    linear-gradient(#120b08, #1b0f0b 420px, #120b08);
+}
+
+/* --- Kopf -------------------------------------------------- */
+html[data-design="mauer"] .kopfbereich {
+  aspect-ratio: auto !important; box-sizing: border-box !important; padding-top: 0 !important;
+  min-height: calc(var(--kopf-hoehe) + env(safe-area-inset-top, 0px)) !important; background: #120b08 !important;
+}
+@media (min-width: 768px) { html[data-design="mauer"] { --kopf-hoehe: 360px; } }
+html[data-design="mauer"] .themen-kopf-eigen img { filter: sepia(.35) contrast(1.12) saturate(1.1); }
+html[data-design="mauer"] .themen-kopf::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(rgba(18,11,8,0), #120b08); z-index: 1; }
+html[data-design="mauer"] .kopf-titel { position: absolute !important; inset: env(safe-area-inset-top, 0px) 0 0 0 !important; padding: 0 20px !important; z-index: 2 !important; pointer-events: none; }
+html[data-design="mauer"] .kopf-titel > .inhalt-breite { position: relative; height: 100%; padding-top: 76px; box-sizing: border-box; }
+html[data-design="mauer"] .kopf-titel h1 { margin-left: -6px !important; }
+html[data-design="mauer"] .kopf-rang { position: absolute; top: 16px; left: 0; pointer-events: auto; }
+html[data-design="mauer"] .kopf-rang .rang-chip { margin-top: 0 !important; background: rgba(26,13,9,0.85) !important; border-color: #8a5a3a !important; }
+html[data-design="mauer"] .kopf-symbole { padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important; }
+html[data-design="mauer"] .kopf-icon { background: rgba(26,13,9,0.85) !important; border-color: #8a5a3a !important; }
+
+/* --- Schmaler Kopf ------------------------------------------ */
+html[data-design="mauer"] .kompakt-kopf { border-bottom: 3px solid #c3301c !important; }
+html[data-design="mauer"] .kompakt-name { font-weight: 400 !important; font-size: 25px !important; line-height: .95 !important; }
+html[data-design="mauer"] .kompakt-kopf .kopf-icon { background: #1f1410 !important; }
+
+/* --- Kategorie, Reiter, Suche ------------------------------- */
+html[data-design="mauer"] .kategorie-knopf { border: 0 !important; border-left: 6px solid #c3301c !important; background: #24160f !important; color: #f5ead6 !important; font-family: var(--fd) !important; font-size: 25px !important; font-weight: 400 !important; padding: 9px 15px !important; }
+html[data-design="mauer"] .kategorie-knopf-zahl { font-size: 0.8em !important; }
+html[data-design="mauer"] .unter-reiter, html[data-design="mauer"] .suchfeld { font-size: 13.4px !important; }
+html[data-design="mauer"] .unter-reiter[aria-pressed="true"] { color: #f0a35a !important; }
+html[data-design="mauer"] .unter-reiter[aria-pressed="true"]::after { background: #c3301c !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="mauer"] .listen-eintrag .rang-zahl { font-size: 22px !important; width: 34px !important; }
+html[data-design="mauer"] .listen-eintrag .rang-zahl[data-laenge="3"] { font-size: 16px !important; }
+html[data-design="mauer"] .listen-eintrag.themen-oben .rang-zahl { font-size: 46px !important; color: #f5ead6 !important; position: relative; z-index: 1; }
+html[data-design="mauer"] .zeilen-schmuck.themen-top { background: linear-gradient(90deg, rgba(74,19,11,0.53), transparent 75%) !important; }
+html[data-design="mauer"] .zeilen-schmuck.themen-top::before {
+  content: ""; position: absolute; left: calc(50vw - 50% + 0px); top: 8px; bottom: 8px; width: 60px; background: #b3260f;
+  clip-path: polygon(0 12%, 74% 0, 100% 30%, 80% 55%, 94% 84%, 40% 100%, 0 90%);
+}
+html[data-design="mauer"] .zeilen-titel { font-size: 15.6px !important; }
+html[data-design="mauer"] .angaben-zeile { font-size: 13.4px !important; }
+html[data-design="mauer"] .listen-eintrag .poster-klein { border-color: #6b4a36 !important; border-radius: 0 !important; filter: sepia(.42) contrast(1.15) saturate(.9); }
+
+/* --- Noten: dunkles Feld, darunter ein Strich in der Notenfarbe --- */
+html[data-design="mauer"] .note {
+  background: #120b08 !important; border-radius: 0 !important; font-family: 'DS Cardo', Georgia, serif !important;
+  font-size: 21px !important; line-height: 1 !important; color: #f5ead6 !important; font-weight: 400 !important;
+  border-bottom: 4px solid var(--note-farbe); padding: 4px 7px 5px !important; min-width: 0 !important;
+}
+html[data-design="mauer"] .listen-eintrag .note { background: none !important; }
+html[data-design="mauer"] .poster-note { font-size: 15px !important; border-bottom-width: 3px; }
+html[data-design="mauer"] .raster-kachel .poster-note { top: -4px; right: -4px; }
+
+/* --- Regale ------------------------------------------------- */
+html[data-design="mauer"] .regal-kopf { padding-top: 4px; }
+html[data-design="mauer"] .regal-titel { font-weight: 400 !important; font-size: 33px !important; line-height: 1 !important; position: relative; padding-bottom: 8px; }
+html[data-design="mauer"] .regal-titel::after {
+  content: ""; position: absolute; left: -18px; right: -40px; bottom: 0; height: 5px; background: #c3301c;
+  clip-path: polygon(0 20%, 70% 0, 100% 45%, 74% 70%, 30% 100%, 0 85%);
+}
+html[data-design="mauer"] .raster-kachel .poster-flaeche { border: 1px solid #6b4a36 !important; filter: sepia(.42) contrast(1.15) saturate(.9); box-shadow: 0 6px 14px rgba(0,0,0,0.73); }
+html[data-design="mauer"] .raster-kachel .kachel-titel { font-size: 13.4px !important; }
+
+/* --- Weiterschauen: Papier mit Riss ------------------------- */
+html[data-design="mauer"] .banner-folie {
+  background: linear-gradient(112deg, #efe2c6 0 69%, #c3301c 69.3% 71%, #1a0d09 71.3%) !important; border: 0 !important; color: #1c100b;
+  --ln: #b59f7c;
+  clip-path: polygon(0 3%, 9% 0, 24% 2.5%, 43% 0, 61% 2%, 80% 0, 100% 2.5%, 99.3% 96%, 87% 100%, 66% 97.5%, 48% 100%, 29% 98%, 12% 100%, 0 97%);
+}
+html[data-design="mauer"] .banner-folie .banner-text { padding: 24px 20px !important; }
+html[data-design="mauer"] .banner-zeile { color: #a3240f !important; letter-spacing: .12em !important; }
+html[data-design="mauer"] .banner-titel { font-weight: 400 !important; font-size: 36px !important; line-height: 1 !important; color: #1c100b; max-width: 66%; }
+html[data-design="mauer"] .banner-folie .balken { max-width: 62%; }
+html[data-design="mauer"] .banner-stand { color: #1c100b !important; }
+html[data-design="mauer"] .banner-folie .banner-stand { position: absolute; right: 20px; color: #efe2c6 !important; }
+html[data-design="mauer"] .banner-folie .stremio-knopf { background: #1c100b !important; color: #efe2c6 !important; border-color: #1c100b !important; }
+html[data-design="mauer"] .banner-leer .banner-titel, html[data-design="mauer"] .banner-leer .banner-zeile { color: #1c100b !important; }
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="mauer"] .stat-chip[aria-pressed="true"] { color: #fff1dc !important; }

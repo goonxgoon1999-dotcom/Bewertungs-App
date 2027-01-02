@@ -94,7 +94,8 @@ test("Podest: Jahr/Regie heller ueber die Farbe, die Flaeche bleibt", () => {
     eintrag: { category: "movie", releaseYear: 2001, director: "Hayao Miyazaki" }, farbe: "#B9B5AC",
   }));
   assert.match(html, /color:#B9B5AC/);
-  assert.match(QUELLE, /farbe=\{rang\.klasse \? PODEST_ANGABEN_FARBE : undefined\}/);
+  // In den Themen-Designs traegt die Design-Datei die Farbe (rang.themen).
+  assert.match(QUELLE, /farbe=\{rang\.klasse && !rang\.themen \? PODEST_ANGABEN_FARBE : undefined\}/);
 });
 
 test("Filter-Blatt: fester Kopf und Fuss, nur die Mitte rollt", () => {

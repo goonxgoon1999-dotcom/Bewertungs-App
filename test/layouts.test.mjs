@@ -310,13 +310,18 @@ test("Im Quelltext: Regale zeigt in der Bibliothek den Bildkopf, sonst den kompa
 test("Bildkopf laeuft in den Designs transparent aus, Klassisch ohne Maske", async () => {
   assert.match(QUELLE, /maskImage: "var\(--hero-maske, none\)"/);
   const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  for (const d of ["editorial", "neon", "aurora"]) {
+  for (const d of ["editorial", "aurora"]) {
     const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
     const ende = block.indexOf("}");
     assert.match(block.slice(0, ende), /--hero-maske: linear-gradient\(180deg, #000 0%, #000 52%, rgba\(0,0,0,0\.55\) 78%, transparent 100%\);/, d);
   }
+  // Die Themen-Designs setzen ihre eigene Maske (oder keine) — jedes genau eine.
+  for (const d of ["winter", "dorf", "mauer", "pfad", "comic"]) {
+    const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
+    assert.match(block.slice(0, block.indexOf("}")), /--hero-maske: [^;]+;/, d);
+  }
   // Klassisch setzt keine Variablen: es gibt keinen Block ohne data-design mit --hero-maske.
-  assert.equal((index.match(/--hero-maske:/g) || []).length, 3);
+  assert.equal((index.match(/--hero-maske:/g) || []).length, 7);
 });
 
 /* ---------------- Feste Leisten in den Designs ---------------- */
@@ -346,8 +351,8 @@ test("Untere Leiste: fast deckend, auch ohne Weichzeichner (Aurora mindestens 95
   const wert = aurora.slice(0, aurora.indexOf("}")).match(/--leiste-flaeche: rgba\((\d+),(\d+),(\d+),([\d.]+)\);/);
   assert.ok(wert, "Aurora setzt --leiste-flaeche");
   assert.ok(Number(wert[4]) >= 0.95, "Deckkraft " + wert[4]);
-  // Neon und Editorial: --sheet ist dort ohnehin deckend.
-  for (const d of ["neon", "editorial"]) {
+  // Editorial und die Themen-Designs: --sheet ist dort ohnehin deckend.
+  for (const d of ["editorial", "winter", "dorf", "mauer", "pfad", "comic"]) {
     const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
     assert.match(block.slice(0, block.indexOf("}")), /--sheet: #[0-9a-f]{6};/, d);
   }

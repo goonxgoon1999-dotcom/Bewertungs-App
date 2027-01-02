@@ -19,7 +19,7 @@
       body { -webkit-font-smoothing: antialiased; }
 
       /* ---------------------------------------------------------------
-         DESIGNS — die Werte der drei zusaetzlichen Designs.
+         DESIGNS — die Werte der zusaetzlichen Designs.
 
          "Klassisch" steht hier absichtlich NICHT: Dort ist keine
          Variable gesetzt, und jede Stelle der App faellt auf ihren
@@ -50,27 +50,6 @@
         --podest-angaben: #5f5645;
         --kopf-knopf: rgba(243,237,225,0.78); --kopf-knopf-rand: rgba(27,24,19,0.16);
       }
-      html[data-design="neon"] {
-        --bg: #0b0716; --surface: #120b26; --surface-2: #1c1238; --sheet: #120b26;
-        --line: #1f1640; --border: #2c1f55; --border-strong: #3b2b70;
-        --text: #e9e4ff; --text-dim: #8b7fc2; --text-muted: #7a6eb0; --text-faint: #5d5190;
-        --off: #2f2358; --off-2: #2f2358; --off-3: #3b2b70; --off-4: #4a3c80;
-        --danger: #ff5c8a; --danger-bg: #2a0b22; --on-color: #fffaf0; --on-accent: #0b0716;
-        --app-accent: #36f5e8; --app-accent-2: #ff2fd0;
-        --font-display: 'Orbitron', system-ui, sans-serif;
-        --font-body: 'Space Mono', ui-monospace, monospace;
-        --font-mono: 'Space Mono', ui-monospace, monospace;
-        --r6: 3px; --r8: 4px; --r10: 4px; --r12: 4px; --r14: 6px;
-        --app-bg:
-          linear-gradient(rgba(54,245,232,0.045) 1px, transparent 1px) 0 0 / 28px 28px,
-          linear-gradient(90deg, rgba(54,245,232,0.045) 1px, transparent 1px) 0 0 / 28px 28px,
-          #0b0716;
-        --hero-fade: linear-gradient(180deg, rgba(11,7,22,0.62) 0%, rgba(11,7,22,0.72) 45%, rgba(11,7,22,0.92) 82%, #0b0716 100%);
-        --hero-maske: linear-gradient(180deg, #000 0%, #000 52%, rgba(0,0,0,0.55) 78%, transparent 100%);
-        --schein: 0 0 12px rgba(255,47,208,0.45);
-        --kopf-bg: transparent;
-        --kopf-knopf: rgba(18,11,38,0.72); --kopf-knopf-rand: #2c1f55;
-      }
       html[data-design="aurora"] {
         --bg: #0d1020; --surface: rgba(255,255,255,0.08); --surface-2: rgba(255,255,255,0.05);
         --sheet: rgba(22,26,50,0.78);
@@ -94,6 +73,99 @@
         --leiste-flaeche: rgba(20,24,46,0.96);
         --kopf-bg: transparent;
         --kopf-knopf: rgba(255,255,255,0.08); --kopf-knopf-rand: rgba(255,255,255,0.18);
+      }
+
+      /* Die fuenf Themen-Designs: hier nur die Grundwerte, damit schon
+         das erste Bild die richtigen Farben hat. Schriften, Kopfbild
+         und das Aussehen der Bausteine stehen in der eigenen Datei
+         des Designs (public/designs/<key>/design.css), die nur geladen
+         wird, wenn es aktiv ist. */
+      html[data-design="winter"] {
+        --bg: #0a0d11; --surface: #12171c; --surface-2: #0f1418; --sheet: #0f1418;
+        --line: #2b343b; --border: #2b343b; --border-strong: #3a454d;
+        --text: #dde3e6; --text-dim: #87939b; --text-muted: #87939b; --text-faint: #68747c;
+        --off: #2b343b; --off-2: #252d33; --off-3: #3a454d; --off-4: #4f5b63;
+        --danger: #e0664f; --danger-bg: #2a1410; --on-color: #fffaf0; --on-accent: #120c05;
+        --app-accent: #d99a4e;
+        --font-display: 'DS Cardo', Georgia, serif;
+        --font-body: 'DS Crimson', Georgia, serif;
+        --font-mono: 'DS Crimson', Georgia, serif;
+        --r6: 1px; --r8: 1px; --r10: 1px; --r12: 1px; --r14: 2px;
+        --app-bg: radial-gradient(60% 260px at 50% 130px, rgba(217,154,78,0.07), transparent), #0a0d11;
+        --hero-fade: linear-gradient(180deg, rgba(7,9,12,0.15) 0%, rgba(7,9,12,0.3) 55%, rgba(7,9,12,0.85) 90%, #07090c 100%);
+        --hero-maske: linear-gradient(180deg, #000 62%, transparent 100%);
+        --leiste-flaeche: #07090c; --kopf-bg: #07090c;
+        --kopf-knopf: rgba(10,15,20,0.8); --kopf-knopf-rand: #6f8798;
+      }
+      html[data-design="dorf"] {
+        color-scheme: light;
+        --bg: #fff3d9; --surface: #fffaf0; --surface-2: #fff6e3; --sheet: #fff7e6;
+        --line: #dccba6; --border: #171d36; --border-strong: #171d36;
+        --text: #171d36; --text-dim: #5d5b6a; --text-muted: #6c6a78; --text-faint: #86838f;
+        --off: #e7d6ae; --off-2: #ecdcb8; --off-3: #dccba6; --off-4: #bfae8a;
+        --danger: #c0281c; --danger-bg: #fbd9cc; --on-color: #ffffff; --on-accent: #ffffff;
+        --app-accent: #f26a12;
+        --font-display: 'DS Ninja', 'DS Archivo Black', sans-serif;
+        --font-body: 'DS Manrope', system-ui, sans-serif;
+        --font-mono: 'DS Manrope', system-ui, sans-serif;
+        --r6: 8px; --r8: 9px; --r10: 10px; --r12: 12px; --r14: 13px;
+        --app-bg: radial-gradient(rgba(232,207,154,0.33) 1.2px, transparent 1.5px) 0 0 / 8px 8px, #fff3d9;
+        --hero-fade: linear-gradient(180deg, rgba(23,29,54,0) 0%, rgba(23,29,54,0.15) 60%, rgba(23,29,54,0.6) 100%);
+        --hero-maske: none;
+        --leiste-flaeche: #171d36; --kopf-bg: #171d36;
+        --kopf-knopf: #ffffff; --kopf-knopf-rand: #171d36;
+      }
+      html[data-design="mauer"] {
+        --bg: #120b08; --surface: #1f1410; --surface-2: #1a100c; --sheet: #1a100c;
+        --line: #3b281f; --border: #3b281f; --border-strong: #5a3c2c;
+        --text: #efe4d0; --text-dim: #a08c78; --text-muted: #a08c78; --text-faint: #7f6d5c;
+        --off: #3b281f; --off-2: #33231b; --off-3: #4a3328; --off-4: #6b4a36;
+        --danger: #e0573f; --danger-bg: #2e110b; --on-color: #fff1dc; --on-accent: #fff1dc;
+        --app-accent: #c3301c;
+        --font-display: 'DS Fraktur', 'DS Crimson', Georgia, serif;
+        --font-body: 'DS Crimson', Georgia, serif;
+        --font-mono: 'DS Crimson', Georgia, serif;
+        --r6: 0px; --r8: 0px; --r10: 0px; --r12: 0px; --r14: 0px;
+        --app-bg: linear-gradient(#120b08, #1b0f0b 420px, #120b08);
+        --hero-fade: linear-gradient(180deg, rgba(18,11,8,0.1) 0%, rgba(18,11,8,0.35) 60%, rgba(18,11,8,0.9) 92%, #120b08 100%);
+        --hero-maske: linear-gradient(180deg, #000 62%, transparent 100%);
+        --leiste-flaeche: #0b0605; --kopf-bg: #0b0605;
+        --kopf-knopf: rgba(26,13,9,0.85); --kopf-knopf-rand: #8a5a3a;
+      }
+      html[data-design="pfad"] {
+        color-scheme: light;
+        --bg: #f3e6c4; --surface: #faedcb; --surface-2: #f6e8c4; --sheet: #f7ebcc;
+        --line: #c8a873; --border: #6b4a34; --border-strong: #6b4a34;
+        --text: #382820; --text-dim: #6e5c44; --text-muted: #7c6a50; --text-faint: #927f63;
+        --off: #e3cf9f; --off-2: #e8d6aa; --off-3: #c8a873; --off-4: #a88b5c;
+        --danger: #a8321f; --danger-bg: #f3d4c2; --on-color: #fdf1d3; --on-accent: #fdf1d3;
+        --app-accent: #2b6ca3;
+        --font-display: 'DS Wind', 'DS Chorus', Georgia, serif;
+        --font-body: 'DS Crimson', Georgia, serif;
+        --font-mono: 'DS Crimson', Georgia, serif;
+        --r6: 4px; --r8: 7px; --r10: 7px; --r12: 7px; --r14: 8px;
+        --app-bg: linear-gradient(90deg, rgba(192,138,74,0.4), transparent 7% 93%, rgba(192,138,74,0.4)), #f3e6c4;
+        --hero-fade: linear-gradient(180deg, rgba(243,230,196,0) 0%, rgba(243,230,196,0.1) 60%, rgba(243,230,196,0.55) 100%);
+        --hero-maske: linear-gradient(180deg, #000 62%, transparent 100%);
+        --leiste-flaeche: #1c4668; --kopf-bg: #1c4668;
+        --kopf-knopf: rgba(250,237,203,0.9); --kopf-knopf-rand: #6b4a34;
+      }
+      html[data-design="comic"] {
+        --bg: #171b3a; --surface: #232a58; --surface-2: #1e244c; --sheet: #1e244c;
+        --line: #05060f; --border: #05060f; --border-strong: #05060f;
+        --text: #ffffff; --text-dim: #b6bde6; --text-muted: #a9b0dc; --text-faint: #8a92c4;
+        --off: #2e3670; --off-2: #2a3166; --off-3: #38418a; --off-4: #4a54a8;
+        --danger: #ff5a4f; --danger-bg: #3a1420; --on-color: #ffffff; --on-accent: #14172f;
+        --app-accent: #ffc933;
+        --font-display: 'DS Bangers', Impact, sans-serif;
+        --font-body: 'DS Manrope', system-ui, sans-serif;
+        --font-mono: 'DS Manrope', system-ui, sans-serif;
+        --r6: 0px; --r8: 0px; --r10: 0px; --r12: 0px; --r14: 0px;
+        --app-bg: radial-gradient(rgba(59,72,160,0.33) 24%, transparent 26%) 0 0 / 9px 9px, #171b3a;
+        --hero-fade: linear-gradient(180deg, rgba(23,27,58,0) 0%, rgba(23,27,58,0.1) 60%, rgba(23,27,58,0.5) 100%);
+        --hero-maske: none;
+        --leiste-flaeche: #c9232b; --kopf-bg: #e23a35;
+        --kopf-knopf: #232a58; --kopf-knopf-rand: #000000;
       }
 
       /* Feste Leisten (Statistik: Kategorie-Auswahl und offene
@@ -130,9 +202,6 @@
       html[data-design] select, html[data-design] textarea { font-family: inherit; }
       /* Editorial: die bewegte Podest-Flaeche auf hellem Grund leiser. */
       html[data-design="editorial"] .zeilen-schmuck.podest { opacity: var(--podest-deckkraft); }
-      /* Neon: leichtes Leuchten an Ueberschriften und Kategorie-Knopf. */
-      html[data-design="neon"] h1, html[data-design="neon"] h2, html[data-design="neon"] h3 { text-shadow: var(--schein); }
-      html[data-design="neon"] .kategorie-knopf { box-shadow: 0 0 14px rgba(54,245,232,0.18); }
       /* Aurora: Milchglas nur auf den Blaettern (Menues) — nicht auf
          Listenzeilen, damit lange Listen fluessig rollen. */
       html[data-design="aurora"] .blatt-rein,
@@ -150,8 +219,12 @@
           var d = localStorage.getItem("bewertungsapp.design");
           var M = {
             editorial: ["#f3ede1", "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&display=swap"],
-            neon: ["#0b0716", "https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap"],
-            aurora: ["#0d1020", "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"]
+            aurora: ["#0d1020", "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"],
+            winter: ["#07090c", "/designs/winter/design.css"],
+            dorf: ["#171d36", "/designs/dorf/design.css"],
+            mauer: ["#0b0605", "/designs/mauer/design.css"],
+            pfad: ["#1c4668", "/designs/pfad/design.css"],
+            comic: ["#c9232b", "/designs/comic/design.css"]
           };
           var m = M[d];
           if (!m) return;
@@ -160,6 +233,9 @@
           if (meta) meta.setAttribute("content", m[0]);
           var l = document.createElement("link");
           l.rel = "stylesheet"; l.href = m[1]; l.setAttribute("data-design-schriften", d);
+          /* Die Datei eines Themen-Designs traegt sein Aussehen: erst
+             zeichnen, wenn sie da ist. */
+          if (m[1].charAt(0) === "/") l.setAttribute("blocking", "render");
           document.head.appendChild(l);
         } catch (e) { /* ohne localStorage bleibt es bei Klassisch */ }
       })();
