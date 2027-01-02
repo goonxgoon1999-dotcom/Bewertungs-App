@@ -3229,6 +3229,22 @@ function kennungenZumEintrag(entry, gefunden) {
   return raus;
 }
 
+/* Der Nachtrag auf dem Stand von jetzt.
+
+   Die Nachlade-Schleife rechnet ihre Aenderung gegen einen Abzug vom
+   Beginn des Durchgangs (`abzug`). Bis der Abruf zurueck ist, kann
+   jemand den Eintrag selbst bearbeitet haben. Uebernommen wird deshalb
+   nur, was an einem Feld seit dem Abzug niemand angefasst hat — ein
+   inzwischen von Hand gesetztes Poster oder Jahr bleibt stehen. */
+function nachtragAufStand(abzug, jetzt, aenderung) {
+  const wert = (x) => JSON.stringify(x === undefined ? null : x);
+  const raus = {};
+  for (const [feld, neu] of Object.entries(aenderung || {})) {
+    if (wert(jetzt && jetzt[feld]) === wert(abzug && abzug[feld])) raus[feld] = neu;
+  }
+  return raus;
+}
+
 function vergissAlleOhneGenre() {
   try {
     window.localStorage.removeItem(OHNE_GENRE_SCHLUESSEL);
@@ -15772,6 +15788,16 @@ export default function App() {
   const nachladeEnde = useRef(false);
   useEffect(() => () => { nachladeEnde.current = true; }, []);
 
+  /* Der Stand, der JETZT dasteht. Ein Durchgang arbeitet mit einem
+     Abzug vom Beginn (`job.entry`) und braucht je Abruf Sekunden — bei
+     40 Eintraegen leicht ein, zwei Minuten. Was in der Zeit gespeichert
+     wird (Zaehler, Bewertung, Staffel, "Nach Comedy verschieben"),
+     schrieb der Nachtrag bisher mit dem alten Abzug zurueck: Der
+     Zaehler fiel auf den alten Wert, ein umgezogener Film wanderte
+     zurueck nach Filme. */
+  const itemsJetzt = useRef(items);
+  itemsJetzt.current = items;
+
   useEffect(() => {
     if (!loaded) return;
     if (nachladeLaeuft.current) return;
@@ -16012,10 +16038,19 @@ export default function App() {
 
           if (!Object.keys(aenderung).length) continue;
 
+          /* Geschrieben wird auf dem Stand von jetzt (siehe itemsJetzt).
+             Steht der Eintrag nicht mehr in dieser Kategorie — geloescht
+             oder umgezogen —, bleibt er unangetastet; beim naechsten
+             Besuch kommt er dort dran, wo er jetzt steht. */
+          const jetzt = (itemsJetzt.current[job.catKey] || []).find((f) => f.id === job.entry.id);
+          if (!jetzt) continue;
+          const ergaenzt = nachtragAufStand(job.entry, jetzt, aenderung);
+          if (!Object.keys(ergaenzt).length) continue;
+
           try {
             const saved = await api.update(job.entry.id, {
-              ...job.entry,
-              seasons: job.entry.seasons || [],
+              ...jetzt,
+              seasons: jetzt.seasons || [],
               category: job.catKey,
               /* Das Erstsichtungsdatum geht hier bewusst NICHT mit.
                  `job.entry` ist ein Abzug vom Beginn des Durchgangs;
@@ -16024,7 +16059,7 @@ export default function App() {
                  laesst der Server die Spalte stehen (siehe
                  erstsichtungColumns in api/items.js). */
               firstWatchedAt: undefined,
-              ...aenderung,
+              ...ergaenzt,
             });
             if (nachladeEnde.current) return;
             setItems((prev) => ({
