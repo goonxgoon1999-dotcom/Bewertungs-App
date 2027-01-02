@@ -1,0 +1,219 @@
+/* ==========================================================
+   Themen-Design — gemeinsame Regeln
+
+   Nach dem Prototyp (themen-designs.html, nach der Umsetzung aus dem
+   Repo entfernt — siehe Git-Verlauf): dieselben Grundregeln fuer
+   alle fuenf Themen-Designs, gefuellt mit den Werten des jeweiligen
+   Designs (--ac Akzent, --on Schrift darauf, --s Flaeche, --ln Linie,
+   --r Rundung, --fd Anzeigeschrift, --fb Textschrift, --nv Leiste,
+   --nd/--na Leistenschrift, --pr Rundung des Plus, --chb/--chc
+   schmaler Kopf). Die Werte stehen weiter unten in dieser Datei, die
+   Grundfarben der App zusaetzlich in index.html.
+
+   Die App setzt ihre Masse meist direkt am Element; wo das Aussehen
+   des Prototyps davon abweicht, steht hier !important. Nur diese
+   Datei gilt, und nur, solange das Design aktiv ist.
+   ========================================================== */
+
+/* --- Schmaler Kopf ----------------------------------------- */
+html[data-design="pfad"] .kompakt-kopf { background: var(--chb, var(--nv)) !important; border-bottom: 1px solid var(--ln) !important; }
+html[data-design="pfad"] .kompakt-kopf .inhalt-breite { padding-top: 11px !important; padding-bottom: 11px !important; }
+html[data-design="pfad"] .kompakt-name { font-family: var(--fd) !important; font-size: 19px !important; line-height: 1.08 !important; font-weight: 700 !important; color: var(--chc, var(--text)); }
+
+/* --- Rang-Abzeichen ---------------------------------------- */
+html[data-design="pfad"] .rang-chip {
+  gap: 7px !important; padding: 5px 12px 5px 8px !important; font-size: 13px !important; font-weight: 700 !important;
+  border: 1px solid var(--ln) !important; background: var(--s) !important; border-radius: var(--r) !important;
+  color: var(--text) !important; font-family: var(--fb) !important;
+}
+
+/* --- Symbolknoepfe im Kopf ---------------------------------- */
+html[data-design="pfad"] .kopf-icon { width: 42px !important; height: 42px !important; border-radius: var(--r) !important; background: var(--s) !important; border: 1px solid var(--ln) !important; color: var(--text) !important; }
+html[data-design="pfad"] .kopf-icon[aria-pressed="true"] { border-color: var(--ac) !important; color: var(--ac) !important; }
+
+/* --- Kategorie-Knopf, Reiter, Suche ------------------------- */
+html[data-design="pfad"] .kategorie-knopf { padding: 13px 15px !important; border: 1px solid var(--ac) !important; color: var(--ac) !important; border-radius: var(--r) !important; font-size: 16px !important; font-weight: 700 !important; }
+html[data-design="pfad"] .kategorie-knopf-zahl { color: inherit !important; opacity: 0.6; font-family: inherit !important; font-size: 0.9em !important; }
+html[data-design="pfad"] .unter-reiter-leiste { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="pfad"] .unter-reiter { font-size: 14px !important; font-weight: 400 !important; color: var(--dim) !important; }
+html[data-design="pfad"] .unter-reiter + .unter-reiter::before { display: none; }
+html[data-design="pfad"] .unter-reiter[aria-pressed="true"] { color: var(--ac) !important; font-weight: 700 !important; }
+html[data-design="pfad"] .unter-reiter[aria-pressed="true"]::after { background: var(--ac) !important; height: 2px !important; }
+html[data-design="pfad"] .suchfeld { background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; color: var(--text) !important; font-size: 14px !important; font-family: var(--fb) !important; }
+html[data-design="pfad"] .suchfeld::placeholder { color: var(--dim); opacity: 1; }
+html[data-design="pfad"] .neu-knopf { border-radius: var(--r) !important; background: var(--ac) !important; color: var(--on) !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="pfad"] .listen-eintrag { border-bottom: 1px solid var(--ln) !important; }
+html[data-design="pfad"] .listen-eintrag .rang-zahl {
+  font-family: var(--fd) !important; font-size: 16px !important; color: var(--dim) !important; width: 28px !important;
+  text-align: center !important; text-shadow: none !important; font-weight: 400 !important; line-height: 1 !important;
+}
+html[data-design="pfad"] .listen-eintrag.themen-oben .rang-zahl { font-size: 29px !important; color: var(--ac) !important; }
+html[data-design="pfad"] .listen-eintrag .poster-klein { border-radius: calc(var(--r) * 0.5) !important; }
+html[data-design="pfad"] .zeilen-titel { font-weight: 600; font-size: 15.5px !important; }
+html[data-design="pfad"] .angaben-zeile { font-family: var(--fb) !important; font-size: 12.5px !important; color: var(--dim) !important; }
+/* Die Flaeche der Plaetze 1-3 (themenZeilenSchmuck) */
+html[data-design="pfad"] .zeilen-schmuck.themen-top { left: calc(-50vw + 50%) !important; }
+
+/* --- Noten -------------------------------------------------- */
+html[data-design="pfad"] .note { font-family: var(--fb) !important; font-weight: 700; font-size: 14px; color: #fff !important; border-radius: 7px; padding: 5px 9px !important; min-width: 54px; text-align: center; }
+html[data-design="pfad"] .poster-note { font-size: 12px !important; padding: 3px 6px !important; min-width: 0 !important; }
+
+/* --- Regale und Poster -------------------------------------- */
+html[data-design="pfad"] .regal-titel { font-family: var(--fd) !important; font-size: 21px !important; font-weight: 700; color: var(--text) !important; }
+html[data-design="pfad"] .regal-alle { font-size: 13px !important; color: var(--dim) !important; font-weight: 400 !important; }
+html[data-design="pfad"] .regal-reihe { gap: 11px !important; }
+html[data-design="pfad"] .raster-kachel .kachel-titel { font-size: 12.5px !important; margin-top: 7px !important; color: var(--text); }
+html[data-design="pfad"] .poster-flaeche { border-radius: var(--r) !important; }
+html[data-design="pfad"] .raster-kachel .poster-note { position: relative; }
+
+/* --- Weiterschauen ----------------------------------------- */
+html[data-design="pfad"] .banner-folie { height: auto !important; min-height: 0 !important; background: var(--s) !important; border: 1px solid var(--ln) !important; border-radius: var(--r) !important; }
+html[data-design="pfad"] .banner-folie .banner-bild, html[data-design="pfad"] .banner-folie .banner-schleier { display: none !important; }
+html[data-design="pfad"] .banner-folie .banner-text { position: relative !important; left: auto !important; right: auto !important; bottom: auto !important; padding: 16px !important; }
+html[data-design="pfad"] .banner-zeile { font-family: var(--fb) !important; font-size: 11.5px !important; letter-spacing: 0.09em !important; color: var(--ac) !important; font-weight: 700; text-shadow: none !important; }
+html[data-design="pfad"] .banner-titel { font-family: var(--fd) !important; font-size: 25px !important; margin: 4px 0 11px !important; -webkit-line-clamp: 2; }
+html[data-design="pfad"] .banner-stand { font-family: var(--fb) !important; font-size: 12.5px !important; }
+html[data-design="pfad"] .balken { height: 5px !important; background: var(--ln) !important; border-radius: 9px !important; }
+html[data-design="pfad"] .balken-fuellung { background: var(--ac) !important; }
+
+/* --- Knoepfe ----------------------------------------------- */
+html[data-design="pfad"] .stremio-knopf {
+  height: 40px; padding: 0 15px !important; font-size: 13.5px !important; font-weight: 700 !important;
+  border-radius: var(--r) !important; border: 1px solid var(--ac) !important; background: var(--ac) !important;
+  color: var(--on) !important; font-family: var(--fb) !important; box-sizing: border-box;
+}
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="pfad"] .stat-chip { border-radius: var(--r) !important; font-size: 13.5px !important; border-color: var(--ln) !important; color: var(--dim) !important; font-family: var(--fb) !important; }
+html[data-design="pfad"] .stat-chip[aria-pressed="true"] { background: var(--ac) !important; color: var(--on) !important; border-color: var(--ac) !important; font-weight: 700 !important; }
+
+/* --- Untere Leiste ----------------------------------------- */
+html[data-design="pfad"] .untere-leiste { background: var(--nv) !important; border-top: 1px solid var(--ln) !important; }
+html[data-design="pfad"] .leiste-knopf { color: var(--nd, var(--dim)) !important; font-size: 11.5px !important; font-family: var(--fb) !important; }
+html[data-design="pfad"] .leiste-knopf[aria-current="page"] { color: var(--na, var(--ac)) !important; font-weight: 700 !important; }
+
+/* --- Ueberschriften ohne Vorlage (Detail, Formular, Statistik …)
+   tragen die Anzeigeschrift; Fliesstext bleibt in der Textschrift. */
+html[data-design="pfad"] h1, html[data-design="pfad"] h2, html[data-design="pfad"] h3 { font-weight: 700; }
+
+/* --- Navigation am Desktop auf dem Kopfbild: eigene Flaeche, damit
+   sie auf jedem Bild lesbar bleibt. */
+html[data-design="pfad"] .kopf-symbole .kopf-navigation { background: var(--s); border: 1px solid var(--ln); border-radius: var(--r); padding: 0 4px; }
+html[data-design="pfad"] .kopf-navigation button { font-family: var(--fb) !important; }
+html[data-design="pfad"] .kopf-navigation button[aria-current="page"] { color: var(--ac) !important; border-bottom-color: var(--ac) !important; }
+
+/* --- Das "+" in Leiste und Navigation ----------------------- */
+html[data-design="pfad"] .plus-knopf { border-radius: var(--pr, 50%) !important; background: var(--ac) !important; color: var(--on) !important; }
+html[data-design="pfad"] .untere-leiste .plus-knopf { width: 50px !important; height: 50px !important; }
+
+/* --- Zeilen-Menue "···" und Zweitknoepfe -------------------- */
+html[data-design="pfad"] .zeilen-menue { background: var(--s) !important; border-color: var(--ln) !important; border-radius: var(--r) !important; font-family: var(--fb) !important; color: var(--text) !important; }
+html[data-design="pfad"] .zeilen-menue button { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="pfad"] .zeilen-menue button:hover, html[data-design="pfad"] .zeilen-menue button:focus-visible { background: var(--ln) !important; outline: none; }
+html[data-design="pfad"] .zeilen-knopfreihe button, html[data-design="pfad"] .zeilen-knopfreihe .stremio-knopf { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="pfad"] .stremio-knopf.in-reihe { height: auto; padding: 0 12px !important; }
+
+/* ==========================================================
+   Himmelstempel — Papier, Wolken, Pinsel
+   ========================================================== */
+@font-face { font-family: "DS Wind"; src: url("/designs/schriften/wind.woff2") format("woff2"); font-display: block; }
+@font-face { font-family: "DS Chorus"; src: url("/designs/schriften/chorus.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "DS Crimson"; src: url("/designs/schriften/crimson.woff2") format("woff2"); font-display: swap; size-adjust: 112%; }
+
+html[data-design="pfad"] {
+  --s: #faedcb; --ln: #c8a873; --ac: #2b6ca3; --on: #fdf1d3; --dim: #7c6a50; --r: 7px; --pr: 50%;
+  --fd: 'DS Wind', 'DS Chorus', Georgia, serif; --fb: 'DS Crimson', Georgia, serif;
+  --nv: #1c4668; --nd: #a9c6dc; --na: #ffd98a;
+  --chb: linear-gradient(#23587f, #1c4668); --chc: #fdf1d3;
+  --kopf-hoehe: 286px;
+  --app-bg:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='360'%3E%3Cfilter id='a'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.014' numOctaves='5' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .34 0 0 0 0 .14 0 0 0 1.700 -.72'/%3E%3C/filter%3E%3Crect width='360' height='360' filter='url(%23a)' opacity='.5'/%3E%3C/svg%3E"),
+    linear-gradient(90deg, rgba(192,138,74,0.4), transparent 7% 93%, rgba(192,138,74,0.4)), #f3e6c4;
+}
+
+/* --- Kopf -------------------------------------------------- */
+html[data-design="pfad"] .kopfbereich {
+  aspect-ratio: auto !important; box-sizing: border-box !important; padding-top: 0 !important;
+  min-height: calc(var(--kopf-hoehe) + env(safe-area-inset-top, 0px)) !important; background: #f1dfb6 !important;
+}
+@media (min-width: 768px) { html[data-design="pfad"] { --kopf-hoehe: 360px; } }
+html[data-design="pfad"] .themen-kopf-eigen img { filter: sepia(.18); }
+/* Der gerissene Papierrand zwischen Bild und Seite */
+html[data-design="pfad"] .themen-kopf::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 14px; background: #f3e6c4; z-index: 1;
+  clip-path: polygon(0 60%, 6% 20%, 13% 55%, 22% 12%, 31% 50%, 39% 26%, 48% 62%, 57% 18%, 66% 48%, 74% 8%, 83% 52%, 91% 24%, 100% 58%, 100% 100%, 0 100%);
+}
+html[data-design="pfad"] .kopf-titel { position: absolute !important; inset: env(safe-area-inset-top, 0px) 0 0 0 !important; padding: 0 20px !important; z-index: 2 !important; pointer-events: none; }
+html[data-design="pfad"] .kopf-titel > .inhalt-breite { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 12px; box-sizing: border-box; }
+html[data-design="pfad"] .kopf-titel h1 { margin-left: -6px !important; }
+html[data-design="pfad"] .kopf-rang { position: absolute; top: 16px; left: 0; pointer-events: auto; }
+html[data-design="pfad"] .kopf-rang .rang-chip { margin-top: 0 !important; background: rgba(250,237,203,0.9) !important; border: 1.5px solid #6b4a34 !important; color: #382820 !important; }
+html[data-design="pfad"] .kopf-symbole { padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important; }
+html[data-design="pfad"] .kopf-icon { background: rgba(250,237,203,0.9) !important; border: 1.5px solid #6b4a34 !important; color: #382820 !important; }
+
+/* --- Schmaler Kopf ------------------------------------------ */
+html[data-design="pfad"] .kompakt-kopf { border-bottom: 3px solid #e0b25a !important; }
+html[data-design="pfad"] .kompakt-name { font-weight: 400 !important; font-size: 22px !important; line-height: .98 !important; }
+html[data-design="pfad"] .kompakt-rang .rang-chip { background: #faedcb !important; color: #382820 !important; border-color: #6b4a34 !important; }
+
+/* --- Kategorie, Reiter, Suche ------------------------------- */
+html[data-design="pfad"] .kategorie-knopf { background: #faedcb !important; border: 2px solid #6b4a34 !important; color: #382820 !important; font-family: var(--fd) !important; font-size: 22px !important; font-weight: 400 !important; padding: 10px 16px !important; }
+html[data-design="pfad"] .kategorie-knopf-zahl { font-size: 0.8em !important; }
+html[data-design="pfad"] .unter-reiter, html[data-design="pfad"] .suchfeld { font-size: 13.4px !important; }
+html[data-design="pfad"] .suchfeld { border-color: #c8a873 !important; }
+
+/* --- Ranglisten-Zeilen -------------------------------------- */
+html[data-design="pfad"] .listen-eintrag { border-bottom: 1.5px dashed #b98d57 !important; }
+html[data-design="pfad"] .listen-eintrag .rang-zahl { font-size: 22px !important; width: 34px !important; }
+html[data-design="pfad"] .listen-eintrag .rang-zahl[data-laenge="3"] { font-size: 16px !important; }
+html[data-design="pfad"] .listen-eintrag.themen-oben .rang-zahl { font-size: 38px !important; color: #2b6ca3 !important; }
+html[data-design="pfad"] .zeilen-schmuck.themen-top { background: linear-gradient(90deg, rgba(43,108,163,0.15), transparent 60%) !important; }
+html[data-design="pfad"] .zeilen-titel { font-size: 15.6px !important; }
+html[data-design="pfad"] .angaben-zeile { font-size: 13.4px !important; }
+html[data-design="pfad"] .listen-eintrag .poster-klein { border: 2px solid #6b4a34 !important; border-radius: 4px !important; filter: sepia(.3) saturate(.9); }
+
+/* --- Noten: runder Stempel in der Notenfarbe ---------------- */
+html[data-design="pfad"] .note {
+  width: 48px; height: 48px; min-width: 0 !important; padding: 0 !important; display: inline-grid !important; place-items: center;
+  border-radius: 50% !important; background: #faedcb !important; color: var(--note-farbe) !important;
+  border: 2px solid var(--note-farbe); box-shadow: inset 0 0 0 2px #faedcb, inset 0 0 0 3px var(--note-farbe);
+  font-size: 13.4px !important; transform: rotate(-7deg); box-sizing: border-box; font-weight: 700 !important;
+}
+html[data-design="pfad"] .poster-note { width: 36px; height: 36px; font-size: 10.7px !important; padding: 0 !important; }
+
+/* --- Regale: Wegpunkte ------------------------------------- */
+html[data-design="pfad"] .regal-kopf { position: relative; padding: 0 0 0 34px; }
+html[data-design="pfad"] .regal-kopf::before {
+  content: ""; position: absolute; left: 3px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; border-radius: 50%;
+  background: #2b6ca3; border: 3px solid #faedcb; box-shadow: 0 0 0 2px #2b6ca3;
+}
+html[data-design="pfad"] .regal-kopf::after { content: ""; position: absolute; left: 11px; top: -22px; height: calc(50% + 10px); border-left: 3px dashed #2b6ca3; }
+html[data-design="pfad"] .regal-titel { font-weight: 400 !important; font-size: 29px !important; line-height: 1 !important; }
+html[data-design="pfad"] .raster-kachel .poster-flaeche { border: 2px solid #6b4a34 !important; border-radius: 4px !important; filter: sepia(.3) saturate(.9); box-shadow: 0 5px 12px rgba(90,55,26,0.27); }
+html[data-design="pfad"] .raster-kachel .kachel-titel { font-size: 13.4px !important; }
+html[data-design="pfad"] .raster-kachel .poster-note { top: 2px; right: 2px; }
+
+/* --- Weiterschauen: Urkunde -------------------------------- */
+html[data-design="pfad"] .banner-folie {
+  background: rgba(250,237,203,0.91) !important; border: 2px solid #6b4a34 !important; border-radius: 3px !important; color: #382820;
+  box-shadow: inset 0 0 0 5px #faedcb, inset 0 0 0 6px #b98d57, 0 6px 16px rgba(90,55,26,0.2);
+}
+html[data-design="pfad"] .banner-folie .banner-text { padding: 22px 24px !important; }
+html[data-design="pfad"] .banner-folie::before {
+  content: ""; position: absolute; width: 26px; height: 26px; border: 3px solid #c8963c; top: 9px; right: 9px; border-left: 0; border-bottom: 0;
+  background: linear-gradient(#c8963c, #c8963c) 8px 8px / 10px 3px no-repeat, linear-gradient(#c8963c, #c8963c) 15px 8px / 3px 10px no-repeat;
+}
+html[data-design="pfad"] .banner-zeile { color: #2b6ca3 !important; }
+html[data-design="pfad"] .banner-titel { font-weight: 400 !important; font-size: 31px !important; line-height: 1.05 !important; color: #382820; }
+html[data-design="pfad"] .balken { background: #e3cf9f !important; }
+html[data-design="pfad"] .balken-fuellung { background: #2b6ca3 !important; }
+html[data-design="pfad"] .stremio-knopf { background: #2b6ca3 !important; border-color: #1c4668 !important; color: #fdf1d3 !important; }
+
+/* --- Statistik ---------------------------------------------- */
+html[data-design="pfad"] .stat-chip { border-color: #6b4a34 !important; }
+html[data-design="pfad"] .stat-chip[aria-pressed="true"] { background: #2b6ca3 !important; border-color: #1c4668 !important; color: #fdf1d3 !important; }
+
+/* Das "+" in Gold auf dem blauen Grund der Leiste */
+html[data-design="pfad"] .untere-leiste .plus-knopf { background: #e0b25a !important; color: #1c3550 !important; }

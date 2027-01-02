@@ -31,7 +31,7 @@ import { transform } from "esbuild";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const GEPRUEFT = ["WatchlistZeile", "AmSchauenZeile", "zeilenMeta", "hinzugefuegtKurz", "SYMBOL_KNOPF_GROESSE"];
+const GEPRUEFT = ["WatchlistZeile", "AmSchauenZeile", "zeilenMeta", "hinzugefuegtKurz", "SYMBOL_KNOPF_GROESSE", "watchlistMenuePunkte", "amSchauenMenuePunkte"];
 
 async function ladeBausteine() {
   const quelle = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
@@ -168,28 +168,31 @@ test("Die Symbolknoepfe der Watchlist-Zeile sind 44 px hoch und beschriftet", ()
   assert.equal(app.SYMBOL_KNOPF_GROESSE, 44);
   const html = watchlistZeile({ title: "Heat" });
 
-  const starten = knopf(html, "▶");
-  assert.ok(starten, "Der Startknopf fehlt");
-  assert.match(starten, /min-height:44px/);
-  assert.match(starten, /aria-label="Heat: Am Schauen beginnen"/);
+  const starten = html.match(/<button[^>]*>(?:(?!<\/button>).)*Anfangen<\/button>/);
+  assert.ok(starten, "Der Knopf „▶ Anfangen“ fehlt");
+  assert.match(starten[0], /min-height:44px/);
+  assert.match(starten[0], /aria-label="Heat: Am Schauen beginnen"/);
 
-  const weg = knopf(html, "×");
-  assert.ok(weg, "Der Entfernen-Knopf fehlt");
-  assert.match(weg, /min-height:44px/);
-  assert.match(weg, /aria-label="Heat aus der Watchlist entfernen"/);
+  // Entfernen und Abgebrochen stehen im Menue "···".
+  const mehr = html.match(/<button[^>]*aria-label="Heat: weitere Aktionen"[^>]*>/);
+  assert.ok(mehr, "Der Menueknopf fehlt");
+  assert.match(mehr[0], /min-height:44px/);
+  assert.match(mehr[0], /aria-haspopup="menu"/);
 });
 
 test("Beim Backlog heisst es „aus dem Backlog“", () => {
   const html = watchlistZeile({ title: "Hades" }, { merkliste: "Backlog", amSchauenLabelText: "Am Spielen" });
-  assert.match(knopf(html, "×"), /aria-label="Hades aus dem Backlog entfernen"/);
-  assert.match(knopf(html, "▶"), /aria-label="Hades: Am Spielen beginnen"/);
+  assert.deepEqual(app.watchlistMenuePunkte({ merkliste: "Backlog", mitAbbrechen: false }).map((p) => p.label), ["Aus dem Backlog entfernen"]);
+  assert.match(html, /aria-label="Hades: Am Spielen beginnen"/);
 });
 
 test("Der „Ansehen“-Knopf nimmt den restlichen Platz ein", () => {
   const html = watchlistZeile({});
   const ansehen = html.match(/<button[^>]*>✓ Ansehen<\/button>/);
   assert.ok(ansehen, "Der Ansehen-Knopf fehlt");
-  assert.match(ansehen[0], /flex:1 1 auto/);
+  // Er waechst in den freien Platz, schrumpft aber nie unter seinen Text (A2).
+  assert.match(ansehen[0], /flex:1 0 auto/);
+  assert.doesNotMatch(ansehen[0], /text-overflow/);
 });
 
 /* ---------------------------------------------------------------- *
@@ -199,14 +202,15 @@ test("Der „Ansehen“-Knopf nimmt den restlichen Platz ein", () => {
 test("Eine vorgemerkte Zeile im Reiter „Am Schauen“ fuehrt direkt ins Formular", () => {
   const html = amSchauenZeile({ watchlist: true });
   assert.ok(knopf(html, "✓ Bewerten"), "Der Bewerten-Knopf fehlt an einer vorgemerkten Zeile");
-  // Beenden geht weiterhin.
-  assert.match(html, /Am Schauen beenden/);
+  // Beenden geht weiterhin — ueber das Menue "···".
+  assert.match(html, /aria-label="Ein Film: weitere Aktionen"/);
+  assert.deepEqual(app.amSchauenMenuePunkte({ ausLabel: "Am Schauen", mitAbbrechen: false }).map((p) => p.label), ["Am Schauen beenden"]);
 });
 
 test("An einer bereits bewerteten Zeile steht kein Bewerten-Knopf", () => {
   const html = amSchauenZeile({ watchlist: false });
   assert.equal(knopf(html, "✓ Bewerten"), null, "Ein leeres Formular wuerde die vorhandenen Werte ueberschreiben");
-  assert.match(html, /Am Schauen beenden/);
+  assert.match(html, /aria-label="Ein Film: weitere Aktionen"/);
 });
 
 test("Ohne onBewerten rendert die Zeile wie bisher", () => {

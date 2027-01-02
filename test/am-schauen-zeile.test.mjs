@@ -135,8 +135,8 @@ test("Ohne Episodendaten steht der Titel da — ohne Fortschritt und ohne Abstur
   assert.match(html, /Eine Serie/);
   assert.doesNotMatch(html, /progressbar/);
   assert.doesNotMatch(html, /\+1/);
-  // Beenden geht trotzdem.
-  assert.match(html, /Am Schauen beenden/);
+  // Beenden geht trotzdem — ueber das Menue "···".
+  assert.match(html, /aria-label="Eine Serie: weitere Aktionen"/);
 });
 
 test("Auch ein Eintrag ganz ohne das Feld rendert", () => {

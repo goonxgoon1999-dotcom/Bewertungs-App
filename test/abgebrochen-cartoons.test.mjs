@@ -192,7 +192,7 @@ test("Teilen-Ansicht: /api/share liest abgebrochen nicht", async () => {
 const GEPRUEFT = [
   "CATEGORIES", "accentFor", "criteriaFor",
   "abgebrochenGruppen", "abgebrochenTitel", "abgebrochenAusBackup", "duplikatText",
-  "TrefferZeile", "WatchlistZeile", "AmSchauenZeile", "AbgebrochenListe",
+  "TrefferZeile", "WatchlistZeile", "AmSchauenZeile", "AbgebrochenListe", "watchlistMenuePunkte", "amSchauenMenuePunkte",
 ];
 const QUELLE = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 
@@ -281,10 +281,14 @@ test("Suche: dritte, dezente Option 'Abgebrochen' neben '+ Watchlist' und 'Bewer
 test("Watchlist- und Am-Schauen-Zeile: 'Abgebrochen' nur an vorgemerkten Eintraegen", () => {
   const vorgemerkt = { id: "a", category: "series", title: "X", watchlist: true, amSchauen: true, seasons: [] };
   const bewertet = { ...vorgemerkt, watchlist: false, personal: 8 };
+  /* "Abgebrochen" steht im Menue "···" der Zeile (D). */
   const wl = html(createElement(app.WatchlistZeile, { eintrag: vorgemerkt, merkliste: "Watchlist", amSchauenLabelText: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(wl.includes(">Abgebrochen<"));
-  const schauenVorgemerkt = html(createElement(app.AmSchauenZeile, { eintrag: vorgemerkt, akzent: "#fff", ausLabel: "Am Schauen", onAbbrechen() {} }));
-  assert.ok(schauenVorgemerkt.includes(">Abgebrochen<"));
+  assert.ok(wl.includes('aria-label="X: weitere Aktionen"'));
+  assert.deepEqual(app.watchlistMenuePunkte({ merkliste: "Watchlist", mitAbbrechen: true }).map((p) => p.label), ["Abgebrochen", "Aus der Watchlist entfernen"]);
+  assert.deepEqual(app.watchlistMenuePunkte({ merkliste: "Watchlist", mitAbbrechen: false }).map((p) => p.label), ["Aus der Watchlist entfernen"]);
+  assert.deepEqual(app.amSchauenMenuePunkte({ ausLabel: "Am Schauen", mitAbbrechen: true }).map((p) => p.label), ["Abgebrochen", "Am Schauen beenden"]);
+  // Nur vorgemerkte Zeilen geben "Abgebrochen" ins Menue; ein bewerteter Rewatch nicht.
+  assert.match(QUELLE, /punkte=\{amSchauenMenuePunkte\(\{ ausLabel, mitAbbrechen: !!onAbbrechen && istVorgemerkt\(eintrag\) \}\)\}/);
   const schauenBewertet = html(createElement(app.AmSchauenZeile, { eintrag: bewertet, akzent: "#fff", ausLabel: "Am Schauen", onAbbrechen() {} }));
   assert.ok(!schauenBewertet.includes(">Abgebrochen<"), "ein bewerteter Rewatch wandert nicht nach Abgebrochen");
 });

@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const GEPRUEFT = [
   "APP_NAME_ZEILEN", "LAYOUTS", "layoutLesen", "layoutMitStart", "einstellungLayoutText", "navigationAktiv",
-  "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME",
+  "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME", "AmSchauenZeile",
   "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
   "topDerKategorie", "amSchauenUeberAlle", "RegaleStart", "CATEGORIES", "accentFor",
   "layoutMigrieren", "bibliothekAnsichtLesen", "ladeLayout", "ladeBibliothekAnsicht",
@@ -298,25 +298,58 @@ test("Im Quelltext: Umschalter nur in Regale und nur unter Bewertet", () => {
 
 /* ---------------- Bildkopf in der Bibliothek ---------------- */
 
-test("Im Quelltext: Regale zeigt in der Bibliothek den Bildkopf, sonst den kompakten Kopf", () => {
+test("Im Quelltext: Regale zeigt in der Bibliothek den Bildkopf, auf Start/Statistik versteckt ueber dem kompakten Kopf", () => {
   assert.match(QUELLE, /const bildkopfInBibliothek = mitStart && navAktiv === "bibliothek";/);
-  assert.match(QUELLE, /\{mitStart && !bildkopfInBibliothek \? \(\s*<KompaktKopf/);
+  assert.match(QUELLE, /const versteckterKopf = mitStart && \(navAktiv === "start" \|\| navAktiv === "statistik"\);/);
+  assert.match(QUELLE, /const mitBildkopf = !mitStart \|\| bildkopfInBibliothek \|\| versteckterKopf;/);
+  assert.match(QUELLE, /\{mitBildkopf && \(\s*\/\* Header/);
+  assert.match(QUELLE, /\{mitStart && !bildkopfInBibliothek && \(\s*<KompaktKopf/);
   // Im Bildkopf von Regale nur das Minispiele-Symbol (am Desktop davor die Navigation).
-  const zweig = QUELLE.slice(QUELLE.indexOf("{bildkopfInBibliothek ? ("), QUELLE.indexOf("{bildkopfInBibliothek ? (") + 900);
+  const zweig = QUELLE.slice(QUELLE.indexOf("{mitStart ? ("), QUELLE.indexOf("{mitStart ? (") + 900);
   assert.match(zweig, /title="Minispiele"/);
   assert.ok(!/title="Statistik"/.test(zweig) && !/title="Daten/.test(zweig));
+});
+
+test("Versteckter Kopf: schmale Ansicht vor dem ersten Bild, weiches Einrasten, Name nie doppelt", () => {
+  // Die Stelle wird in einem Layout-Effekt eingestellt, nicht danach.
+  const haken = QUELLE.slice(QUELLE.indexOf("function useVersteckterKopf("), QUELLE.indexOf("POSTER — Bausteine fuer Regale"));
+  assert.match(haken, /useLayoutEffect\(\(\) => \{\s*if \(typeof document === "undefined"\) return undefined;\s*document\.documentElement\.classList\.toggle\("kopf-versteckt", aktiv\);/);
+  assert.match(haken, /window\.scrollY < hoehe\(\) \* 0\.72/);
+  assert.match(QUELLE, /const ersteSchmaleAnsicht = useRef\(false\);\s*useLayoutEffect\(/);
+  // Seitenwechsel auf Start/Statistik: feste Stelle statt gemerkter Position.
+  assert.match(QUELLE, /versteckterKopf && \(seite === "start" \|\| seite === "stats"\) \? kopfVersteck\.vorbereiten\(\) : null/);
+  // Erneutes Antippen in der Leiste: wieder schmal.
+  assert.match(QUELLE, /\(ziel === "start" && activeTab === "start"\) \|\| \(ziel === "statistik" && activeTab === "stats"\)\)\) \{\s*kopfVersteck\.schmaleAnsicht\(false\);/);
+  assert.match(QUELLE, /html\.kopf-versteckt \{ scroll-snap-type: y proximity; \}/);
+  assert.match(QUELLE, /\.kompakt-kopf\.offen \.kompakt-name \{ opacity: 0; pointer-events: none; \}/);
+  assert.match(QUELLE, /\.kompakt-kopf\.offen \.kompakt-rang \{ transform: translateX\(calc\(-1 \* var\(--name-platz, 0px\)\)\); \}/);
+  // Nur transform und opacity bewegen sich.
+  assert.match(QUELLE, /\.kompakt-name, \.kompakt-rang \{ transition: opacity var\(--bewegung-rein\), transform var\(--bewegung-rein\); \}/);
+  // Genug Hoehe, damit die Stelle auch bei kurzem Inhalt erreichbar ist.
+  assert.match(QUELLE, /minHeight: versteckterKopf \? "calc\(100vh \+ var\(--versteckt-hoehe, 0px\)\)" : "100vh"/);
+});
+
+test("Kompakter Kopf: offen blendet den Namen aus, sonst steht er da", () => {
+  const props = { xp: 0, geladen: true, onRang() {}, minispieleAktiv: false, onMinispiele() {} };
+  assert.match(html(app.KompaktKopf, props), /class="kompakt-kopf"/);
+  assert.match(html(app.KompaktKopf, { ...props, offen: true }), /class="kompakt-kopf offen"/);
 });
 
 test("Bildkopf laeuft in den Designs transparent aus, Klassisch ohne Maske", async () => {
   assert.match(QUELLE, /maskImage: "var\(--hero-maske, none\)"/);
   const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
-  for (const d of ["editorial", "neon", "aurora"]) {
+  for (const d of ["editorial", "aurora"]) {
     const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
     const ende = block.indexOf("}");
     assert.match(block.slice(0, ende), /--hero-maske: linear-gradient\(180deg, #000 0%, #000 52%, rgba\(0,0,0,0\.55\) 78%, transparent 100%\);/, d);
   }
+  // Die Themen-Designs setzen ihre eigene Maske (oder keine) — jedes genau eine.
+  for (const d of ["winter", "dorf", "mauer", "pfad", "comic"]) {
+    const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
+    assert.match(block.slice(0, block.indexOf("}")), /--hero-maske: [^;]+;/, d);
+  }
   // Klassisch setzt keine Variablen: es gibt keinen Block ohne data-design mit --hero-maske.
-  assert.equal((index.match(/--hero-maske:/g) || []).length, 3);
+  assert.equal((index.match(/--hero-maske:/g) || []).length, 7);
 });
 
 /* ---------------- Feste Leisten in den Designs ---------------- */
@@ -346,9 +379,41 @@ test("Untere Leiste: fast deckend, auch ohne Weichzeichner (Aurora mindestens 95
   const wert = aurora.slice(0, aurora.indexOf("}")).match(/--leiste-flaeche: rgba\((\d+),(\d+),(\d+),([\d.]+)\);/);
   assert.ok(wert, "Aurora setzt --leiste-flaeche");
   assert.ok(Number(wert[4]) >= 0.95, "Deckkraft " + wert[4]);
-  // Neon und Editorial: --sheet ist dort ohnehin deckend.
-  for (const d of ["neon", "editorial"]) {
+  // Editorial und die Themen-Designs: --sheet ist dort ohnehin deckend.
+  for (const d of ["editorial", "winter", "dorf", "mauer", "pfad", "comic"]) {
     const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
     assert.match(block.slice(0, block.indexOf("}")), /--sheet: #[0-9a-f]{6};/, d);
   }
+});
+
+/* ---------------- D: Bedienung ---------------- */
+
+test("Regale: das „+“ sitzt in der Mitte der Leiste und oeffnet Neu hinzufuegen", () => {
+  const h = html(app.UntereLeiste, { aktiv: "start", onWaehlen() {}, onPlus() {}, plusLabel: "Filme" });
+  const reihe = [...h.matchAll(/<button[^>]*?(?:aria-label="([^"]*)")?[^>]*>/g)].map((m) => m[1] || "");
+  assert.equal(reihe.length, 5, "vier Punkte und das Plus");
+  assert.match(h, /<span>Bibliothek<\/span><\/button><div[^>]*><button[^>]*aria-label="Neu hinzufügen \(Filme\)"/);
+  // Ohne onPlus (etwa in Tests alter Art) bleibt die Leiste bei vier Punkten.
+  assert.equal((html(app.UntereLeiste, { aktiv: "start", onWaehlen() {} }).match(/<button/g) || []).length, 4);
+  // Am Desktop steht es in der Navigation oben.
+  assert.match(html(app.KopfNavigation, { aktiv: "start", onWaehlen() {}, onPlus() {}, plusLabel: "Serien" }), /aria-label="Neu hinzufügen \(Serien\)"/);
+  assert.match(QUELLE, /function neuHinzufuegen\(\) \{[\s\S]{0,400}setActiveTab\(category\);\s*setMode\("suche"\);/);
+  // Der breite Knopf bleibt nur in Klassisch.
+  assert.match(QUELLE, /\{!mitStart && \(\s*<button\s*onClick=\{\(\) => setMode\("suche"\)\}\s*className="neu-knopf"/);
+});
+
+test("Am Schauen: Stremio, +1, Bewerten und das Menue in einer Reihe", () => {
+  const h = html(app.AmSchauenZeile, {
+    eintrag: { id: "s", category: "series", title: "Dark", watchlist: true, amSchauen: true, imdbId: "tt5753856", episodesPerSeason: [10, 8], staffelNr: 1, folgeNr: 4, seasons: [] },
+    category: "series", akzent: "#fff", ausLabel: "Am Schauen", onWeiter() {}, onStand() {}, onAus() {}, onBewerten() {}, onAbbrechen() {},
+  });
+  const reihe = h.slice(h.indexOf('class="zeilen-knopfreihe"'));
+  const stellen = ["stremio-knopf in-reihe", ">+1<", ">✓ Bewerten<", "weitere Aktionen"].map((t) => reihe.indexOf(t));
+  assert.ok(stellen.every((x) => x > 0), JSON.stringify(stellen));
+  assert.deepEqual([...stellen].sort((a, b) => a - b), stellen, "in dieser Reihenfolge");
+  assert.match(reihe, /<span class="stremio-text">Stremio<\/span>/);
+  assert.ok(!/text-overflow:ellipsis/.test(reihe), "nichts endet mit „…“");
+  // Bei Platzmangel nur das Symbol (gemessen am Rand der Reihe).
+  assert.match(QUELLE, /<StremioKnopf entry=\{eintrag\} category=\{category\} mitFolge inReihe nurSymbol=\{knapp\} \/>/);
+  assert.match(QUELLE, /if \(el\.scrollWidth > el\.clientWidth \+ 1\) \{ z\.bedarf = el\.scrollWidth; z\.kurz = true; setKurz\(true\); \}/);
 });

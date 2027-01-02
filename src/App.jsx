@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, createContext, useContext } from "react";
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useId, createContext, useContext } from "react";
+import { createPortal } from "react-dom";
 
 /* ============================================================
    APP-NAME — die eine Stelle, an der der Name steht
@@ -519,21 +520,8 @@ const DESIGNS = [
     key: "editorial", label: "Editorial", beschreibung: "Hell, Papier, Fraunces", hell: true,
     themeColor: "#f3ede1",
     schriften: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&display=swap",
-    akzent: "#c8321f",
-    /* Auf #f3ede1 mindestens 4:1 Kontrast — bei Gold, Tuerkis, Gruen
-       und Gelbgruen war es deutlich zu wenig (2,1 / 2,8 / 2,8 / 1,7). */
-    kategorieFarben: {
-      movie: "#8c711b", series: "#327f75", anime: "#8264bc", kids: "#b64f82",
-      adultanim: "#4476b3", doku: "#567e3f", comedy: "#70781c", game: "#b45b39",
-    },
+    akzent: "#c8321f", kategorieFarben: null,
     vorschau: { bg: "#f3ede1", flaeche: "#ebe3d2", linie: "#d8cfbb", text: "#1b1813", akzent: "#c8321f", rund: 2 },
-  },
-  {
-    key: "neon", label: "Neon Arcade", beschreibung: "Dunkel, Gitter, Orbitron",
-    themeColor: "#0b0716",
-    schriften: "https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap",
-    akzent: "#36f5e8", kategorieFarben: null,
-    vorschau: { bg: "#0b0716", flaeche: "#120b26", linie: "#2c1f55", text: "#e9e4ff", akzent: "#36f5e8", akzent2: "#ff2fd0", rund: 2 },
   },
   {
     key: "aurora", label: "Aurora Glass", beschreibung: "Dunkel, Milchglas, Manrope",
@@ -541,6 +529,42 @@ const DESIGNS = [
     schriften: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap",
     akzent: "#00d2ff", kategorieFarben: null,
     vorschau: { bg: "#0d1020", flaeche: "rgba(255,255,255,0.1)", linie: "rgba(255,255,255,0.18)", text: "#eef0ff", akzent: "#7c5cff", akzent2: "#ff6ec4", rund: 10 },
+  },
+  /* Die fuenf Themen-Designs. Jedes bringt eine eigene Datei mit
+     (public/designs/<key>/design.css: Schriften und Aussehen der
+     Bausteine), dazu sein Kopfbild und die gezeichnete Szene als
+     Ersatz, falls das Bild nicht laedt. Geladen wird das alles nur,
+     wenn das Design aktiv ist. `kopf.bild` fehlt bei Heldencomic —
+     dort ist die gezeichnete Szene selbst das Bild des Designs. */
+  {
+    key: "winter", label: "Winterburg", beschreibung: "Nacht, Schnee, Antiqua",
+    themeColor: "#07090c", schriften: "/designs/winter/design.css", akzent: "#d99a4e", kategorieFarben: null,
+    kopf: { bild: "/designs/winter/kopf.jpg", szene: "/designs/winter/szene.svg", teilchen: "schnee", zahlen: "roemisch" },
+    vorschau: { bg: "#0a0d11", flaeche: "#12171c", linie: "#2b343b", text: "#dde3e6", akzent: "#d99a4e", rund: 1 },
+  },
+  {
+    key: "dorf", label: "Ninja-Dorf", beschreibung: "Sonne, Laub, Pinselschrift",
+    themeColor: "#171d36", schriften: "/designs/dorf/design.css", akzent: "#f26a12", kategorieFarben: null,
+    kopf: { bild: "/designs/dorf/kopf.jpg", szene: "/designs/dorf/szene.svg", teilchen: "laub", zahlen: "japanisch" },
+    vorschau: { bg: "#fff3d9", flaeche: "#fffaf0", linie: "#171d36", text: "#171d36", akzent: "#f26a12", rund: 9 },
+  },
+  {
+    key: "mauer", label: "Letzte Mauer", beschreibung: "Glut, Mauerwerk, Fraktur",
+    themeColor: "#0b0605", schriften: "/designs/mauer/design.css", akzent: "#c3301c", kategorieFarben: null,
+    kopf: { bild: "/designs/mauer/kopf.jpg", szene: "/designs/mauer/szene.svg", teilchen: "glut", zahlen: null },
+    vorschau: { bg: "#120b08", flaeche: "#1f1410", linie: "#3b281f", text: "#efe4d0", akzent: "#c3301c", rund: 0 },
+  },
+  {
+    key: "pfad", label: "Himmelstempel", beschreibung: "Papier, Wolken, Pinsel",
+    themeColor: "#1c4668", schriften: "/designs/pfad/design.css", akzent: "#2b6ca3", kategorieFarben: null,
+    kopf: { bild: "/designs/pfad/kopf.jpg", szene: "/designs/pfad/szene.svg", teilchen: "blaetter", zahlen: null },
+    vorschau: { bg: "#f3e6c4", flaeche: "#faedcb", linie: "#6b4a34", text: "#382820", akzent: "#2b6ca3", rund: 7 },
+  },
+  {
+    key: "comic", label: "Heldencomic", beschreibung: "Raster, Sprechblase, Bangers",
+    themeColor: "#c9232b", schriften: "/designs/comic/design.css", akzent: "#ffc933", kategorieFarben: null,
+    kopf: { bild: null, szene: "/designs/comic/szene.svg", teilchen: null, zahlen: null },
+    vorschau: { bg: "#171b3a", flaeche: "#232a58", linie: "#05060f", text: "#ffffff", akzent: "#ffc933", akzent2: "#c9232b", rund: 0 },
   },
 ];
 const DESIGN_NACH_KEY = Object.fromEntries(DESIGNS.map((d) => [d.key, d]));
@@ -550,8 +574,16 @@ const DESIGN_NACH_KEY = Object.fromEntries(DESIGNS.map((d) => [d.key, d]));
    Tests — bleibt es bei Klassisch. */
 let aktivesDesign = DESIGN_STANDARD;
 
+/* Unbekanntes wird Klassisch — auch das entfernte "neon" (Neon
+   Arcade): wer es gewaehlt hatte, landet ohne Zutun bei der Vorgabe. */
 function designLesen(roh) {
   return DESIGN_NACH_KEY[roh] ? roh : DESIGN_STANDARD;
+}
+
+/** Eines der fuenf Themen-Designs (mit eigenem Kopf, siehe DESIGNS)? */
+function istThemenDesign(key) {
+  const d = DESIGN_NACH_KEY[key];
+  return !!(d && d.kopf);
 }
 
 function ladeDesign() {
@@ -594,6 +626,64 @@ function designAnwenden(key, doc = typeof document !== "undefined" ? document : 
 /** Zusammenfassung der Zeile "Design" im Daten-Panel. */
 function einstellungDesignText(key) {
   return DESIGN_NACH_KEY[designLesen(key)].label;
+}
+
+/* ------------------------------------------------------------
+   Kopfbild je Themen-Design
+
+   "Bild des Designs" (Vorgabe) oder "Eigene Bilder": eine Auswahl aus
+   der vorhandenen Liste der Kopfbereich-Bilder, bei mehreren
+   wechselnd wie bisher. Gespeichert je Design und mit im Backup:
+     { winter: { art: "eigen", bilder: ["https://…", …] }, … }
+   Klassisch, Editorial und Aurora kennen die Wahl nicht — sie zeigen
+   wie bisher alle Bilder der Liste.
+   ------------------------------------------------------------ */
+const DESIGN_KOPFBILDER_SCHLUESSEL = "bewertungsapp.designKopfbilder";
+
+/** Einen gespeicherten oder importierten Stand saeubern. */
+function designKopfbilderLesen(roh) {
+  const rein = {};
+  if (!roh || typeof roh !== "object" || Array.isArray(roh)) return rein;
+  for (const d of DESIGNS) {
+    if (!d.kopf) continue;
+    const w = roh[d.key];
+    if (!w || typeof w !== "object") continue;
+    const bilder = Array.isArray(w.bilder)
+      ? [...new Set(w.bilder.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u.trim())).map((u) => u.trim()))]
+      : [];
+    rein[d.key] = { art: w.art === "eigen" ? "eigen" : "design", bilder };
+  }
+  return rein;
+}
+
+function ladeDesignKopfbilder() {
+  try {
+    return designKopfbilderLesen(JSON.parse(window.localStorage.getItem(DESIGN_KOPFBILDER_SCHLUESSEL) || "null"));
+  } catch (e) {
+    return {};
+  }
+}
+
+function speichereDesignKopfbilder(stand) {
+  try {
+    window.localStorage.setItem(DESIGN_KOPFBILDER_SCHLUESSEL, JSON.stringify(stand));
+  } catch (e) {
+    // Ohne localStorage gilt die Wahl nur fuer diesen Besuch.
+  }
+}
+
+/**
+ * Welche Bilder der Kopf eines Themen-Designs zeigt: die eigene
+ * Auswahl (nur Bilder, die noch in der Liste stehen) oder null fuer
+ * das Bild des Designs. Eine leere eigene Auswahl zeigt ebenfalls das
+ * Bild des Designs.
+ */
+function designKopfbildUrls(stand, designKey, listenUrls) {
+  const w = stand && stand[designKey];
+  if (!w || w.art !== "eigen") return null;
+  const liste = new Set(listenUrls || []);
+  const bilder = w.bilder.filter((u) => liste.has(u));
+  return bilder.length ? bilder : null;
 }
 
 /* ============================================================
@@ -728,13 +818,14 @@ const CATEGORY_COLORS = {
 };
 
 function accentFor(category) {
-  /* Im hellen Design "Editorial" stehen die Kategoriefarben etwas
-     dunkler da (siehe KATEGORIEFARBEN_HELL); der Rueckfall ohne
-     Kategorie (etwa "Alle" in der Statistik) ist die Akzentfarbe des
-     Designs. In "Klassisch" bleibt alles beim Alten. */
+  /* Eine Akzentfarbe je Design: Editorial, Aurora und die Themen-
+     Designs faerben alle Bedienelemente in ihrer einen Farbe (siehe
+     DESIGNS.akzent) — vorher stand etwa Aurora je nach Kategorie in
+     Gold, Tuerkis und Hellblau da. Nur "Klassisch" behaelt die
+     Kategoriefarben wie bisher. Notenfarben bleiben davon unberuehrt. */
   const design = DESIGN_NACH_KEY[aktivesDesign];
-  if (design && design.kategorieFarben && design.kategorieFarben[category]) return design.kategorieFarben[category];
-  return CATEGORY_COLORS[category] || (design && design.akzent) || "#C9A227";
+  if (design && design.akzent) return design.akzent;
+  return CATEGORY_COLORS[category] || "#C9A227";
 }
 
 /* "#RRGGBB" mit Deckkraft — fuer Verlaeufe, die dieselbe Farbe einmal
@@ -865,6 +956,44 @@ function podestSchmuck(platz) {
    unveraendert der Verlauf aus rangSchmuck. */
 function zeilenSchmuck(platz, akzent) {
   return podestSchmuck(platz) || rangSchmuck(platz, akzent);
+}
+
+/* In den Themen-Designs tragen die Plaetze 1-3 das Aussehen des
+   Prototyps (Flaeche und Zahl stehen in der Datei des Designs); das
+   Podest und der Verlauf der Plaetze 4-10 entfallen dort. */
+function themenZeilenSchmuck(platz) {
+  return {
+    zahl: {},
+    klasse: platz <= 3 ? "themen-top themen-top" + platz : null,
+    ebenen: [],
+    verlauf: undefined,
+    themen: true,
+  };
+}
+
+/* Rangzahlen: roemisch in Winterburg, japanisch in Ninja-Dorf (siehe
+   DESIGNS, kopf.zahlen). Lange Zahlen waeren dort nicht mehr lesbar
+   (CLXXXVIII, 百八十八): roemisch bis 50, japanisch bis 99, danach
+   wie ueblich in Ziffern. */
+const ROEMISCH = [[50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
+function roemischeZahl(n) {
+  let rest = n;
+  let text = "";
+  for (const [wert, zeichen] of ROEMISCH) {
+    while (rest >= wert) { text += zeichen; rest -= wert; }
+  }
+  return text;
+}
+const KANJI_ZIFFERN = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+function japanischeZahl(n) {
+  const zehner = Math.floor(n / 10);
+  const einer = n % 10;
+  return (zehner > 1 ? KANJI_ZIFFERN[zehner] : "") + (zehner ? "十" : "") + KANJI_ZIFFERN[einer];
+}
+function rangZahlText(platz, art) {
+  if (art === "roemisch" && platz >= 1 && platz <= 50) return roemischeZahl(platz);
+  if (art === "japanisch" && platz >= 1 && platz <= 99) return japanischeZahl(platz);
+  return String(platz);
 }
 
 /* Alle vorkommenden Kriterien-Felder, in stabiler Reihenfolge —
@@ -3221,12 +3350,193 @@ function lateinischeRegie(entry, gefunden) {
 
 function kennungenZumEintrag(entry, gefunden) {
   const raus = {};
-  if (!entry || !gefunden) return raus;
+  if (!entry || !gefunden || !antwortVerwendbar(entry, gefunden)) return raus;
   if (!jahrePassen(entry.releaseYear, typeof gefunden.year === "number" ? gefunden.year : null)) return raus;
   for (const feld of KENNUNG_FELDER) {
     if (!entry[feld] && typeof gefunden[feld] === "string" && gefunden[feld]) raus[feld] = gefunden[feld];
   }
   return raus;
+}
+
+/* ------------------------------------------------------------
+   Treffer pruefen und korrigieren
+
+   Ein Titel allein bestimmt kein Werk: "Avatar: The Last Airbender"
+   ist der Zeichentrick von 2005 und die Realserie von 2024. Der Server
+   grenzt deshalb mit dem gespeicherten Jahr, der gespeicherten Regie
+   und der Art der Kategorie ein und laesst die Antwort leer, wenn es
+   mehrere gleich gute Werke gibt (`unsicher`, siehe api/poster.js).
+   Die App uebernimmt aus so einer Antwort nichts — und auch aus einer,
+   deren Jahr nicht zum gespeicherten passt.
+   ------------------------------------------------------------ */
+function antwortVerwendbar(entry, gefunden) {
+  if (!gefunden || gefunden.unsicher) return false;
+  if (entry && typeof entry.releaseYear === "number" && typeof gefunden.year === "number") {
+    return Math.abs(entry.releaseYear - gefunden.year) <= 1;
+  }
+  return true;
+}
+
+/** Kategorien, in denen jedes Werk ein Animationswerk ist. */
+function erwarteteAnimation(category) {
+  return category === "anime" || category === "adultanim";
+}
+
+/* Dieselbe Person? Wie personenPassen in api/poster.js: Ein
+   Namensteil, der bei einem der beiden der letzte ist (der
+   Familienname), muss gleich sein; in Originalschrift der ganze Name
+   ohne Leerzeichen. */
+function namensTeile(name) {
+  const roh = String(name || "").trim();
+  if (!roh) return [];
+  if (regieNichtLateinisch(roh)) return [roh.replace(/\s+/g, "")];
+  return roh.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z]+/).filter((t) => t.length >= 2);
+}
+
+function dieselbePerson(a, b) {
+  const x = namensTeile(a);
+  const y = namensTeile(b);
+  if (!x.length || !y.length) return false;
+  const lx = x[x.length - 1];
+  const ly = y[y.length - 1];
+  return x.some((t) => y.includes(t) && (t === lx || t === ly));
+}
+
+function personenListe(text) {
+  return String(text || "").split(/,|&|\bund\b|\band\b/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** Passt die gespeicherte Regie zu einer der bekannten Personen? Ohne Vergleichswert: ja. */
+function personenPassen(gespeichert, bekannt) {
+  const alt = personenListe(gespeichert);
+  const neu = (Array.isArray(bekannt) ? bekannt : [bekannt]).flatMap(personenListe);
+  if (!alt.length || !neu.length) return true;
+  return alt.some((p) => neu.some((q) => dieselbePerson(p, q)));
+}
+
+/**
+ * Die Kennung, ueber die ein Eintrag oder Treffer nachgeschlagen wird:
+ * { kennung, tmdb } — `kennung` die der Kategorie-Quelle (TVMaze,
+ * MyAnimeList) oder TMDB, `tmdb` die TMDB-Kennung dazu, wenn es eine
+ * gibt. Ohne Kennung: null.
+ */
+function kennungFuerDetails(x) {
+  if (!x) return null;
+  const quell = typeof x.quellId === "string" && x.quellId ? x.quellId : null;
+  const tmdb = typeof x.tmdbId === "string" && /^tmdb:(movie|tv):\d+$/.test(x.tmdbId)
+    ? x.tmdbId
+    : quell && /^tmdb:/.test(quell) ? quell : null;
+  const kennung = quell || tmdb;
+  return kennung ? { kennung, tmdb } : null;
+}
+
+/**
+ * Was an einem Eintrag auffaellt, verglichen mit dem Werk, auf das seine
+ * Kennung zeigt (Antwort von /api/poster?kennung=…&pruefen=1):
+ * [{ code, text }]. Leer heisst: passt.
+ */
+function zuordnungAbweichungen(entry, category, werk) {
+  const raus = [];
+  if (!entry || !werk) return raus;
+  if (typeof entry.releaseYear === "number" && typeof werk.year === "number" && Math.abs(entry.releaseYear - werk.year) > 1) {
+    raus.push({ code: "jahr", text: "Jahr weicht ab: gespeichert " + entry.releaseYear + ", Treffer " + werk.year });
+  }
+  const bekannt = [werk.director, werk.directorNativ, ...(Array.isArray(werk.personen) ? werk.personen : [])].filter(Boolean);
+  if (entry.director && bekannt.length && !personenPassen(entry.director, bekannt)) {
+    raus.push({
+      code: "regie",
+      text: (supportsSeasons(category) ? "Ersteller" : "Regie") + " passt nicht: gespeichert „" + entry.director + "“" +
+        (werk.director ? ", Treffer „" + werk.director + "“" : ""),
+    });
+  }
+  if (erwarteteAnimation(category) && werk.animation === false) {
+    raus.push({ code: "art", text: "Typ passt nicht: Realfilm statt Animation" });
+  }
+  const alt = typeof entry.episodeCount === "number" ? entry.episodeCount : null;
+  const neu = typeof werk.episodeCount === "number" ? werk.episodeCount : null;
+  if (alt && neu && Math.abs(alt - neu) >= 4 && (alt >= neu * 2 || neu >= alt * 2)) {
+    raus.push({ code: "folgen", text: "Folgenzahl weicht ab: gespeichert " + alt + ", Treffer " + neu });
+  }
+  return raus;
+}
+
+/** Warum eine Titelsuche ohne Ergebnis blieb — fuer die Liste der Auffaelligen. */
+function unsicherText(grund) {
+  if (grund === "mehrdeutig") return "Mehrere Werke mit diesem Titel — keines eindeutig";
+  if (grund === "quellen") return "Die Quellen meinen verschiedene Werke";
+  if (grund === "regie") return "Gespeicherte Regie passt zu keinem Treffer";
+  return "Zuordnung unklar";
+}
+
+/**
+ * Die Aenderung nach "Treffer korrigieren": Kennungen, Jahr, Regie,
+ * IMDb-Note, Laufzeit und Episoden des gewaehlten Werks. Was dort nicht
+ * bekannt ist, wird geleert statt vom falschen Werk behalten — das
+ * Nachladen traegt es spaeter nach, wenn es sich finden laesst.
+ * Bewertung, Zaehler, Daten und Reihenfolge stehen nicht darin und
+ * bleiben damit, wie sie sind; ein selbst eingetragenes Poster auch.
+ */
+function trefferKorrekturAenderung(entry, category, werk) {
+  const zahl = (x) => (typeof x === "number" && x > 0 ? Math.round(x) : null);
+  const aenderung = {
+    quellId: werk.quellId || null,
+    tmdbId: werk.tmdbId || null,
+    imdbId: werk.imdbId || null,
+    releaseYear: typeof werk.year === "number" ? werk.year : null,
+    director: typeof werk.director === "string" && werk.director.trim() ? werk.director.trim() : null,
+    imdbRating:
+      typeof werk.imdbRating === "number"
+        ? werk.imdbRating
+        : werk.imdbId && werk.imdbId === entry.imdbId && typeof entry.imdbRating === "number"
+          ? entry.imdbRating
+          : null,
+    runtimeMinutes: zahl(werk.runtimeMinutes),
+    episodeRuntime: zahl(werk.episodeRuntime),
+    episodeCount: zahl(werk.episodeCount),
+    episodesPerSeason: Array.isArray(werk.episodesPerSeason) ? werk.episodesPerSeason.filter((n) => typeof n === "number" && n > 0) : [],
+  };
+  if (entry.posterSource !== "manual" && typeof werk.url === "string" && werk.url) {
+    aenderung.poster = werk.url;
+    aenderung.posterSource = "auto";
+    aenderung.backdrop = typeof werk.backdrop === "string" ? werk.backdrop : "";
+  }
+  if (FILM_UND_SERIE.includes(category)) Object.assign(aenderung, medienartFeld(category, { tmdbId: werk.tmdbId || werk.quellId }));
+  return aenderung;
+}
+
+/**
+ * Doppelte in einer Kategorie: gleiche Kennung oder gleicher Titel mit
+ * passendem Jahr. [[eintrag, eintrag, …], …] — nur zum Anzeigen,
+ * geloescht wird nichts.
+ */
+function doppelteEintraege(liste) {
+  const gruppen = [];
+  const gesehen = new Set();
+  const eintraege = liste || [];
+  for (let i = 0; i < eintraege.length; i++) {
+    const a = eintraege[i];
+    if (gesehen.has(a.id)) continue;
+    const ka = kennungenVon(a);
+    const ta = titelSchluessel(a.title);
+    const gruppe = [a];
+    for (let j = i + 1; j < eintraege.length; j++) {
+      const b = eintraege[j];
+      if (gesehen.has(b.id)) continue;
+      const kb = kennungenVon(b);
+      const gleicheKennung = ka.some((k) => kb.includes(k));
+      const gleicherTitel =
+        ta && ta === titelSchluessel(b.title) && jahrePassen(a.releaseYear, b.releaseYear) && !kennungenWidersprechen(ka, kb);
+      if (gleicheKennung || gleicherTitel) {
+        gruppe.push(b);
+        gesehen.add(b.id);
+      }
+    }
+    if (gruppe.length > 1) {
+      gesehen.add(a.id);
+      gruppen.push(gruppe);
+    }
+  }
+  return gruppen;
 }
 
 /* Der Nachtrag auf dem Stand von jetzt.
@@ -3674,7 +3984,7 @@ function stremioZiel(entry, category, mitFolge = false) {
    vermutlich keine App da — dann ein kurzer Hinweis. Sicher erkennen
    laesst sich das im Browser nicht, deshalb ist er vorsichtig
    formuliert. */
-function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
+function StremioKnopf({ entry, category, mitFolge = false, klein = false, inReihe = false, nurSymbol = false }) {
   const ziel = stremioZiel(entry, category, mitFolge);
   const [hinweis, setHinweis] = useState(false);
   const zeitRef = useRef(null);
@@ -3692,11 +4002,51 @@ function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
       }
     }, 1800);
   }
+  /* In der Knopfreihe von "Am Schauen": gleich hoch wie die anderen
+     Knoepfe, Text nur "Stremio" (der Stand steht schon am Balken),
+     bei Platzmangel nur das Symbol. Der Hinweis legt sich dann unter
+     die Reihe, statt sie zu verschieben. */
+  if (inReihe) {
+    return (
+      <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
+        <a
+          href={ziel.href}
+          onClick={geklickt}
+          className="stremio-knopf in-reihe"
+          title={ziel.label}
+          aria-label={"In Stremio öffnen: " + ziel.label}
+          style={{
+            display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box",
+            minHeight: SYMBOL_KNOPF_GROESSE, minWidth: SYMBOL_KNOPF_GROESSE, padding: nurSymbol ? "0" : "0 12px",
+            borderRadius: "var(--r6, 6px)", border: "1px solid var(--border-strong, #33333a)", color: "var(--text-dim, #9A968C)",
+            background: "transparent", fontSize: 12.5, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap",
+            fontFamily: "inherit",
+          }}
+        >
+          <span aria-hidden="true" style={{ fontSize: 10 }}>▶</span>
+          {!nurSymbol && <span className="stremio-text">Stremio</span>}
+        </a>
+        {hinweis && (
+          <span
+            role="status"
+            style={{
+              position: "absolute", left: 0, top: "calc(100% + 6px)", zIndex: 5, width: 230, padding: "8px 10px",
+              background: "var(--sheet, var(--surface, #1D1D21))", border: "1px solid var(--border-strong, #33333a)",
+              borderRadius: "var(--r6, 6px)", fontSize: 11, color: "var(--text-muted, #77746c)", lineHeight: 1.4,
+            }}
+          >
+            Öffnet sich nichts? Dann ist die Stremio-App auf diesem Gerät wohl nicht installiert.
+          </span>
+        )}
+      </span>
+    );
+  }
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: klein ? "flex-start" : "stretch", gap: 4, minWidth: 0 }}>
       <a
         href={ziel.href}
         onClick={geklickt}
+        className={"stremio-knopf" + (klein ? " klein" : "")}
         style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
           padding: klein ? "4px 9px" : "12px 14px", borderRadius: klein ? "var(--r6, 6px)" : "var(--r8, 8px)",
@@ -3972,7 +4322,7 @@ function zeilenMeta(eintrag) {
 /* Fassung der Angaben, muss zu ANGABEN_VERSION in api/poster.js passen.
    Sie haengt an jeder Anfrage, damit eine aeltere Antwort aus dem CDN
    nicht faelschlich als "nichts gefunden" durchgeht. */
-const ANGABEN_VERSION = 6;
+const ANGABEN_VERSION = 7;
 
 /** Wechselabstand der Kopfbilder. */
 const BACKDROP_INTERVAL = 8000;
@@ -4065,7 +4415,7 @@ function useDesktop() {
    ausgewaehlt (nie zweimal dasselbe hintereinander); bei einem Bild
    steht es fest, bei keinem bleibt der Bereich schlicht dunkel.
    ------------------------------------------------------------ */
-function HeaderSlideshow({ urls }) {
+function HeaderSlideshow({ urls, ersatz = null }) {
   const reducedMotion = usePrefersReducedMotion();
   const [index, setIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState(null);
@@ -4119,7 +4469,7 @@ function HeaderSlideshow({ urls }) {
     return () => clearTimeout(timer);
   }, [prevIndex, tick]);
 
-  if (!brauchbar.length) return null;
+  if (!brauchbar.length) return ersatz;
 
   const aktuell = brauchbar[index % brauchbar.length];
   const vorher = prevIndex === null ? null : brauchbar[prevIndex % brauchbar.length];
@@ -4191,6 +4541,289 @@ function HeaderSlideshow({ urls }) {
             "var(--hero-fade, linear-gradient(180deg, rgba(23,23,26,0.62) 0%, rgba(23,23,26,0.72) 45%, rgba(23,23,26,0.92) 82%, #17171A 100%))",
         }}
       />
+    </div>
+  );
+}
+
+/* ============================================================
+   KOPF DER THEMEN-DESIGNS
+
+   Bild des Designs (oder die eigene Auswahl), darueber die Teilchen
+   (Schnee, Laub, Glut) und der Schriftzug mit dem App-Namen. Laedt
+   das Bild nicht, steht die gezeichnete Szene des Designs da — bei
+   Heldencomic ist sie selbst das Bild.
+   ============================================================ */
+
+/* Ein fester Zufall: dieselben Teilchen bei jedem Zeichnen (und in
+   jedem Screenshot). Dieselbe Rechnung wie im Prototyp. */
+function festerZufall(start) {
+  let z = start;
+  return (a = 0, b = 1) => {
+    z = (z * 16807) % 2147483647;
+    return a + (z / 2147483647) * (b - a);
+  };
+}
+
+/* Die Teilchen je Design — Anzahl, Groessen, Farben und Tempo wie im
+   Prototyp. Bewegt wird nur transform (siehe @keyframes teilchen-fall). */
+function teilchenListe(art) {
+  const r = festerZufall(11);
+  const liste = [];
+  if (art === "schnee") {
+    for (let i = 0; i < 46; i++) {
+      const g = r(1.5, 4.5);
+      liste.push({
+        left: r(-12, 100) + "%", top: -10, width: g, height: g, borderRadius: "50%", background: "#eef5f9",
+        opacity: r(0.35, 0.95), "--dx": r(20, 80) + "px", "--rt": "0deg",
+        animationDuration: r(7, 17) + "s", animationDelay: -r(0, 17) + "s",
+      });
+    }
+  } else if (art === "laub" || art === "blaetter") {
+    for (let i = 0; i < 13; i++) {
+      const g = r(8, 15);
+      const hell = r() < 0.5;
+      liste.push({
+        left: r(-30, 95) + "%", top: -20, width: g, height: g * 0.6, borderRadius: "0 100% 0 100%",
+        background: art === "laub" ? (hell ? "#58b04a" : "#8ccf5a") : "#6fa84f",
+        border: "1.5px solid " + (art === "laub" ? "#1a2340" : "#3d6b2f"),
+        "--dx": r(90, 230) + "px", "--rt": r(300, 900) + "deg",
+        animationDuration: r(8, 16) + "s", animationDelay: -r(0, 16) + "s",
+      });
+    }
+  } else if (art === "glut") {
+    for (let i = 0; i < 30; i++) {
+      const g = r(1.5, 4);
+      const glut = i % 3;
+      liste.push({
+        left: r(0, 120) + "%", top: -10, width: g, height: g, borderRadius: "40%",
+        background: glut ? "#ffab55" : "#c9b8a6", opacity: r(0.4, 1),
+        boxShadow: glut ? "0 0 6px #ff7a2e" : undefined,
+        "--dx": -r(40, 170) + "px", "--rt": "200deg",
+        animationDuration: r(7, 15) + "s", animationDelay: -r(0, 15) + "s",
+      });
+    }
+  }
+  return liste;
+}
+
+/* Die Teilchen ueber dem Kopfbild. Sie ruhen, sobald der Kopf aus dem
+   Bild ist, und fehlen ganz bei "Bewegung reduzieren". */
+function KopfTeilchen({ art }) {
+  const reduziert = usePrefersReducedMotion();
+  const ref = useRef(null);
+  const [sichtbar, setSichtbar] = useState(true);
+  const liste = useMemo(() => teilchenListe(art), [art]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return undefined;
+    const beobachter = new IntersectionObserver(([e]) => setSichtbar(e.isIntersecting), { threshold: 0 });
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, [reduziert]);
+  if (!art || reduziert || !liste.length) return null;
+  return (
+    <div ref={ref} aria-hidden="true" className={"kopf-teilchen" + (sichtbar ? "" : " angehalten")}>
+      {liste.map((stil, i) => <i key={i} style={stil} />)}
+    </div>
+  );
+}
+
+/* Das Bild im Kopf eines Themen-Designs. `eigeneUrls`: die eigene
+   Auswahl aus der Kopfbild-Liste (wechselnd) oder null fuer das Bild
+   des Designs. */
+function ThemenKopfBild({ design, eigeneUrls }) {
+  const [bildKaputt, setBildKaputt] = useState(false);
+  const kopf = design.kopf;
+  const szene = <img className="themen-kopf-szene" src={kopf.szene} alt="" decoding="async" />;
+  let bild;
+  if (eigeneUrls && eigeneUrls.length) {
+    bild = (
+      <div className="themen-kopf-eigen">
+        <HeaderSlideshow urls={eigeneUrls} ersatz={szene} />
+      </div>
+    );
+  } else if (kopf.bild && !bildKaputt) {
+    bild = (
+      <img
+        className="themen-kopf-bild"
+        src={kopf.bild}
+        alt=""
+        fetchPriority="high"
+        decoding="async"
+        onError={() => setBildKaputt(true)}
+      />
+    );
+  } else {
+    bild = szene;
+  }
+  return (
+    <div className="themen-kopf" aria-hidden="true">
+      {bild}
+      <KopfTeilchen art={kopf.teilchen} />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------
+   Der Schriftzug: der App-Name in der Schrift des Designs, in zwei
+   Zeilen (appNameZeilen). Masse und Ebenen wie im Prototyp; passt
+   ein langer Name nicht hinein, waechst die Zeichenflaeche mit und
+   das Ganze wird kleiner gezeigt — abgeschnitten wird nie.
+   ------------------------------------------------------------ */
+const SCHRIFTZUG_MASSE = { winter: [356, 112], dorf: [330, 122], mauer: [330, 120], pfad: [320, 112] };
+
+function schriftzugZeilen(zeilen) {
+  const a = zeilen[0] || "";
+  const b = zeilen.length > 1 ? zeilen[1] : "";
+  return b ? [a, b] : ["", a];
+}
+
+function SchriftzugInhalt({ design, a, b, zierde }) {
+  const zwei = (x, y1, y2, s1, s2, extra = {}) => (
+    <>
+      {a && <text x={x} y={y1} fontSize={s1} {...extra}>{a}</text>}
+      <text x={x} y={y2} fontSize={s2} {...extra}>{b}</text>
+    </>
+  );
+  if (design === "winter") {
+    return (
+      <>
+        <defs>
+          <linearGradient id="schriftzug-winter" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="96">
+            <stop stopColor="#fff" /><stop offset=".45" stopColor="#cfe0ec" /><stop offset=".62" stopColor="#8ca7ba" /><stop offset="1" stopColor="#f2f8fc" />
+          </linearGradient>
+        </defs>
+        <g
+          fontFamily="'DS Cardo', Georgia, serif" textAnchor="middle" fill="url(#schriftzug-winter)" transform="scale(1 1.2)"
+          style={{ filter: "drop-shadow(0 1px 1px #000) drop-shadow(0 2px 10px #02060a) drop-shadow(0 0 18px #02060a)" }}
+        >
+          {a && <text data-zeile="a" x="183" y="26" fontSize="25" letterSpacing="10">{a.toUpperCase()}</text>}
+          <text x="180" y="68" fontSize="42" letterSpacing="3.5">{b.toUpperCase()}</text>
+        </g>
+        {a && zierde && (
+          <path d={"M14 20H" + zierde[0] + "M" + zierde[1] + " 20H342"} stroke="#b9cfde" strokeWidth="1.2" />
+        )}
+        <path d="M14 98h152M190 98h152" stroke="#b9cfde" strokeWidth="1.2" />
+        <path d="M178 92l6 6-6 6-6-6z" fill="#f0a04c" />
+      </>
+    );
+  }
+  if (design === "dorf") {
+    const ebenen = [["#141a33", 17, "#141a33", 3, 4], ["#ee5f0d", 9, "#ee5f0d", 0, 0], ["#141a33", 3.5, "#141a33", 0, 0], ["none", 0, "url(#schriftzug-dorf)", 0, 0]];
+    return (
+      <>
+        <defs>
+          <linearGradient id="schriftzug-dorf" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="110">
+            <stop stopColor="#fff" /><stop offset="1" stopColor="#ffe9b8" />
+          </linearGradient>
+        </defs>
+        <g fontFamily="'DS Ninja', 'DS Archivo Black', sans-serif" transform="rotate(-4 0 110)" strokeLinejoin="round">
+          {ebenen.map((l, i) => (
+            <g key={i} stroke={l[0]} strokeWidth={l[1]} fill={l[2]} transform={"translate(" + l[3] + " " + l[4] + ")"}>
+              {a && <text x="14" y="48" fontSize="48">{a}</text>}
+              <text x="12" y="108" fontSize="68">{b}</text>
+            </g>
+          ))}
+        </g>
+      </>
+    );
+  }
+  if (design === "mauer") {
+    return (
+      <>
+        <defs>
+          <filter id="schriftzug-abrieb" x="-4%" y="-8%" width="108%" height="116%">
+            <feTurbulence type="fractalNoise" baseFrequency=".05" numOctaves="2" seed="2" result="n" />
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="2" result="d" />
+            <feTurbulence type="fractalNoise" baseFrequency=".05 .09" numOctaves="4" seed="5" result="s" />
+            <feColorMatrix in="s" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -12 8.900" result="m" />
+            <feComposite in="d" in2="m" operator="in" />
+          </filter>
+        </defs>
+        <g fontFamily="'DS Fraktur', 'DS Crimson', serif" transform="skewY(3.5)" strokeLinejoin="round">
+          <g fill="#f0a566" opacity=".55" transform="translate(1.5 2.5)">{zwei(4, 42, 98, 48, 62)}</g>
+          <g fill="#160705" stroke="#160705" strokeWidth="5" opacity=".92">{zwei(4, 42, 98, 48, 62)}</g>
+          <g fill="#ffeed6" stroke="#ffeed6" strokeWidth="1" filter="url(#schriftzug-abrieb)">{zwei(4, 42, 98, 48, 62)}</g>
+        </g>
+      </>
+    );
+  }
+  // pfad
+  return (
+    <g fontFamily="'DS Wind', 'DS Chorus', serif">
+      <g fill="#fff" stroke="#fff" strokeWidth="12" strokeLinejoin="round" opacity=".75" style={{ filter: "blur(5px)" }}>{zwei(8, 42, 98, 44, 62)}</g>
+      <g fill="#fff" stroke="#fff" strokeWidth="5" strokeLinejoin="round">{zwei(8, 42, 98, 44, 62)}</g>
+      <g fill="#163d60">{zwei(8, 42, 98, 44, 62)}</g>
+    </g>
+  );
+}
+
+function Schriftzug({ design, zeilen }) {
+  const [breite, hoehe] = SCHRIFTZUG_MASSE[design] || [330, 120];
+  const [a, b] = schriftzugZeilen(zeilen);
+  const ref = useRef(null);
+  // Gemessen: die Zeichenflaeche (wenn der Name breiter ist) und in
+  // Winterburg die Enden der Linien neben der ersten Zeile.
+  const [mass, setMass] = useState({ box: [0, 0, breite, hoehe], zierde: null });
+  useLayoutEffect(() => {
+    const svg = ref.current;
+    if (!svg || typeof svg.getBBox !== "function") return undefined;
+    let aus = false;
+    const messen = () => {
+      if (aus) return;
+      try {
+        const inhalt = svg.querySelector("[data-inhalt]");
+        const bb = inhalt.getBBox();
+        const rand = 10;
+        const x0 = Math.min(0, bb.x - rand);
+        const x1 = Math.max(breite, bb.x + bb.width + rand);
+        const y0 = Math.min(0, bb.y - rand);
+        const y1 = Math.max(hoehe, bb.y + bb.height + rand);
+        let zierde = null;
+        const zeileA = svg.querySelector('[data-zeile="a"]');
+        if (zeileA) {
+          const l = zeileA.getComputedTextLength();
+          const links = 183 - l / 2 - 14;
+          const rechts = 183 + l / 2 - 10 + 14;
+          if (links - 14 >= 24 && 342 - rechts >= 24) zierde = [Math.round(links), Math.round(rechts)];
+        }
+        setMass((alt) => {
+          const box = [x0, y0, x1 - x0, y1 - y0].map((v) => Math.round(v));
+          const gleich = alt.box.join() === box.join() && String(alt.zierde) === String(zierde);
+          return gleich ? alt : { box, zierde };
+        });
+      } catch (e) {
+        // Ohne Messung bleibt es bei den Massen des Prototyps.
+      }
+    };
+    messen();
+    // Die Schrift kommt eventuell erst nach dem ersten Zeichnen.
+    if (typeof document !== "undefined" && document.fonts) {
+      document.fonts.ready.then(messen);
+      document.fonts.addEventListener && document.fonts.addEventListener("loadingdone", messen);
+    }
+    return () => {
+      aus = true;
+      if (typeof document !== "undefined" && document.fonts && document.fonts.removeEventListener) {
+        document.fonts.removeEventListener("loadingdone", messen);
+      }
+    };
+  }, [design, a, b, breite, hoehe]);
+  return (
+    <div className={"schriftzug schriftzug-" + design}>
+      <svg
+        ref={ref}
+        role="img"
+        aria-label={APP_NAME}
+        viewBox={mass.box.join(" ")}
+        width={mass.box[2]}
+        height={mass.box[3]}
+        style={{ display: "block", overflow: "visible", maxWidth: "100%", height: "auto" }}
+      >
+        <g data-inhalt="">
+          <SchriftzugInhalt design={design} a={a} b={b} zierde={mass.zierde} />
+        </g>
+      </svg>
     </div>
   );
 }
@@ -4346,7 +4979,11 @@ function ScoreBadge({ score, size = "md", mitZahl = false }) {
   return (
     <span
       title={unbewertet ? "Unbewertet — die Summe der Staffelgewichte ist 0" : undefined}
+      className={"note" + (big ? " note-gross" : "")}
       style={{
+        /* Die Notenfarbe auch als Variable: die Themen-Designs setzen
+           die Form des Prototyps (Raute, Stempel, Unterstrich) in ihr. */
+        "--note-farbe": unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         background: unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         color: "var(--on-color, #faf7f0)",
         borderRadius: 4,
@@ -4425,7 +5062,7 @@ const api = {
   },
   /* Ein Aufruf liefert alles, was automatisch ermittelt wird: Poster,
      Breitbild und — ausser bei Spielen — Jahr, Regie und IMDb-Note. */
-  async findMedia(title, category, nurKennung, art) {
+  async findMedia(title, category, nurKennung, art, jahr, regie) {
     const res = await fetch(
       "/api/poster?title=" + encodeURIComponent(title) +
         "&category=" + encodeURIComponent(category) +
@@ -4433,7 +5070,25 @@ const api = {
         // Nur Kennungen: der Server laesst dann OMDb aus (Tageslimit).
         (nurKennung ? "&nurKennung=1" : "") +
         // Film oder Serie (Dokus, Comedy): nur der passende Bereich.
-        (art === "movie" || art === "tv" ? "&art=" + art : "")
+        (art === "movie" || art === "tv" ? "&art=" + art : "") +
+        // Was schon feststeht, grenzt die Treffer ein (siehe
+        // passtZumEintrag in api/poster.js).
+        (typeof jahr === "number" ? "&jahr=" + jahr : "") +
+        (typeof regie === "string" && regie.trim() ? "&regie=" + encodeURIComponent(regie.trim()) : "")
+    );
+    if (!res.ok) return null;
+    return res.json();
+  },
+  /* Die Angaben zu GENAU einem Werk ueber seine feste Kennung — fuer
+     "Treffer korrigieren" und "Zuordnungen pruefen". `pruefen` laesst
+     Folgenliste und IMDb-Note aus. null, wenn die Quelle nichts kennt. */
+  async werkZuKennung({ kennung, tmdb }, category, pruefen) {
+    const res = await fetch(
+      "/api/poster?kennung=" + encodeURIComponent(kennung) +
+        (tmdb && tmdb !== kennung ? "&tmdb=" + encodeURIComponent(tmdb) : "") +
+        "&category=" + encodeURIComponent(category) +
+        "&v=" + ANGABEN_VERSION +
+        (pruefen ? "&pruefen=1" : "")
     );
     if (!res.ok) return null;
     return res.json();
@@ -4690,6 +5345,7 @@ function Poster({ url, title, size = 44, vorrang = false }) {
         fetchPriority={vorrang ? "high" : undefined}
         onLoad={() => setGeladen(true)}
         onError={() => setBroken(true)}
+        className="poster-klein"
         style={{
           ...base, objectFit: "cover", backgroundColor: "var(--surface-2, #141416)", display: "block",
           opacity: geladen ? 1 : 0,
@@ -4702,6 +5358,7 @@ function Poster({ url, title, size = 44, vorrang = false }) {
   return (
     <div
       title={title}
+      className="poster-klein poster-ohne-bild"
       style={{
         ...base,
         ...placeholderStyle(title),
@@ -6887,14 +7544,11 @@ const SYMBOL_KNOPF = {
    Bewertungsformular und nimmt den restlichen Platz ein. */
 function bewertenKnopfStil(busy) {
   return {
-    flex: "1 1 auto",
-    minWidth: 0,
-    /* "✓ Ansehen" bleibt eine Zeile; wird es zu eng, wird gekuerzt
-       statt umbrochen — so behalten alle Knoepfe der Reihe dieselbe
-       Hoehe. */
+    /* "✓ Ansehen" bleibt eine Zeile und wird nie gekuerzt: der Knopf
+       waechst in den freien Platz, schrumpft aber nicht unter seinen
+       Text. Die Reihe ist so gebaut, dass alles ab 360 px passt. */
+    flex: "1 0 auto",
     whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
     minHeight: SYMBOL_KNOPF_GROESSE,
     padding: "8px 12px",
     borderRadius: "var(--r6, 6px)",
@@ -7366,30 +8020,6 @@ function RegionEinstellung({ wahl, erkannt, onAendern }) {
    Jahresrueckblick und Teilen-Ansicht sehen sie nicht.
    ============================================================ */
 
-/* Die kleine Aktion in den Zeilen von Watchlist und Am Schauen: reiner
-   Text in gedaempfter Schrift, ohne Rahmen — sie soll neben den
-   Hauptknoepfen nicht auffallen. */
-function AbbrechenKnopf({ titel, busy, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={busy}
-      title="Als abgebrochen ablegen"
-      aria-label={titel + ": abbrechen"}
-      style={{
-        flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "0 4px",
-        background: "transparent", border: "none", color: "var(--text-faint, #55524c)",
-        fontSize: 11.5, fontFamily: "inherit", whiteSpace: "nowrap",
-        cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-      }}
-    >
-      {/* Heisst wie die Liste, in die der Titel wandert — "Abbrechen"
-          las sich wie "Vorgang abbrechen". */}
-      Abgebrochen
-    </button>
-  );
-}
-
 /** "Abgebrochen (3)" — die Zeile im Daten-Panel. */
 function abgebrochenTitel(anzahl) {
   return "Abgebrochen (" + anzahl + ")";
@@ -7485,8 +8115,8 @@ function AbgebrochenListe({ eintraege, busy, fehler, onZurueck, onLoeschen }) {
       {fehler && <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
       {gruppen.length === 0 ? (
         <div style={{ fontSize: 12.5, color: "var(--text-faint, #55524c)", padding: "14px 0", lineHeight: 1.5 }}>
-          Noch nichts abgebrochen. In „Am Schauen", in der Watchlist und beim
-          Hinzufügen gibt es dafür die Aktion „Abbrechen".
+          Noch nichts abgebrochen. In „Am Schauen“, in der Watchlist und beim
+          Hinzufügen gibt es dafür die Aktion „Abgebrochen“.
         </div>
       ) : (
         gruppen.map((g) => (
@@ -7517,6 +8147,173 @@ function AbgebrochenListe({ eintraege, busy, fehler, onZurueck, onLoeschen }) {
   );
 }
 
+/* Zweitknopf der Knopfreihe ("▶ Anfangen"): Rahmen in der gedaempften
+   Linienfarbe, Text in voller Breite, nie gekuerzt. */
+function zweitKnopfStil(busy) {
+  return {
+    flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "8px 12px", whiteSpace: "nowrap",
+    borderRadius: "var(--r6, 6px)", fontSize: 12.5, fontWeight: 600, fontFamily: "inherit",
+    background: "transparent", color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
+    cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
+  };
+}
+
+/* Die selteneren Aktionen einer Zeile ("···"): Abgebrochen, Entfernen,
+   Am Schauen beenden. Als Liste fuer die Tests und fuer ZeilenMenue. */
+function watchlistMenuePunkte({ merkliste, mitAbbrechen }) {
+  const punkte = [];
+  if (mitAbbrechen) punkte.push({ key: "abgebrochen", label: "Abgebrochen" });
+  punkte.push({ key: "entfernen", label: "Aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen", gefahr: true });
+  return punkte;
+}
+
+function amSchauenMenuePunkte({ ausLabel, mitAbbrechen }) {
+  const punkte = [];
+  if (mitAbbrechen) punkte.push({ key: "abgebrochen", label: "Abgebrochen" });
+  punkte.push({ key: "beenden", label: ausLabel + " beenden" });
+  return punkte;
+}
+
+/* Der Knopf "···" und seine kleine Auswahl. Die Auswahl liegt ueber
+   allem (Portal an den Body, feste Position am Knopf) und klappt nach
+   oben, wenn unten kein Platz ist — dort steht in Regale die Leiste.
+   Sie schliesst beim Tippen daneben, mit Escape und beim Rollen.
+   Farben, Rahmen und Rundung kommen aus den Variablen des Designs. */
+function ZeilenMenue({ titel, punkte, busy, onWaehlen }) {
+  const [offen, setOffen] = useState(null);
+  const knopfRef = useRef(null);
+  const menueRef = useRef(null);
+  useEffect(() => {
+    if (!offen) return undefined;
+    const weg = (e) => {
+      if (menueRef.current && menueRef.current.contains(e.target)) return;
+      if (knopfRef.current && knopfRef.current.contains(e.target)) return;
+      setOffen(null);
+    };
+    const taste = (e) => { if (e.key === "Escape") setOffen(null); };
+    const zu = () => setOffen(null);
+    document.addEventListener("pointerdown", weg);
+    document.addEventListener("keydown", taste);
+    window.addEventListener("scroll", zu, { passive: true });
+    window.addEventListener("resize", zu);
+    if (menueRef.current) {
+      const erster = menueRef.current.querySelector("button");
+      if (erster) erster.focus({ preventScroll: true });
+    }
+    return () => {
+      document.removeEventListener("pointerdown", weg);
+      document.removeEventListener("keydown", taste);
+      window.removeEventListener("scroll", zu);
+      window.removeEventListener("resize", zu);
+    };
+  }, [offen]);
+  function umschalten() {
+    if (offen) { setOffen(null); return; }
+    const r = knopfRef.current ? knopfRef.current.getBoundingClientRect() : null;
+    if (!r || typeof window === "undefined") return;
+    const hoehe = punkte.length * 46 + 10;
+    const untenFrei = window.innerHeight - r.bottom - (UNTERE_LEISTE_HOEHE + 16);
+    setOffen({
+      rechts: Math.max(8, window.innerWidth - r.right),
+      ...(untenFrei < hoehe ? { unten: window.innerHeight - r.top + 6 } : { oben: r.bottom + 6 }),
+    });
+  }
+  return (
+    <>
+      <button
+        ref={knopfRef}
+        type="button"
+        onClick={umschalten}
+        disabled={busy}
+        className="zeilen-mehr"
+        aria-haspopup="menu"
+        aria-expanded={!!offen}
+        title="Weitere Aktionen"
+        aria-label={titel + ": weitere Aktionen"}
+        style={{
+          ...SYMBOL_KNOPF,
+          borderRadius: "var(--r6, 6px)",
+          color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
+          cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
+        }}
+      >
+        {/* Drei Punkte als Zeichnung: gleich in jeder Schrift. */}
+        <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 20, height: 20, fill: "currentColor" }}>
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+      {offen && typeof document !== "undefined" && createPortal(
+        <div
+          ref={menueRef}
+          role="menu"
+          aria-label={titel}
+          className="zeilen-menue blatt-rein"
+          style={{
+            position: "fixed", right: offen.rechts, zIndex: 70,
+            ...(offen.unten !== undefined ? { bottom: offen.unten } : { top: offen.oben }),
+            minWidth: 200, maxWidth: "calc(100vw - 16px)", padding: 4, boxSizing: "border-box",
+            background: "var(--sheet, var(--surface, #1D1D21))", color: "var(--text, #EDEAE3)",
+            border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
+            boxShadow: "0 12px 32px rgba(0,0,0,0.45)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)",
+          }}
+        >
+          {punkte.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              role="menuitem"
+              onClick={() => { setOffen(null); onWaehlen(p.key); }}
+              style={{
+                display: "block", width: "100%", minHeight: 44, padding: "11px 14px", textAlign: "left",
+                background: "transparent", border: "none", borderRadius: "var(--r6, 6px)", cursor: "pointer",
+                color: p.gefahr ? "var(--danger, #d9736a)" : "var(--text, #EDEAE3)",
+                fontSize: 14, fontFamily: "inherit", whiteSpace: "nowrap",
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+/* Wird eine Knopfreihe zu eng, zeigt der Stremio-Knopf nur sein
+   Symbol. Gemessen wird am Rand der Reihe: passt der volle Inhalt
+   nicht, wird gekuerzt; ist wieder so viel Platz wie zuvor gebraucht,
+   steht der Text wieder da. */
+function useKnappeReihe() {
+  const ref = useRef(null);
+  const [kurz, setKurz] = useState(false);
+  const stand = useRef({ kurz: false, bedarf: 0 });
+  const pruefen = () => {
+    const el = ref.current;
+    if (!el) return;
+    const z = stand.current;
+    if (!z.kurz) {
+      if (el.scrollWidth > el.clientWidth + 1) { z.bedarf = el.scrollWidth; z.kurz = true; setKurz(true); }
+    } else if (el.clientWidth >= z.bedarf) {
+      z.kurz = false; setKurz(false);
+    }
+  };
+  useLayoutEffectSicher(pruefen);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(pruefen);
+    ro.observe(el);
+    const schriften = typeof document !== "undefined" ? document.fonts : null;
+    if (schriften && schriften.addEventListener) schriften.addEventListener("loadingdone", pruefen);
+    return () => {
+      ro.disconnect();
+      if (schriften && schriften.removeEventListener) schriften.removeEventListener("loadingdone", pruefen);
+    };
+  }, []);
+  return [ref, kurz];
+}
+
 /* ============================================================
    WATCHLIST — vorgemerkt, noch ohne Note
    ============================================================ */
@@ -7525,7 +8322,6 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
      ist — bei Spielen etwa die Laufzeit —, faellt samt Trennzeichen
      weg. */
   const meta = zeilenMeta(eintrag);
-  const entfernenText = "Aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen";
   return (
     <div className="listen-eintrag" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", animationDelay: listenVersatz(reihe) }}>
       <Poster url={eintrag.poster} title={eintrag.title} size={34} vorrang={vorrang} />
@@ -7539,44 +8335,30 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
         {/* Die Bedienelemente stehen unter dem Titel statt neben ihm:
             nebeneinander blieb bei 430 px weder fuer den Titel noch
             fuer das Hinzufuegedatum genug Platz. */}
-        <div style={ZEILEN_KNOPFREIHE}>
+        {/* "✓ Ansehen" und "▶ Anfangen" stehen offen da, das Seltene
+            (Abgebrochen, Entfernen) im Menue "···". */}
+        <div className="zeilen-knopfreihe" style={ZEILEN_KNOPFREIHE}>
           <button onClick={onBewerten} disabled={busy} style={bewertenKnopfStil(busy)}>
             ✓ Ansehen
           </button>
           {/* Der Einstieg ins "Am Schauen" fuer vorgemerkte Eintraege.
-              Sie haben keine Detailansicht, in der der Schalter sonst
-              steht — und gerade sie sind der Hauptfall: ein Titel, den
-              man von der Watchlist angefangen hat. Ausgeschaltet wird
-              im eigenen Reiter, hier steht nie ein Eintrag, der bereits
-              am Schauen ist. */}
+              Ausgeschaltet wird im eigenen Reiter, hier steht nie ein
+              Eintrag, der bereits am Schauen ist. */}
           <button
             onClick={onAmSchauen}
             disabled={busy}
             title={amSchauenLabelText + " beginnen"}
             aria-label={eintrag.title + ": " + amSchauenLabelText + " beginnen"}
-            style={{
-              ...SYMBOL_KNOPF,
-              borderRadius: "var(--r6, 6px)", fontSize: 12,
-              color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
-              cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-            }}
+            style={zweitKnopfStil(busy)}
           >
-            ▶
+            <span aria-hidden="true" style={{ fontSize: 10, marginRight: 6 }}>▶</span>Anfangen
           </button>
-          {onAbbrechen && <AbbrechenKnopf titel={eintrag.title} busy={busy} onClick={onAbbrechen} />}
-          <button
-            onClick={onEntfernen}
-            disabled={busy}
-            title={entfernenText}
-            aria-label={eintrag.title + " aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen"}
-            style={{
-              ...SYMBOL_KNOPF,
-              border: "none", color: "var(--danger, #d9736a)", fontSize: 18,
-              cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-            }}
-          >
-            ×
-          </button>
+          <ZeilenMenue
+            titel={eintrag.title}
+            busy={busy}
+            punkte={watchlistMenuePunkte({ merkliste, mitAbbrechen: !!onAbbrechen })}
+            onWaehlen={(key) => (key === "abgebrochen" ? onAbbrechen() : onEntfernen())}
+          />
         </div>
       </div>
     </div>
@@ -7634,6 +8416,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
      wuerde sie beim Speichern ueberschreiben. Seine Note aendert man
      wie bisher in der Detailansicht. */
   const kannBewerten = !!onBewerten && istVorgemerkt(eintrag);
+  const [reiheRef, knapp] = useKnappeReihe();
 
   const zahlenfeld = {
     width: 54, boxSizing: "border-box", background: "var(--surface-2, #141416)",
@@ -7673,13 +8456,6 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
             >
               {fortschrittText(stand)}
             </button>
-          </div>
-        )}
-        {/* Weiterschauen in Stremio — bei Serien gleich die naechste
-            Folge (siehe stremioZiel). */}
-        {!offen && category && category !== "game" && (
-          <div style={{ marginTop: 8 }}>
-            <StremioKnopf entry={eintrag} category={category} mitFolge klein />
           </div>
         )}
         {stand && offen && (
@@ -7728,17 +8504,14 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
             </button>
           </div>
         )}
-        {/* Wie in der Watchlist-Zeile: die Knoepfe stehen unter dem
-            Titel, damit ihm die volle Restbreite bleibt. Fehlt der
-            breite Bewerten-Knopf, haelt ein Platzhalter die
-            Symbolknoepfe am rechten Rand. */}
-        <div style={ZEILEN_KNOPFREIHE}>
-          {kannBewerten ? (
-            <button onClick={onBewerten} disabled={busy} style={bewertenKnopfStil(busy)}>
-              {bewertenLabel || "✓ Bewerten"}
-            </button>
-          ) : (
-            <div style={{ flex: "1 1 auto", minWidth: 0 }} />
+        {/* Eine Reihe: "▶ Stremio", "+1", "✓ Bewerten", "···". Was es fuer
+            den Eintrag nicht gibt, faellt weg; "···" steht immer rechts.
+            Wird es zu eng, zeigt Stremio nur sein Symbol
+            (useKnappeReihe). "✓ Bewerten" steht nur an vorgemerkten
+            Zeilen: ein bewerteter Eintrag hat seine Werte schon. */}
+        <div ref={reiheRef} className="zeilen-knopfreihe" style={ZEILEN_KNOPFREIHE}>
+          {!offen && category && category !== "game" && (
+            <StremioKnopf entry={eintrag} category={category} mitFolge inReihe nurSymbol={knapp} />
           )}
           {stand && !offen && (
             <button
@@ -7757,25 +8530,24 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
               +1
             </button>
           )}
-          {/* Nur an vorgemerkten Zeilen: ein bewerteter Eintrag beim
-              Rewatch behaelt seine Note und kann nicht in "Abgebrochen"
-              wandern (dort gibt es keine Noten). */}
-          {onAbbrechen && istVorgemerkt(eintrag) && !offen && (
-            <AbbrechenKnopf titel={eintrag.title} busy={busy} onClick={onAbbrechen} />
+          {kannBewerten ? (
+            <button onClick={onBewerten} disabled={busy} style={bewertenKnopfStil(busy)}>
+              {bewertenLabel || "✓ Bewerten"}
+            </button>
+          ) : (
+            <div style={{ flex: "1 1 auto", minWidth: 0 }} />
           )}
-          <button
-            onClick={onAus}
-            disabled={busy}
-            title={ausLabel + " beenden"}
-            aria-label={eintrag.title + ": " + ausLabel + " beenden"}
-            style={{
-              ...SYMBOL_KNOPF,
-              border: "none", color: "var(--text-dim, #9A968C)", fontSize: 18,
-              cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-            }}
-          >
-            ×
-          </button>
+          {!offen && (
+            <ZeilenMenue
+              titel={eintrag.title}
+              busy={busy}
+              /* Abgebrochen nur an vorgemerkten Zeilen: ein bewerteter
+                 Eintrag beim Rewatch behaelt seine Note und kann nicht
+                 in "Abgebrochen" wandern (dort gibt es keine Noten). */
+              punkte={amSchauenMenuePunkte({ ausLabel, mitAbbrechen: !!onAbbrechen && istVorgemerkt(eintrag) })}
+              onWaehlen={(key) => (key === "abgebrochen" ? onAbbrechen() : onAus())}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -9041,7 +9813,7 @@ function AngabenZeile({ eintrag, mitImdb, farbe }) {
 
   return (
     <div
-      className={nurImdb ? "nur-desktop-block" : undefined}
+      className={"angaben-zeile" + (nurImdb ? " nur-desktop-block" : "")}
       style={{
         fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)",
         fontSize: 11,
@@ -9424,7 +10196,309 @@ function ZaehlerFeld({ label, wert, busy, onChange }) {
   );
 }
 
-function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen, onNachComedy }) {
+/* ============================================================
+   TREFFER KORRIGIEREN
+
+   Zeigt die Werke, die zum Titel in Frage kommen — mit Poster, Jahr und
+   Art —, und laedt nach der Wahl Kennungen, Jahr, Regie, Laufzeit und
+   Episoden GENAU dieses Werks (siehe trefferKorrekturAenderung).
+   Bewertung, Zaehler, Daten, ein eigenes Poster und die Reihenfolge
+   bleiben, wie sie sind.
+   ============================================================ */
+function trefferQuelleText(treffer) {
+  const k = typeof treffer.quellId === "string" ? treffer.quellId : "";
+  if (k.startsWith("tvmaze:")) return "TVMaze";
+  if (k.startsWith("mal:")) return "MyAnimeList";
+  if (k.startsWith("tmdb:") || treffer.tmdbId) return "TMDB";
+  return "";
+}
+
+/** "2005 · Animation · Serie · TVMaze" — was die Zeile unter dem Titel zeigt. */
+function trefferZeileText(treffer, category) {
+  const teile = [];
+  if (typeof treffer.year === "number") teile.push(String(treffer.year));
+  if (treffer.animation === true) teile.push("Animation");
+  else if (treffer.animation === false) teile.push("Realfilm");
+  if (FILM_UND_SERIE.includes(category)) {
+    const art = medienartVon(category, treffer);
+    if (art) teile.push(art === "tv" ? "Serie" : "Film");
+  }
+  const quelle = trefferQuelleText(treffer);
+  if (quelle) teile.push(quelle);
+  return teile.join(" · ");
+}
+
+function TrefferKorrektur({ entry, category, onClose, onWaehlen }) {
+  const [suche, setSuche] = useState(entry.title);
+  const [treffer, setTreffer] = useState(null);
+  const [laedt, setLaedt] = useState(false);
+  const [fehler, setFehler] = useState("");
+  const [waehlt, setWaehlt] = useState(null);
+  const eigene = kennungenVon(entry);
+
+  async function suchen(text) {
+    const t = (text || "").trim();
+    if (!t) return;
+    setLaedt(true);
+    setFehler("");
+    try {
+      setTreffer(await api.searchTitles(t, category));
+    } catch (e) {
+      setFehler("Suche fehlgeschlagen: " + e.message);
+      setTreffer([]);
+    } finally {
+      setLaedt(false);
+    }
+  }
+
+  useEffect(() => {
+    suchen(entry.title);
+    // Nur beim Oeffnen — danach sucht der Knopf.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function waehlen(t, i, schliessen) {
+    if (waehlt !== null) return;
+    setWaehlt(i);
+    setFehler("");
+    try {
+      await onWaehlen(t);
+      schliessen(onClose);
+    } catch (e) {
+      setFehler(e.message || "Nicht übernommen.");
+      setWaehlt(null);
+    }
+  }
+
+  return (
+    <BottomSheet title="Treffer korrigieren" onClose={onClose}>
+      {(schliessen) => (
+        <div>
+          <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 12 }}>
+            Welches Werk ist „{entry.title}“? Danach werden Jahr, {supportsSeasons(category) ? "Ersteller" : "Regie"},
+            Laufzeit und Episoden neu geladen. Bewertung, Zähler, Daten, eigenes Poster und Reihenfolge bleiben.
+          </div>
+          <form
+            onSubmit={(e) => { e.preventDefault(); suchen(suche); }}
+            style={{ display: "flex", gap: 8, marginBottom: 12 }}
+          >
+            <input
+              value={suche}
+              onChange={(e) => setSuche(e.target.value)}
+              aria-label="Titel suchen"
+              style={{
+                flex: 1, minWidth: 0, boxSizing: "border-box", padding: "10px 12px", fontSize: 14,
+                background: "var(--surface-2, #141416)", color: "var(--text, #EDEAE3)",
+                border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", fontFamily: "inherit",
+              }}
+            />
+            <button
+              type="submit"
+              disabled={laedt}
+              style={{
+                padding: "10px 14px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
+                border: "none", borderRadius: "var(--r8, 8px)", whiteSpace: "nowrap",
+              }}
+            >
+              Suchen
+            </button>
+          </form>
+          {fehler && <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
+          {laedt && <div style={{ fontSize: 13, color: "var(--text-muted, #77746c)", padding: "10px 0" }}>Suche läuft …</div>}
+          {!laedt && treffer && treffer.length === 0 && (
+            <div style={{ fontSize: 13, color: "var(--text-muted, #77746c)", padding: "10px 0" }}>Keine Treffer.</div>
+          )}
+          {!laedt && treffer && treffer.map((t, i) => {
+            const aktuell = kennungenVon(t).some((k) => eigene.includes(k));
+            const ohneKennung = !kennungFuerDetails(t);
+            return (
+              <button
+                key={(t.quellId || t.title) + "_" + i}
+                type="button"
+                disabled={ohneKennung || waehlt !== null}
+                onClick={() => waehlen(t, i, schliessen)}
+                style={{
+                  display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box",
+                  textAlign: "left", padding: "10px 8px", marginBottom: 6, fontFamily: "inherit",
+                  background: aktuell ? "var(--surface, #1D1D21)" : "transparent",
+                  border: "1px solid " + (aktuell ? "var(--border-strong, #33333a)" : "var(--border, #2A2A2E)"),
+                  borderRadius: "var(--r8, 8px)", color: "var(--text, #EDEAE3)",
+                  cursor: ohneKennung || waehlt !== null ? "default" : "pointer", opacity: ohneKennung ? 0.5 : 1,
+                }}
+              >
+                <Poster url={t.poster} title={t.title} size={38} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>{t.title}</span>
+                  <span style={{ display: "block", fontSize: 12, color: "var(--text-dim, #9A968C)", marginTop: 2 }}>
+                    {trefferZeileText(t, category) || "ohne Angaben"}
+                  </span>
+                </span>
+                <span style={{ flexShrink: 0, fontSize: 11.5, color: "var(--text-muted, #77746c)", whiteSpace: "nowrap" }}>
+                  {waehlt === i ? "Lädt …" : aktuell ? "aktuell" : ohneKennung ? "ohne Kennung" : ""}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </BottomSheet>
+  );
+}
+
+/* ============================================================
+   ZUORDNUNGEN PRUEFEN (Daten-Panel)
+
+   Geht den Bestand durch und listet Eintraege, deren Angaben nicht zu
+   dem Werk passen, auf das ihre Kennung zeigt: Jahr, Regie bzw.
+   Ersteller, Art (Realfilm in Anime oder Cartoons), Folgenzahl. Ohne
+   Kennung fragt es die Titelsuche mit Jahr und Regie und meldet, wenn
+   die keine eindeutige Antwort kennt. Dazu doppelte Eintraege je
+   Kategorie. Es aendert selbst NICHTS — jeder Fund fuehrt zu
+   "Treffer korrigieren".
+   ============================================================ */
+const PRUEF_PAUSE_MS = 250;
+
+function ZuordnungenPruefen({ items, onKorrigieren }) {
+  const [lauf, setLauf] = useState(null); // { fertig, gesamt } solange es laeuft
+  const [ergebnis, setErgebnis] = useState(null); // { funde, doppelte, geprueft, ohneAntwort }
+  const halt = useRef(false);
+  useEffect(() => () => { halt.current = true; }, []);
+
+  async function starten() {
+    halt.current = false;
+    const liste = [];
+    for (const cat of CATEGORY_KEYS) {
+      if (!unterstuetztAngaben(cat)) continue;
+      for (const e of items[cat] || []) liste.push({ cat, e });
+    }
+    const doppelte = [];
+    for (const cat of CATEGORY_KEYS) {
+      for (const gruppe of doppelteEintraege(items[cat] || [])) doppelte.push({ cat, gruppe });
+    }
+    const funde = [];
+    let ohneAntwort = 0;
+    setErgebnis(null);
+    setLauf({ fertig: 0, gesamt: liste.length });
+    for (let i = 0; i < liste.length; i++) {
+      if (halt.current) break;
+      const { cat, e } = liste[i];
+      try {
+        const k = kennungFuerDetails(e);
+        if (k) {
+          const werk = await api.werkZuKennung(k, cat, true);
+          if (!werk) ohneAntwort++;
+          else {
+            const gruende = zuordnungAbweichungen(e, cat, werk);
+            if (gruende.length) funde.push({ cat, e, gruende });
+          }
+        } else {
+          const g = await api.findMedia(e.title, cat, true, medienartVon(cat, e), e.releaseYear, e.director);
+          if (!g) ohneAntwort++;
+          else if (g.unsicher) funde.push({ cat, e, gruende: [{ code: g.grund || "unklar", text: unsicherText(g.grund) }] });
+          else if (!antwortVerwendbar(e, g)) funde.push({ cat, e, gruende: [{ code: "jahr", text: "Kein Treffer mit passendem Jahr" }] });
+        }
+      } catch (err) {
+        ohneAntwort++;
+      }
+      setLauf({ fertig: i + 1, gesamt: liste.length });
+      await warte(PRUEF_PAUSE_MS);
+    }
+    setLauf(null);
+    setErgebnis({ funde, doppelte, geprueft: liste.length, ohneAntwort, angehalten: halt.current });
+  }
+
+  const knopf = {
+    width: "100%", padding: "12px", borderRadius: "var(--r8, 8px)", fontSize: 14,
+    background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+    border: "1px solid var(--accent, var(--app-accent, #C9A227))", cursor: "pointer", fontWeight: 600, fontFamily: "inherit",
+  };
+  const klein = { fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 8, lineHeight: 1.5 };
+  const geaendert = (e) => {
+    const jetzt = (items[e.category] || []).find((x) => x.id === e.id);
+    return !jetzt || jetzt.releaseYear !== e.releaseYear || jetzt.director !== e.director || jetzt.quellId !== e.quellId || jetzt.tmdbId !== e.tmdbId;
+  };
+
+  return (
+    <div>
+      {lauf ? (
+        <>
+          <button type="button" onClick={() => { halt.current = true; }} style={knopf}>Anhalten</button>
+          <div style={klein}>Prüfe {lauf.fertig} von {lauf.gesamt} …</div>
+        </>
+      ) : (
+        <>
+          <button type="button" onClick={starten} style={knopf}>Zuordnungen prüfen</button>
+          <div style={klein}>
+            Sucht Einträge, deren Jahr, {"Regie/Ersteller"} oder Typ nicht zum zugeordneten Werk passt, und
+            doppelte Einträge. Ändert selbst nichts.
+          </div>
+        </>
+      )}
+      {ergebnis && (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginBottom: 8 }}>
+            {ergebnis.angehalten ? "Angehalten. " : ""}
+            {ergebnis.funde.length === 0
+              ? "Keine auffälligen Zuordnungen."
+              : ergebnis.funde.length + (ergebnis.funde.length === 1 ? " auffälliger Eintrag:" : " auffällige Einträge:")}
+            {ergebnis.ohneAntwort ? " " + ergebnis.ohneAntwort + " ohne Antwort der Quellen." : ""}
+          </div>
+          {ergebnis.funde.map(({ cat, e, gruende }) => {
+            const kat = CATEGORIES.find((c) => c.key === cat);
+            const erledigt = geaendert({ ...e, category: cat });
+            return (
+              <div key={e.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--line, #232326)" }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text, #EDEAE3)", overflowWrap: "anywhere" }}>
+                  {e.title}
+                  <span style={{ fontWeight: 400, color: "var(--text-muted, #77746c)", fontSize: 12 }}>
+                    {" · " + (kat ? kat.label : cat)}{typeof e.releaseYear === "number" ? " · " + e.releaseYear : ""}{e.director ? " · " + e.director : ""}
+                  </span>
+                </div>
+                {gruende.map((g) => (
+                  <div key={g.code} style={{ fontSize: 12, color: "var(--danger, #d9736a)", marginTop: 3 }}>{g.text}</div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => onKorrigieren(cat, e.id)}
+                  style={{
+                    marginTop: 6, padding: "6px 10px", fontSize: 12.5, fontFamily: "inherit", cursor: "pointer",
+                    background: "transparent", color: "var(--text-dim, #9A968C)",
+                    border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r6, 6px)",
+                  }}
+                >
+                  {erledigt ? "✓ geändert · Treffer korrigieren" : "Treffer korrigieren"}
+                </button>
+              </div>
+            );
+          })}
+          {ergebnis.doppelte.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginBottom: 6 }}>
+                Doppelt vorhanden (nichts wird gelöscht — entfernen über „···“ in der Liste):
+              </div>
+              {ergebnis.doppelte.map(({ cat, gruppe }) => {
+                const kat = CATEGORIES.find((c) => c.key === cat);
+                return (
+                  <div key={gruppe[0].id} style={{ fontSize: 12.5, color: "var(--text, #EDEAE3)", padding: "6px 0", borderBottom: "1px solid var(--line, #232326)" }}>
+                    <b style={{ fontWeight: 600 }}>{gruppe[0].title}</b>
+                    <span style={{ color: "var(--text-muted, #77746c)" }}>
+                      {" · " + (kat ? kat.label : cat) + " · " + gruppe.length + "× ("}
+                      {gruppe.map((x) => (istVorgemerkt(x) ? (istAmSchauen(x) ? "am Schauen" : "Watchlist") : "bewertet") + (x.createdAt ? ", " + hinzugefuegtKurz(x.createdAt) : "")).join("; ")}
+                      {")"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen, onNachComedy, onTrefferKorrigieren }) {
   const criteria = criteriaFor(category);
   const criteriaScore = entryCriteriaScore(entry, category);
   const staffeln = hasSeasons(entry) ? entry.seasons : null;
@@ -9799,6 +10873,23 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
             </button>
           </div>
         )}
+        {/* Ebenso unauffaellig: das richtige Werk waehlen, wenn Jahr,
+            Regie oder Laufzeit zu einem anderen gleichen Namens
+            gehoeren (siehe TrefferKorrektur). */}
+        {onTrefferKorrigieren && zeigtAngaben && (
+          <div style={{ textAlign: "center", marginTop: onNachComedy && NACH_COMEDY_AUS.includes(category) ? 0 : 14 }}>
+            <button
+              onClick={onTrefferKorrigieren}
+              disabled={busy}
+              style={{
+                background: "transparent", border: "none", color: "var(--text-muted, #77746c)", fontSize: 12.5,
+                cursor: busy ? "default" : "pointer", padding: "6px 8px", fontFamily: "inherit",
+              }}
+            >
+              Treffer korrigieren
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -9951,7 +11042,7 @@ function useKlebeFlaeche(ref, oben, aktiv = true) {
    waere diese Flaeche ein Rechteck ueber dem Hintergrund: dort ist sie
    in Ruhe durchsichtig und wird erst beim Festkleben zu einer Leiste
    ueber die volle Breite (useKlebeFlaeche, index.html). */
-function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
+function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef, wischbar = false }) {
   const bereiche = statsBereiche(kategorien);
   const alle = statsIstAlle(auswahl, kategorien);
   useKlebeFlaeche(messRef, 0);
@@ -9966,15 +11057,24 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
         padding: "12px 0 10px", marginBottom: 18,
       }}
     >
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {/* Am Handy eine wischbare Zeile bis an den Rand (ausser in
+          Klassisch/Klassisch, das bleibt, wie es war). */}
+      <div
+        className={"stat-chips" + (wischbar ? " wisch-reihe stat-chips-wisch" : "")}
+        style={wischbar
+          ? { display: "flex", gap: 6, flexWrap: "nowrap", overflowX: "auto" }
+          : { display: "flex", gap: 6, flexWrap: "wrap" }}
+      >
         {bereiche.map((b) => {
           const aktiv = b.key === "all" ? alle : !alle && auswahl.has(b.key);
-          const farbe = b.key === "all" ? "#C9A227" : accentFor(b.key);
+          // "Alle" in der Akzentfarbe des Designs (Klassisch: Gold wie bisher).
+          const farbe = accentFor(b.key === "all" ? null : b.key);
           return (
             <button
               key={b.key}
               onClick={() => onUmschalten(b.key)}
               aria-pressed={aktiv}
+              className="stat-chip"
               style={{
                 padding: "9px 14px", borderRadius: "var(--r6, 6px)", fontSize: 13, cursor: "pointer",
                 background: aktiv ? farbe : "transparent",
@@ -9982,6 +11082,7 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
                 border: "1px solid " + (aktiv ? farbe : "var(--border-strong, #33333a)"),
                 fontWeight: aktiv ? 700 : 400,
                 fontFamily: "inherit",
+                ...(wischbar ? { flexShrink: 0, whiteSpace: "nowrap" } : null),
               }}
             >
               {b.label}
@@ -10482,7 +11583,8 @@ function DesignVorschau({ v }) {
   );
 }
 
-function DesignEinstellung({ wahl, onAendern }) {
+function DesignEinstellung({ wahl, onAendern, kopfbilder = null, kopfbildWahl = null, onKopfbildAendern = null }) {
+  const d = DESIGN_NACH_KEY[wahl] || DESIGNS[0];
   return (
     <div>
       <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 12 }}>
@@ -10512,6 +11614,95 @@ function DesignEinstellung({ wahl, onAendern }) {
           );
         })}
       </div>
+      {onKopfbildAendern && (
+        d.kopf ? (
+          <DesignKopfbildWahl design={d} wahl={kopfbildWahl} bilder={kopfbilder || []} onAendern={onKopfbildAendern} />
+        ) : (
+          <div style={{ fontSize: 11.5, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginTop: 12 }}>
+            {d.label} zeigt oben alle Bilder der Kopfbild-Liste im Wechsel.
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+/* Kopfbild eines Themen-Designs: das Bild des Designs (Vorgabe) oder
+   eine eigene Auswahl aus der Kopfbild-Liste. Mehrere gewaehlte Bilder
+   wechseln sich ab wie bisher. Gespeichert je Design
+   (DESIGN_KOPFBILDER_SCHLUESSEL) und mit im Backup. */
+function DesignKopfbildWahl({ design, wahl, bilder, onAendern }) {
+  const eigen = !!(wahl && wahl.art === "eigen");
+  const gewaehlt = new Set((wahl && wahl.bilder) || []);
+  const inListe = bilder.filter((b) => gewaehlt.has(b.url)).length;
+  const setzen = (art, liste) => onAendern(design.key, { art, bilder: liste });
+  const umschalten = (url) => {
+    const liste = [...gewaehlt];
+    setzen("eigen", gewaehlt.has(url) ? liste.filter((u) => u !== url) : [...liste, url]);
+  };
+  const wahlKnopf = (an) => ({
+    flex: 1, padding: "9px 10px", borderRadius: "var(--r8, 8px)", cursor: "pointer", fontFamily: "inherit",
+    fontSize: 13, fontWeight: 700, minHeight: 40,
+    background: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--surface-2, #141416)",
+    color: an ? "var(--on-accent, #0b0b0c)" : "var(--text, #EDEAE3)",
+    border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+  });
+  return (
+    <div style={{ marginTop: 16 }}>
+      <div style={{ fontSize: 13, fontWeight: 700, color: "var(--text, #EDEAE3)", marginBottom: 8 }}>Kopfbild für {design.label}</div>
+      <div role="radiogroup" aria-label={"Kopfbild für " + design.label} style={{ display: "flex", gap: 8 }}>
+        <button type="button" role="radio" aria-checked={!eigen} onClick={() => setzen("design", [...gewaehlt])} style={wahlKnopf(!eigen)}>
+          Bild des Designs
+        </button>
+        <button type="button" role="radio" aria-checked={eigen} onClick={() => setzen("eigen", [...gewaehlt])} style={wahlKnopf(eigen)}>
+          Eigene Bilder
+        </button>
+      </div>
+      {eigen && (
+        bilder.length === 0 ? (
+          <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", lineHeight: 1.5, marginTop: 10 }}>
+            Die Kopfbild-Liste ist leer. Bilder kommen unter „Export &amp; Backup“ → „Bilder im Kopfbereich“ dazu;
+            bis dahin zeigt der Kopf das Bild des Designs.
+          </div>
+        ) : (
+          <>
+            <div style={{ fontSize: 12, color: "var(--text-muted, #77746c)", lineHeight: 1.5, margin: "10px 0 8px" }}>
+              {inListe === 0
+                ? "Noch kein Bild gewählt — bis dahin zeigt der Kopf das Bild des Designs."
+                : inListe === 1
+                  ? "1 Bild gewählt."
+                  : inListe + " Bilder gewählt — sie wechseln sich ab."}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(92px, 1fr))", gap: 6 }}>
+              {bilder.map((b, i) => {
+                const an = gewaehlt.has(b.url);
+                return (
+                  <button
+                    key={b.id || b.url}
+                    type="button"
+                    aria-pressed={an}
+                    aria-label={"Kopfbild " + (i + 1) + (an ? ", gewählt" : "")}
+                    onClick={() => umschalten(b.url)}
+                    style={{
+                      position: "relative", padding: 0, cursor: "pointer", aspectRatio: "16 / 9", overflow: "hidden",
+                      borderRadius: "var(--r8, 8px)", background: "var(--surface-2, #141416)",
+                      border: "2px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "transparent"),
+                    }}
+                  >
+                    <img src={b.url} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: an ? 1 : 0.72 }} />
+                    {an && (
+                      <span aria-hidden="true" style={{
+                        position: "absolute", top: 4, right: 4, width: 20, height: 20, borderRadius: "50%", display: "grid", placeItems: "center",
+                        background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #0b0b0c)", fontSize: 12, fontWeight: 800,
+                      }}>✓</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )
+      )}
     </div>
   );
 }
@@ -11439,7 +12630,7 @@ function RueckblickZeile({ label, wert, zusatz, zusatzFarbe, letzte }) {
   );
 }
 
-function StatsPage({ ranked, watchlist, onOeffnen }) {
+function StatsPage({ ranked, watchlist, onOeffnen, wischbar = false }) {
   /* Endnoten in den Kennzahlen: als Sterne, wenn so eingestellt —
      die genaue Zahl steht dann klein darunter. */
   const sterneAnzeige = useSterneAnzeige();
@@ -11566,6 +12757,7 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
         auswahl={auswahl}
         onUmschalten={(key) => setAuswahl((alt) => statsAuswahlUmschalten(alt, key))}
         messRef={auswahlRef}
+        wischbar={wischbar}
       />
 
       <StatsAbschnitt
@@ -14204,22 +15396,6 @@ function xpAusBestand(items) {
   return bewertet * XP_PRO_BEWERTUNG;
 }
 
-/* Schild — Zeichen der Stufe Bronze und Rueckfall fuer jede Stufe
-   ohne eigenes Zeichen. Wie die uebrigen Symbole der App eine reine
-   Strichzeichnung, die ihre Farbe vom Umfeld erbt. */
-function IconSchild({ groesse = 18 }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      style={{ ...symbolBasis, width: groesse, height: groesse }}
-      aria-hidden="true"
-      focusable="false"
-    >
-      <path d="M12 3.2l7 2.5v5.2c0 4.3-2.9 8.1-7 9.2-4.1-1.1-7-4.9-7-9.2V5.7l7-2.5Z" />
-    </svg>
-  );
-}
-
 /* Haekchen fuer erreichte Stufen. */
 function IconHaken({ groesse = 18 }) {
   return (
@@ -14249,117 +15425,140 @@ function IconSchloss({ groesse = 18 }) {
   );
 }
 
-/* ------------------------------------------------------------
-   Ein eigenes Zeichen je Stufe.
+/* ============================================================
+   RANG-SCHILD — ein Sechseck-Schild fuer alle acht Stufen
 
-   Bis hierher trugen alle acht Stufen dasselbe Schild und
-   unterschieden sich allein in der Farbe — auf dem Chip unter dem
-   Titel war die Stufe damit nur am Namen zu erkennen. Jede Stufe
-   bekommt jetzt ihr eigenes Symbol, das mit ihr aufsteigt:
-   Muenze, Schild, Stern, Barren, Krone, Edelstein, Raute, Pokal.
-   Den Pokal gibt es schon (IconPokal, Turniersieger) — er wird hier
-   benutzt, nicht ein zweites Mal gezeichnet.
+   Dieselbe Grundform in jeder Stufe (Pfad des Prototyps,
+   viewBox 0 0 24 27), gefuellt mit dem Verlauf der Stufe. Was die
+   Stufen unterscheidet, kommt dazu:
+     Kupfer 1 Winkel, Bronze 2, Silber 3;
+     ab Gold ein feiner Rahmen (Gold: Rahmen und 3 Winkel);
+     Platin: Stern und zwei Punkte an den Rahmenseiten;
+     Smaragd: dazu ein Stein oben;
+     Diamant: dazu Lorbeerboegen unten;
+     Champion: dazu eine Krone oben (der Stein sitzt in ihr).
+   Die Zeichen stehen hell mit dunkler Kante da — so bleiben sie auf
+   hellen wie dunklen Stufen und Designs lesbar.
+   ============================================================ */
+const RANG_SCHILD_PFAD = "M12 1 23 7v13l-11 6L1 20V7z";
+const RANG_STERN_PFAD = "m12 7 2 4.5 5 .5-3.700 3.300 1.100 4.900L12 17.600 7.600 20.200l1.100-4.900L5 12l5-.5z";
+const RANG_SCHILDE = {
+  kupfer: { verlauf: ["#e0a077", "#9a5a33"], winkel: 1 },
+  bronze: { verlauf: ["#cf9257", "#7b4a20"], winkel: 2 },
+  silber: { verlauf: ["#f2f4f6", "#909aa3"], winkel: 3 },
+  gold: { verlauf: ["#ffe9a3", "#c08f1e"], winkel: 3, rahmen: true },
+  platin: { verlauf: ["#eafaff", "#74b9cc"], rahmen: true, stern: true },
+  smaragd: { verlauf: ["#6fe3a5", "#14764a"], rahmen: true, stern: true, stein: true },
+  diamant: { verlauf: ["#e2d1ff", "#6f42b8"], rahmen: true, stern: true, stein: true, lorbeer: true },
+  champion: { verlauf: ["#ff9b7d", "#9b1616"], rahmen: true, stern: true, stein: true, lorbeer: true, krone: true },
+};
+/* Eine Stufe ohne Eintrag (kommt spaeter eine dazu) traegt das
+   schlichte Schild in ihrer Rangfarbe. */
+const RANG_SCHILD_LEER = { verlauf: null };
 
-   Es bleiben reine Strichzeichnungen wie die uebrigen Symbole der
-   App (symbolBasis): kein Fuellen, Farbe kommt vom Umfeld. Damit
-   traegt jedes Zeichen weiterhin die Rangfarbe, ohne dass hier eine
-   Farbe steht.
-   ------------------------------------------------------------ */
+/* "#rrggbb" um `anteil` Richtung Weiss. */
+function rangAufhellen(hex, anteil) {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const kanal = (v) => Math.round(v + (255 - v) * anteil).toString(16).padStart(2, "0");
+  return "#" + kanal(n >> 16) + kanal((n >> 8) & 255) + kanal(n & 255);
+}
 
-/* Huelle fuer die Rang-Zeichen — spart acht Mal dasselbe Geruest. */
-function RangSymbol({ groesse = 18, children }) {
+/* Hoehe der Winkel je Anzahl (obere Spitze). */
+const RANG_WINKEL_Y = { 1: [12.8], 2: [10.4, 15.6], 3: [8.6, 13.1, 17.6] };
+
+/**
+ * Das Schild einer Stufe. `groesse` ist die Hoehe des Schildes selbst
+ * (Breite 24/27 davon); Stein, Krone und Lorbeer ragen darueber
+ * hinaus, ohne den Platz im Fluss zu vergroessern (negative Raender).
+ */
+function RangIcon({ stufe, groesse = 18 }) {
+  const roh = useId();
+  const art = (stufe && RANG_SCHILDE[stufe.key]) || RANG_SCHILD_LEER;
+  const id = "rang-verlauf-" + ((stufe && RANG_SCHILDE[stufe.key] && stufe.key) || "x") + "-" + roh.replace(/[^a-zA-Z0-9_-]/g, "");
+  const farbe = (stufe && stufe.farbe) || "#9A968C";
+  const [hell, dunkel] = art.verlauf || [mitDeckkraft(farbe, 0.9), farbe];
+  const s = groesse / 27;
+  const kante = { stroke: dunkel, strokeLinejoin: "round", strokeLinecap: "round" };
+  // Die Winkel etwas heller als der Rand — auf Kupfer und Bronze
+  // staende der helle Verlaufston sonst zu nah am Grund.
+  const licht = rangAufhellen(hell, 0.45);
+  const winkel = (RANG_WINKEL_Y[art.winkel] || []).map((y) => {
+    const halb = art.rahmen ? 4.4 : 5;
+    return "M" + (12 - halb) + " " + (y + 3) + " L12 " + y + " L" + (12 + halb) + " " + (y + 3);
+  });
   return (
     <svg
-      viewBox="0 0 24 24"
-      style={{ ...symbolBasis, width: groesse, height: groesse }}
+      className="rang-schild"
+      viewBox="-1.5 -6 27 35.5"
       aria-hidden="true"
       focusable="false"
+      style={{
+        display: "block", flexShrink: 0, width: 27 * s, height: 35.5 * s,
+        // Im Fluss zaehlt nur das Schild (x 0–24, y 0–27 der Zeichnung).
+        marginTop: -6 * s, marginBottom: -2.5 * s, marginLeft: -1.5 * s, marginRight: -1.5 * s,
+      }}
     >
-      {children}
+      <defs>
+        <linearGradient id={id} x1="0" y1="0" x2="0.35" y2="1">
+          <stop offset="0" stopColor={hell} />
+          <stop offset="1" stopColor={dunkel} />
+        </linearGradient>
+      </defs>
+      {art.lorbeer && (
+        <g fill="none" {...kante}>
+          <path d="M10.4 27.9Q3.2 26.9 0.6 19.6M13.6 27.9Q20.8 26.9 23.4 19.6" strokeWidth="2.8" />
+          <path d="M10.4 27.9Q3.2 26.9 0.6 19.6M13.6 27.9Q20.8 26.9 23.4 19.6" stroke={hell} strokeWidth="1.3" />
+          <g fill={hell} strokeWidth="0.6">
+            <ellipse cx="4.6" cy="25.3" rx="1.7" ry="0.8" transform="rotate(-35 4.6 25.3)" />
+            <ellipse cx="1.9" cy="22.4" rx="1.6" ry="0.75" transform="rotate(-62 1.9 22.4)" />
+            <ellipse cx="19.4" cy="25.3" rx="1.7" ry="0.8" transform="rotate(35 19.4 25.3)" />
+            <ellipse cx="22.1" cy="22.4" rx="1.6" ry="0.75" transform="rotate(62 22.1 22.4)" />
+          </g>
+        </g>
+      )}
+      <path d={RANG_SCHILD_PFAD} fill="none" {...kante} strokeWidth="3" />
+      <path d={RANG_SCHILD_PFAD} fill={"url(#" + id + ")"} stroke={hell} strokeWidth="1.6" strokeLinejoin="round" />
+      {art.rahmen && (
+        <path d="M12 3.9 20.5 8.6v10.2L12 23.5 3.5 18.8V8.6z" fill="none" stroke={hell} strokeWidth="0.9" strokeLinejoin="round" opacity="0.9" />
+      )}
+      {winkel.length > 0 && (
+        <g fill="none" strokeLinejoin="round" strokeLinecap="round">
+          {winkel.map((d) => <path key={"a" + d} d={d} stroke={dunkel} strokeWidth="3.3" />)}
+          {winkel.map((d) => <path key={"b" + d} d={d} stroke={licht} strokeWidth="1.9" />)}
+        </g>
+      )}
+      {art.stern && (
+        <>
+          <path d={RANG_STERN_PFAD} fill={hell} {...kante} strokeWidth="0.8" />
+          <circle cx="3.5" cy="13.7" r="1.35" fill={hell} {...kante} strokeWidth="0.7" />
+          <circle cx="20.5" cy="13.7" r="1.35" fill={hell} {...kante} strokeWidth="0.7" />
+        </>
+      )}
+      {art.krone && (
+        <path d="M6.6 2.7 5.7-3.5l3.5 2.6L12-4.7l2.8 3.8 3.5-2.6-.9 6.2z" fill={hell} {...kante} strokeWidth="0.9" />
+      )}
+      {art.stein && (
+        art.krone
+          ? <path d="M12-1.6 13.4.4 12 2.3 10.6.4z" fill={dunkel} stroke={hell} strokeWidth="0.6" strokeLinejoin="round" />
+          : <path d="M12-3.4 14.7-.4 12 2.7 9.3-.4z" fill={hell} {...kante} strokeWidth="0.9" />
+      )}
     </svg>
   );
 }
 
-/* Kupfer — Muenze. */
-function IconMuenze({ groesse = 18 }) {
+/* Das Schild `groesse` hoch, im Fluss aber nur `fluss` hoch (die
+   Hoehe des frueheren Zeichens): so bleiben Hoehe und Grundlinie von
+   Chip und Leiterzeile — und damit alles um sie herum — wo sie waren. */
+function RangSchildImFluss({ stufe, groesse, fluss }) {
   return (
-    <RangSymbol groesse={groesse}>
-      <circle cx="12" cy="12" r="8.2" />
-      <circle cx="12" cy="12" r="3.4" />
-    </RangSymbol>
+    <span style={{ position: "relative", display: "block", flexShrink: 0, width: groesse * 24 / 27, height: fluss }}>
+      <span style={{ position: "absolute", left: 0, top: (fluss - groesse) / 2 }}>
+        <RangIcon stufe={stufe} groesse={groesse} />
+      </span>
+    </span>
   );
-}
-
-/* Silber — Stern. */
-function IconStern({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8-5.2-2.75-5.2 2.75 1-5.8-4.2-4.1 5.8-.85L12 3.6Z" />
-    </RangSymbol>
-  );
-}
-
-/* Gold — Barren. */
-function IconBarren({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M3.4 18.8h17.2l-3.4-8.4H6.8L3.4 18.8Z" />
-      <path d="M6.8 10.4l2-5.2h6.4l2 5.2" />
-    </RangSymbol>
-  );
-}
-
-/* Platin — Krone. */
-function IconKrone({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M5.4 17.6l-1.5-9.2 4.6 3.5L12 5.6l3.5 6.3 4.6-3.5-1.5 9.2H5.4Z" />
-      <path d="M5.9 20.2h12.2" />
-    </RangSymbol>
-  );
-}
-
-/* Smaragd — geschliffener Stein: Krone, Rundiste, zwei Facetten. */
-function IconEdelstein({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M8.2 4.6h7.6L19 9.7 12 19.6 5 9.7l3.2-5.1Z" />
-      <path d="M5 9.7h14" />
-      <path d="M9.5 9.7L12 4.6l2.5 5.1" />
-    </RangSymbol>
-  );
-}
-
-/* Diamant — Raute mit Tafel. Spitze Ecken, damit sie sich vom
-   geschliffenen Stein der Stufe darunter klar unterscheidet. */
-function IconRaute({ groesse = 18 }) {
-  return (
-    <RangSymbol groesse={groesse}>
-      <path d="M12 3.2 20.8 12 12 20.8 3.2 12 12 3.2Z" />
-      <path d="M12 8.4 15.6 12 12 15.6 8.4 12 12 8.4Z" />
-    </RangSymbol>
-  );
-}
-
-/* Welches Zeichen zu welcher Stufe gehoert. Der Schluessel ist der
-   der Stufe (RAENGE) — kommt spaeter eine dazu, ohne dass hier ein
-   Zeichen hinterlegt wird, traegt sie das Schild wie bisher. */
-const RANG_ICONS = {
-  kupfer: IconMuenze,
-  bronze: IconSchild,
-  silber: IconStern,
-  gold: IconBarren,
-  platin: IconKrone,
-  smaragd: IconEdelstein,
-  diamant: IconRaute,
-  // Champion — derselbe Pokal wie beim Turniersieger.
-  champion: IconPokal,
-};
-
-/* Das Zeichen einer Stufe. Ohne hinterlegtes Zeichen das Schild. */
-function RangIcon({ stufe, groesse = 18 }) {
-  const Zeichen = (stufe && RANG_ICONS[stufe.key]) || IconSchild;
-  return <Zeichen groesse={groesse} />;
 }
 
 /* Der Rang unter dem Titel: Zeichen und Name in der Rangfarbe. */
@@ -14370,6 +15569,7 @@ function RangChip({ xp, onClick, stil }) {
       onClick={onClick}
       title="Dein Rang"
       aria-label={"Dein Rang: " + rang.name + " — Übersicht öffnen"}
+      className="rang-chip"
       style={{
         display: "inline-flex", alignItems: "center", gap: 7,
         marginTop: 10, padding: "5px 12px 5px 10px", borderRadius: 999,
@@ -14380,7 +15580,7 @@ function RangChip({ xp, onClick, stil }) {
         ...stil,
       }}
     >
-      <RangIcon stufe={rang} groesse={14} />
+      <RangSchildImFluss stufe={rang} groesse={17} fluss={14} />
       {rang.name}
     </button>
   );
@@ -14400,7 +15600,7 @@ function RangZeile({ stufe, platz, erreicht, aktuell }) {
       }}
     >
       <span style={{ color: stufe.farbe, display: "flex", flexShrink: 0 }}>
-        <RangIcon stufe={stufe} groesse={16} />
+        <RangSchildImFluss stufe={stufe} groesse={20} fluss={16} />
       </span>
       <span
         style={{
@@ -14730,7 +15930,31 @@ const UNTERE_LEISTE_HOEHE = 58;
 /* Die feste Leiste unten (nur Regale, unter 960px).
    Sie liegt unter Blaettern und Detailansicht (zIndex 40 gegen 50 und
    100) und verschwindet bei offener Tastatur. */
-function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
+/* Das "+" der Leiste und der Kopf-Navigation: oeffnet "Neu
+   hinzufuegen" der aktuellen bzw. zuletzt gewaehlten Kategorie. */
+function PlusKnopf({ onClick, kategorieLabel, klein = false }) {
+  const g = klein ? 36 : 44;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="plus-knopf"
+      title={"Neu hinzufügen" + (kategorieLabel ? " · " + kategorieLabel : "")}
+      aria-label={"Neu hinzufügen" + (kategorieLabel ? " (" + kategorieLabel + ")" : "")}
+      style={{
+        width: g, height: g, flexShrink: 0, padding: 0, border: "none", borderRadius: "50%", cursor: "pointer",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: klein ? 18 : 22, height: klein ? 18 : 22, fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" }}>
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  );
+}
+
+function UntereLeiste({ aktiv, onWaehlen, versteckt, onPlus = null, plusLabel = "" }) {
   if (versteckt) return null;
   return (
     <nav
@@ -14748,14 +15972,22 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
       }}
     >
       <div style={{ display: "flex", maxWidth: 720, margin: "0 auto" }}>
-        {NAVIGATION_PUNKTE.map(({ key, label, Icon }) => {
+        {NAVIGATION_PUNKTE.map(({ key, label, Icon }, i) => {
           const an = aktiv === key;
           return (
+            <React.Fragment key={key}>
+            {/* Das "+" sitzt in der Mitte, zwischen Bibliothek und Statistik. */}
+            {onPlus && i === 2 && (
+              <div style={{ flex: "1 1 0", height: UNTERE_LEISTE_HOEHE, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <PlusKnopf onClick={onPlus} kategorieLabel={plusLabel} />
+              </div>
+            )}
             <button
               key={key}
               type="button"
               onClick={() => onWaehlen(key)}
               aria-current={an ? "page" : undefined}
+              className="leiste-knopf"
               style={{
                 flex: "1 1 0", height: UNTERE_LEISTE_HOEHE, background: "transparent", border: "none",
                 display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
@@ -14766,6 +15998,7 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
               <Icon />
               <span>{label}</span>
             </button>
+            </React.Fragment>
           );
         })}
       </div>
@@ -14774,9 +16007,9 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
 }
 
 /* Dieselben vier Punkte ab 960px oben im Kopf. */
-function KopfNavigation({ aktiv, onWaehlen }) {
+function KopfNavigation({ aktiv, onWaehlen, onPlus = null, plusLabel = "" }) {
   return (
-    <nav aria-label="Hauptnavigation" style={{ display: "flex", gap: 4 }}>
+    <nav aria-label="Hauptnavigation" className="kopf-navigation" style={{ display: "flex", alignItems: "center", gap: 4 }}>
       {NAVIGATION_PUNKTE.map(({ key, label }) => {
         const an = aktiv === key;
         return (
@@ -14796,6 +16029,11 @@ function KopfNavigation({ aktiv, onWaehlen }) {
           </button>
         );
       })}
+      {onPlus && (
+        <span style={{ marginLeft: 8, display: "inline-flex" }}>
+          <PlusKnopf onClick={onPlus} kategorieLabel={plusLabel} klein />
+        </span>
+      )}
     </nav>
   );
 }
@@ -14803,11 +16041,23 @@ function KopfNavigation({ aktiv, onWaehlen }) {
 /* Der kompakte Kopf von Regale: App-Name,
    Rang-Abzeichen und Minispiele. Statistik und Daten-Panel stehen in
    der Leiste. Er steht im Fluss, nicht klebend — der Statistik-Tab
-   haelt seine Auswahl selbst oben fest. */
-function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navigation }) {
+   haelt seine Auswahl selbst oben fest.
+
+   Auf Start und Statistik liegt der grosse Kopf unsichtbar darueber
+   (siehe useVersteckterKopf). Ist er aufgezogen ("offen"), steht der
+   Name schon dort: hier blendet er aus, und das Abzeichen rueckt an
+   seine Stelle — nur mit transform und opacity, die Hoehe bleibt. */
+function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navigation, offen = false }) {
+  const kopfRef = useRef(null);
+  const nameRef = useRef(null);
+  useLayoutEffect(() => {
+    const kopf = kopfRef.current, name = nameRef.current;
+    if (kopf && name) kopf.style.setProperty("--name-platz", name.offsetWidth + 12 + "px");
+  });
   return (
     <header
-      className="kompakt-kopf"
+      ref={kopfRef}
+      className={"kompakt-kopf" + (offen ? " offen" : "")}
       style={{
         background: "var(--sheet, var(--bg, #17171A))",
         borderBottom: "1px solid var(--line, #232326)",
@@ -14825,6 +16075,8 @@ function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navig
             ein einzelnes Wort, das breiter ist als der ganze Platz,
             bricht notfalls innerhalb um. */}
         <div
+          ref={nameRef}
+          className="kompakt-name"
           style={{
             fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 15,
             lineHeight: 1.08, minWidth: 0, flex: "0 1 auto", overflowWrap: "anywhere",
@@ -14834,7 +16086,7 @@ function KompaktKopf({ xp, geladen, onRang, minispieleAktiv, onMinispiele, navig
             <span key={i} style={{ display: "block" }}>{zeile}</span>
           ))}
         </div>
-        <div style={{ flexShrink: 0 }}>
+        <div className="kompakt-rang" style={{ flexShrink: 0 }}>
           {geladen ? (
             <RangChip xp={xp} onClick={onRang} stil={{ marginTop: 0 }} />
           ) : (
@@ -14940,9 +16192,11 @@ function useZurueckGeste(aktiv, ebenen) {
 /* Die Scrollposition je Seite (Start, Bibliothek je Kategorie,
    Statistik, ...) — beim Zurueckkehren steht man wieder dort, wo man
    war. Nur fuer Layouts mit Startseite; Klassisch bleibt unberuehrt. */
-function useScrollJeSeite(aktiv, seite) {
+function useScrollJeSeite(aktiv, seite, zielFuer = null) {
   const positionen = useRef({});
   const aktuelle = useRef(seite);
+  const zielRef = useRef(zielFuer);
+  zielRef.current = zielFuer;
   useEffect(() => {
     if (!aktiv || typeof window === "undefined") return undefined;
     const merken = () => { positionen.current[aktuelle.current] = window.scrollY; };
@@ -14953,12 +16207,72 @@ function useScrollJeSeite(aktiv, seite) {
     if (!aktiv || typeof window === "undefined") { aktuelle.current = seite; return; }
     if (aktuelle.current === seite) return;
     aktuelle.current = seite;
-    const ziel = positionen.current[seite] || 0;
+    // Eine feste Stelle (schmale Ansicht von Start und Statistik) geht vor.
+    const fest = zielRef.current ? zielRef.current(seite) : null;
+    const ziel = typeof fest === "number" ? fest : positionen.current[seite] || 0;
     window.scrollTo(0, ziel);
     // Der Inhalt baut sich womoeglich erst im naechsten Bild auf.
     const bild = requestAnimationFrame(() => { if (aktuelle.current === seite) window.scrollTo(0, ziel); });
     return () => cancelAnimationFrame(bild);
   }, [aktiv, seite]);
+}
+
+/* Der versteckte grosse Kopf von Regale (Start und Statistik): Er
+   steht ueber dem schmalen Kopf, die Seite ist aber so weit gerollt,
+   dass nur der schmale zu sehen ist. Wer nach oben rollt, zieht ihn
+   auf; beim Loslassen rastet die Seite weich ein (scroll-snap
+   proximity auf der Wurzel, Klasse kopf-versteckt).
+
+   schmaleAnsicht() rollt genau an die Kante — aufgerufen aus einem
+   Layout-Effekt, also vor dem ersten Bild: der grosse Kopf blitzt
+   nie auf. Damit die Stelle auch bei kurzem Inhalt (Laden, leere
+   Sammlung) erreichbar ist, ist die Flaeche so lange mindestens
+   Bildschirm plus Kopf hoch (--versteckt-hoehe).
+
+   "offen": mehr als gut ein Viertel des grossen Kopfs ist zu sehen —
+   dann traegt er den Namen, und der schmale blendet seinen aus. */
+function useVersteckterKopf(aktiv, kopfRef, flaecheRef) {
+  const [offen, setOffen] = useState(false);
+  function hoehe() {
+    const k = kopfRef.current;
+    return k ? k.offsetHeight : 0;
+  }
+  function vorbereiten() {
+    const h = hoehe();
+    if (flaecheRef.current) flaecheRef.current.style.setProperty("--versteckt-hoehe", h + "px");
+    return h;
+  }
+  useLayoutEffect(() => {
+    if (typeof document === "undefined") return undefined;
+    document.documentElement.classList.toggle("kopf-versteckt", aktiv);
+    if (!aktiv) { setOffen(false); return undefined; }
+    vorbereiten();
+    const pruefen = () => {
+      const o = window.scrollY < hoehe() * 0.72;
+      setOffen((alt) => (alt === o ? alt : o));
+    };
+    window.addEventListener("scroll", pruefen, { passive: true });
+    let beobachter = null;
+    if (typeof ResizeObserver !== "undefined" && kopfRef.current) {
+      beobachter = new ResizeObserver(() => { vorbereiten(); pruefen(); });
+      beobachter.observe(kopfRef.current);
+    }
+    pruefen();
+    return () => {
+      window.removeEventListener("scroll", pruefen);
+      if (beobachter) beobachter.disconnect();
+      document.documentElement.classList.remove("kopf-versteckt");
+    };
+  }, [aktiv]);
+  /* An die Kante rollen; ruhig = ohne Bewegung (Seitenwechsel, Start). */
+  function schmaleAnsicht(ruhig = true) {
+    const h = vorbereiten();
+    if (typeof window === "undefined") return h;
+    const still = ruhig || (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    window.scrollTo({ top: h, behavior: still ? "auto" : "smooth" });
+    return h;
+  }
+  return { offen, schmaleAnsicht, vorbereiten };
 }
 
 /* ============================================================
@@ -14974,7 +16288,9 @@ function PosterNote({ score, gross = false }) {
   const text = unbewertet ? "–" : sterne ? String(sterneAusNote(score)) + "★" : gezeigt.toFixed(2);
   return (
     <span
+      className="note poster-note"
       style={{
+        "--note-farbe": unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         display: "inline-block",
         background: unbewertet ? "var(--border, #2A2A2E)" : scoreToColor(gezeigt),
         color: "var(--on-color, #faf7f0)",
@@ -15010,6 +16326,7 @@ function PosterFlaeche({ url, title, vorrang = false, children, stil }) {
   const mitBild = usable && !kaputt;
   return (
     <span
+      className={"poster-flaeche" + (mitBild ? "" : " poster-ohne-bild")}
       style={{
         position: "relative", display: "block", width: "100%", aspectRatio: "2 / 3",
         borderRadius: "var(--r6, 6px)", overflow: "hidden",
@@ -15075,6 +16392,7 @@ function RasterKachel({ eintrag, platz, vorrang, onOeffnen }) {
         </span>
         <span
           aria-hidden="true"
+          className={"raster-platz" + (podest ? " raster-podest" : "")}
           style={
             podest
               ? {
@@ -15089,7 +16407,7 @@ function RasterKachel({ eintrag, platz, vorrang, onOeffnen }) {
                 }
           }
         >
-          {platz}
+          {rangZahlText(platz, istThemenDesign(aktivesDesign) ? DESIGN_NACH_KEY[aktivesDesign].kopf.zahlen : null)}
         </span>
       </PosterFlaeche>
     </button>
@@ -15141,6 +16459,7 @@ function FortschrittBalken({ stand, farbe }) {
   const anteil = stand ? Math.min(1, stand.folge / stand.gesamt) : 0;
   return (
     <div
+      className="balken"
       style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "var(--border, #2A2A2E)", overflow: "hidden" }}
       role="progressbar"
       aria-valuenow={stand.folge}
@@ -15148,7 +16467,7 @@ function FortschrittBalken({ stand, farbe }) {
       aria-valuemax={stand.gesamt}
       aria-label={"Staffel " + stand.staffel}
     >
-      <div style={{ width: Math.round(anteil * 100) + "%", height: "100%", background: farbe }} />
+      <div className="balken-fuellung" style={{ width: Math.round(anteil * 100) + "%", height: "100%", background: farbe }} />
     </div>
   );
 }
@@ -15206,13 +16525,14 @@ function WeiterschauenFolie({ eintrag, kategorie, breit, onOeffnen }) {
       }}
     >
       {bild && (
-        <img src={bild} alt="" loading="lazy" decoding="async"
+        <img className="banner-bild" src={bild} alt="" loading="lazy" decoding="async"
           style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
       )}
       <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 16px 14px" }}>
-        <div style={{ ...MONO_KLEIN, color: farbe }}>Weiterschauen · {kategorie.label}</div>
+      <div className="banner-text" style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 16px 14px" }}>
+        <div className="banner-zeile" style={{ ...MONO_KLEIN, color: farbe }}>Weiterschauen · {kategorie.label}</div>
         <div
+          className="banner-titel"
           style={{
             fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, lineHeight: 1.15,
             marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
@@ -15224,7 +16544,7 @@ function WeiterschauenFolie({ eintrag, kategorie, breit, onOeffnen }) {
         {stand && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
             <FortschrittBalken stand={stand} farbe={farbe} />
-            <span style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>
+            <span className="banner-stand" style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>
               {fortschrittText(stand)}
             </span>
           </div>
@@ -15248,19 +16568,20 @@ function WeiterschauenBanner({ laufend, kopfbild, onOeffnen }) {
     const bild = kopfbild && isLikelyUrl(kopfbild) ? kopfbild : "";
     return (
       <div
+        className="banner-folie banner-leer"
         style={{
           position: "relative", height: "var(--banner-hoehe, 220px)", borderRadius: "var(--r12, 12px)", overflow: "hidden",
           background: "var(--surface-2, #141416)", border: "1px solid var(--line, #232326)", boxSizing: "border-box",
         }}
       >
         {bild && (
-          <img src={bild} alt="" decoding="async"
+          <img className="banner-bild" src={bild} alt="" decoding="async"
             style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
         )}
         <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
-        <div style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
-          <div style={{ ...MONO_KLEIN, color: "var(--text-dim, #9A968C)" }}>Weiterschauen</div>
-          <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, marginTop: 4 }}>
+        <div className="banner-text" style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
+          <div className="banner-zeile" style={{ ...MONO_KLEIN, color: "var(--text-dim, #9A968C)" }}>Weiterschauen</div>
+          <div className="banner-titel" style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, marginTop: 4 }}>
             Gerade läuft nichts
           </div>
         </div>
@@ -15330,6 +16651,7 @@ function RegalKachel({ eintrag, platz, onOeffnen }) {
         </span>
       </PosterFlaeche>
       <span
+        className="kachel-titel"
         style={{
           display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
           fontSize: 12.5, lineHeight: 1.3, marginTop: 6, overflowWrap: "anywhere",
@@ -15345,15 +16667,16 @@ function RegalKachel({ eintrag, platz, onOeffnen }) {
 function Regal({ kategorie, liste, onOeffnen, onAlle }) {
   const farbe = accentFor(kategorie.key);
   return (
-    <section style={{ marginTop: 26 }} aria-label={kategorie.label}>
-      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
-        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: 0, color: farbe }}>
+    <section className="regal" style={{ marginTop: 26 }} aria-label={kategorie.label}>
+      <div className="regal-kopf" style={{ "--kategorie-farbe": CATEGORY_COLORS[kategorie.key], display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+        <h2 className="regal-titel" style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: 0, color: farbe }}>
           {kategorie.label}
         </h2>
         <button
           type="button"
           onClick={onAlle}
           aria-label={"Alle " + kategorie.label}
+          className="regal-alle"
           style={{
             background: "transparent", border: "none", padding: "4px 0", cursor: "pointer", fontFamily: "inherit",
             color: "var(--text-dim, #9A968C)", fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap",
@@ -15363,7 +16686,7 @@ function Regal({ kategorie, liste, onOeffnen, onAlle }) {
         </button>
       </div>
       <div
-        className="wisch-reihe"
+        className="wisch-reihe regal-reihe"
         style={{ display: "flex", alignItems: "flex-start", gap: 10, overflowX: "auto", scrollSnapType: "x proximity", paddingBottom: 4 }}
       >
         {liste.map((f, i) => (
@@ -15457,6 +16780,11 @@ export default function App() {
   // Der Eintrag, der gerade nach Comedy umziehen soll (Formular offen).
   const [nachComedy, setNachComedy] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  /* "Treffer korrigieren": fuer welchen Eintrag das Blatt offen ist. */
+  const [trefferFuer, setTrefferFuer] = useState(null);
+  /* Titel, die gerade vorgemerkt werden (Kategorie::Titel), gegen
+     doppeltes Anlegen in den zwei Sekunden bis zur Antwort. */
+  const laufendeAnlagen = useRef(new Set());
   /* Die Rueckfrage nach dem Speichern einer auffaelligen Bewertung:
      { catKey, id }, solange sie offen steht. Zurueckgesetzt wird nur
      auf ausdrueckliches "Ja" — von selbst passiert nichts. */
@@ -15514,6 +16842,18 @@ export default function App() {
      Farben des neuen Designs liefert. */
   const [design, setDesign] = useState(ladeDesign);
   aktivesDesign = design;
+  const designInfo = DESIGN_NACH_KEY[design];
+  const themenDesign = !!designInfo.kopf;
+  /* Kopfbild je Themen-Design: Bild des Designs oder eigene Auswahl
+     aus der Kopfbild-Liste (siehe designKopfbildUrls). */
+  const [designKopfbilder, setDesignKopfbilder] = useState(ladeDesignKopfbilder);
+  function aendereDesignKopfbild(key, wahl) {
+    setDesignKopfbilder((alt) => {
+      const neu = designKopfbilderLesen({ ...alt, [key]: wahl });
+      speichereDesignKopfbilder(neu);
+      return neu;
+    });
+  }
   /* Das Layout gilt global und wirkt sofort (siehe LAYOUTS). */
   const [layout, setLayout] = useState(ladeLayout);
   const mitStart = layoutMitStart(layout);
@@ -15920,9 +17260,17 @@ export default function App() {
           const nurKennung =
             (job.kennungOffen || job.regieOffen) &&
             !job.posterFehlt && !job.angabenFehlen && !job.zusatzFehlt && !job.laufzeitOffen;
-          const gefunden =
-            (await api.findMedia(job.entry.title, job.catKey, nurKennung, medienartVon(job.catKey, job.entry))) || {};
+          const antwort =
+            (await api.findMedia(
+              job.entry.title, job.catKey, nurKennung, medienartVon(job.catKey, job.entry),
+              job.entry.releaseYear, job.entry.director
+            )) || {};
           if (nachladeEnde.current) return;
+          /* Eine unsichere oder zum Jahr unpassende Antwort bringt nichts
+             an den Eintrag — auch kein Poster und keine Laufzeit. Sie
+             zaehlt aber als Versuch, damit nicht jeder Besuch neu fragt;
+             "Treffer korrigieren" bleibt der Weg zum richtigen Werk. */
+          const gefunden = antwortVerwendbar(job.entry, antwort) ? antwort : { angabenVersion: antwort.angabenVersion };
 
           const aenderung = {};
 
@@ -16650,6 +17998,19 @@ export default function App() {
   async function watchlistHinzufuegen({ title, poster, year, ...rest }) {
     const name = (title || "").trim();
     if (!name) return { ok: false, fehler: "Kein Titel." };
+    /* Doppelt? Die Trefferliste zeigt bei vorhandenen Titeln zwar den
+       Stand statt des Knopfes — aber erst, wenn der Bestand ihn kennt.
+       Zwischen Druck und Antwort des Servers (rund zwei Sekunden) liess
+       sich derselbe Titel aus Suche und Empfehlungen ein zweites Mal
+       vormerken. Deshalb hier noch einmal: im Bestand und unter den
+       gerade laufenden Anlagen. */
+    const schonDa = findeImBestand(bestand, { title: name, year, ...rest }, category);
+    if (schonDa && schonDa.category === category && !schonDa.abgebrochen) {
+      return { ok: false, fehler: "Steht schon in dieser Kategorie." };
+    }
+    const sperre = category + "::" + titelSchluessel(name);
+    if (laufendeAnlagen.current.has(sperre)) return { ok: false, fehler: "Wird gerade vorgemerkt." };
+    laufendeAnlagen.current.add(sperre);
     try {
       const created = await api.create({
         category,
@@ -16665,6 +18026,8 @@ export default function App() {
       return { ok: true, fehler: "" };
     } catch (e) {
       return { ok: false, fehler: "Nicht vorgemerkt: " + e.message };
+    } finally {
+      laufendeAnlagen.current.delete(sperre);
     }
   }
 
@@ -16704,6 +18067,17 @@ export default function App() {
   }
 
   async function abgebrochenZurueck(e) {
+    /* Steht der Titel inzwischen wieder in der Sammlung (etwa neu
+       vorgemerkt), entstuende sonst ein zweiter Eintrag. */
+    const vorhanden = findeImBestand(
+      bestandAufbauen(items, [], null),
+      { title: e.title, ...kennungenFelder(e) },
+      e.category
+    );
+    if (vorhanden && vorhanden.category === e.category) {
+      setAbgebrochenFehler("„" + e.title + "“ steht schon in der Sammlung — nicht verschoben.");
+      return;
+    }
     setBusy(true);
     try {
       const { eintrag } = await api.abgebrochenZurueck(e.id);
@@ -16939,6 +18313,32 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /* Treffer korrigieren: das gewaehlte Werk ueber seine Kennung laden
+     und dessen Angaben uebernehmen (siehe trefferKorrekturAenderung).
+     Wirft bei Fehlern — das Blatt zeigt sie an der Zeile. */
+  async function trefferUebernehmen(catKey, id, treffer) {
+    const k = kennungFuerDetails(treffer);
+    if (!k) throw new Error("Dieser Treffer hat keine feste Kennung.");
+    const werk = await api.werkZuKennung(k, catKey, false);
+    if (!werk) throw new Error("Die Quelle kennt dieses Werk nicht.");
+    const current = (itemsJetzt.current[catKey] || []).find((f) => f.id === id);
+    if (!current) throw new Error("Eintrag nicht gefunden.");
+    const saved = await api.update(id, {
+      ...current,
+      seasons: current.seasons || [],
+      category: catKey,
+      ...trefferKorrekturAenderung(current, catKey, werk),
+    });
+    setItems((prev) => ({
+      ...prev,
+      [catKey]: (prev[catKey] || []).map((f) => (f.id === id ? normalizeEntry(saved) : f)),
+    }));
+    // Was jetzt noch fehlt, darf das Nachladen neu versuchen.
+    for (const gemerkt of [posterAttempted, angabenAttempted, laufzeitAttempted, kennungAttempted, regieAttempted]) gemerkt.current.delete(id);
+    vergissOhneAngaben(id);
+    vergissOhneLaufzeit(id);
   }
 
   /* Jahr, Regie und IMDb-Note von Hand setzen oder aendern. Alles
@@ -17471,6 +18871,8 @@ export default function App() {
         scope: scopeName,
         data: exportData(),
         headerImages: headerImages.map((b) => b.url),
+        /* Das Kopfbild je Themen-Design (siehe DESIGN_KOPFBILDER_SCHLUESSEL). */
+        designKopfbilder,
         /* Die Liste "Abgebrochen". Aeltere Fassungen der App lesen das
            Feld nicht und ueberspringen es. */
         abgebrochen: abgebrochen.map((e) => ({
@@ -17601,12 +19003,15 @@ export default function App() {
         /* "Abgebrochen" ist optional — aeltere Backups haben es nicht. */
         const abgebrochenImport = abgebrochenAusBackup(parsed);
 
-        if (totalValid === 0 && !kopfbilder.length && !abgebrochenImport.length) {
+        /* Das Kopfbild je Design ist optional — aeltere Backups haben es nicht. */
+        const designKopfImport = designKopfbilderLesen(parsed && parsed.designKopfbilder);
+
+        if (totalValid === 0 && !kopfbilder.length && !abgebrochenImport.length && !Object.keys(designKopfImport).length) {
           setImportError("Die Datei enthält keine gültigen Einträge. Import wurde abgebrochen.");
           setImportPreview(null);
         } else {
           setImportError("");
-          setImportPreview({ cleaned, count: totalValid, kopfbilder, abgebrochen: abgebrochenImport });
+          setImportPreview({ cleaned, count: totalValid, kopfbilder, abgebrochen: abgebrochenImport, designKopfbilder: designKopfImport });
         }
       } catch (err) {
         setImportError("Diese Datei ist kein gültiges JSON-Backup und konnte nicht gelesen werden.");
@@ -17622,12 +19027,25 @@ export default function App() {
     setBusy(true);
     let ok = 0;
     let failed = 0;
+    let doppelt = 0;
+    /* Was schon in der Sammlung steht (gleiche Kennung, gleicher Titel
+       mit passendem Jahr), wird nicht ein zweites Mal angelegt — auch
+       nicht, wenn dieselbe Sicherung zweimal eingespielt wird. */
+    const importItems = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, [...(items[k] || [])]]));
+    let importBestand = bestandAufbauen(importItems, [], null);
     try {
       for (const catKey of CATEGORY_KEYS) {
         for (const entry of importPreview.cleaned[catKey]) {
+          const vorhanden = findeImBestand(importBestand, { ...entry, year: entry.releaseYear }, catKey);
+          if (vorhanden && vorhanden.category === catKey) {
+            doppelt++;
+            continue;
+          }
           try {
             const created = await api.create({ ...entry, category: catKey, id: undefined });
             setItems((prev) => ({ ...prev, [catKey]: [normalizeEntry(created), ...prev[catKey]] }));
+            importItems[catKey].push(normalizeEntry(created));
+            importBestand = bestandAufbauen(importItems, [], null);
             ok++;
           } catch (e) {
             failed++;
@@ -17643,6 +19061,17 @@ export default function App() {
           vorhanden.add(url);
           bilderNeu++;
         }
+      }
+
+      /* Das Kopfbild je Design aus der Sicherung gilt fuer die Designs,
+         die sie nennt; die uebrigen bleiben, wie sie sind. */
+      const designKopfNeu = importPreview.designKopfbilder || {};
+      if (Object.keys(designKopfNeu).length) {
+        setDesignKopfbilder((alt) => {
+          const neu = designKopfbilderLesen({ ...alt, ...designKopfNeu });
+          speichereDesignKopfbilder(neu);
+          return neu;
+        });
       }
 
       /* Abgebrochenes ergaenzen, ohne Doppelte (gleiche Kategorie,
@@ -17664,6 +19093,7 @@ export default function App() {
 
       const meldungen = [];
       if (failed) meldungen.push(ok + " Einträge importiert, " + failed + " fehlgeschlagen.");
+      if (doppelt) meldungen.push(doppelt + (doppelt === 1 ? " Eintrag stand" : " Einträge standen") + " schon in der Sammlung und wurde" + (doppelt === 1 ? "" : "n") + " übersprungen.");
       if (bilderNeu) meldungen.push(bilderNeu + " Kopfbilder übernommen.");
       if (abgebrochenNeu) meldungen.push(abgebrochenNeu + " abgebrochene Titel übernommen.");
       setSaveError(meldungen.join(" "));
@@ -17717,6 +19147,14 @@ export default function App() {
   const navAktiv = navigationAktiv({ showExport, activeTab });
   // Regale: die Bibliothek traegt den grossen Bildkopf wie Klassisch.
   const bildkopfInBibliothek = mitStart && navAktiv === "bibliothek";
+  /* Start und Statistik: der grosse Kopf liegt unsichtbar ueber dem
+     schmalen und laesst sich aufziehen (useVersteckterKopf). "Mehr"
+     und die Minispiele bleiben beim schmalen Kopf ohne Bild. */
+  const versteckterKopf = mitStart && (navAktiv === "start" || navAktiv === "statistik");
+  const mitBildkopf = !mitStart || bildkopfInBibliothek || versteckterKopf;
+  const kopfbereichRef = useRef(null);
+  const appFlaecheRef = useRef(null);
+  const kopfVersteck = useVersteckterKopf(versteckterKopf, kopfbereichRef, appFlaecheRef);
   const tastaturOffen = useTastaturOffen(mitStart && !istDesktop);
 
   function datenPanelOeffnen() {
@@ -17734,9 +19172,29 @@ export default function App() {
       return;
     }
     if (showExport) { setShowExport(false); setSammelPlan(null); }
+    /* Start und Statistik zeigen beim Antippen immer die schmale
+       Ansicht — auch ein zweites Mal auf derselben Seite. Von einer
+       anderen Seite aus stellt useScrollJeSeite die Stelle ein. */
+    if (mitStart && !showExport && ((ziel === "start" && activeTab === "start") || (ziel === "statistik" && activeTab === "stats"))) {
+      kopfVersteck.schmaleAnsicht(false);
+    }
     if (ziel === "start") setActiveTab("start");
     else if (ziel === "statistik") setActiveTab("stats");
     else setActiveTab(category);
+  }
+
+  /* Das "+" in Leiste und Kopf-Navigation: das vorhandene "Neu
+     hinzufuegen" der aktuellen bzw. zuletzt gewaehlten Kategorie —
+     von jeder Seite aus, auch aus Start, Statistik und "Mehr". */
+  const plusKategorie = catInfo ? catInfo.label : "";
+  function neuHinzufuegen() {
+    setWechselRichtung(0);
+    if (showExport) { setShowExport(false); setSammelPlan(null); }
+    setSelectedId(null);
+    setGewaehlterTreffer(null);
+    setBewerteVorgemerkt(null);
+    setActiveTab(category);
+    setMode("suche");
   }
 
   /* Von der Startseite in die vorhandene Detailansicht: Kategorie und
@@ -17792,7 +19250,21 @@ export default function App() {
     : activeTab === "start" || activeTab === "stats" || activeTab === "minigames"
       ? activeTab
       : "bibliothek:" + category + ":" + unterReiter;
-  useScrollJeSeite(mitStart, scrollSeite);
+  useScrollJeSeite(mitStart, scrollSeite, (seite) =>
+    versteckterKopf && (seite === "start" || seite === "stats") ? kopfVersteck.vorbereiten() : null
+  );
+  /* Beim Oeffnen der App (und beim Wechsel ins Layout Regale direkt
+     auf Start): schmale Ansicht, bevor das erste Bild steht. */
+  const ersteSchmaleAnsicht = useRef(false);
+  useLayoutEffect(() => {
+    if (!versteckterKopf) { ersteSchmaleAnsicht.current = false; return; }
+    if (ersteSchmaleAnsicht.current) return;
+    ersteSchmaleAnsicht.current = true;
+    if (typeof window !== "undefined" && window.history && "scrollRestoration" in window.history) {
+      window.history.scrollRestoration = "manual";
+    }
+    kopfVersteck.schmaleAnsicht(true);
+  }, [versteckterKopf]);
 
   return (
     /* overflowX: "clip" faengt den Versatz der Kategorie-Bewegung ab —
@@ -17803,7 +19275,7 @@ export default function App() {
        unberuehrt. */
     <SterneAnzeigeContext.Provider value={sterneAnzeige}>
     <KategorieAnsichtContext.Provider value={kategorieAnsichtWert}>
-    <div style={{ "--accent": accent, minHeight: "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: mitStart && !istDesktop ? "0 0 calc(" + (60 + UNTERE_LEISTE_HOEHE) + "px + env(safe-area-inset-bottom, 0px)) 0" : "0 0 60px 0", overflowX: "clip" }}>
+    <div ref={appFlaecheRef} className="app-flaeche" style={{ "--accent": accent, minHeight: versteckterKopf ? "calc(100vh + var(--versteckt-hoehe, 0px))" : "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: mitStart && !istDesktop ? "0 0 calc(" + (60 + UNTERE_LEISTE_HOEHE) + "px + env(safe-area-inset-bottom, 0px)) 0" : "0 0 60px 0", overflowX: "clip" }}>
       <style>{`
         /* ----------------------------------------------------------
            Grundwerte der Bewegung. Alles, was sich in der App bewegt,
@@ -18506,33 +19978,64 @@ export default function App() {
         .raster-kachel:focus-visible { outline: 2px solid var(--accent, var(--app-accent, #C9A227)); outline-offset: 1px; }
         /* Waagerecht wischbare Reihen der Startseiten, ohne Laufleiste. */
         .wisch-reihe { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        /* Regale, Weiterschauen und die Statistik-Knoepfe laufen bis an
+           den Bildschirmrand; der erste Eintrag steht weiter buendig mit
+           dem Inhalt (--rand: Abstand vom Rand bis zum Inhalt). */
+        @media (max-width: 959px) {
+          .start-seite .wisch-reihe, .stat-chips-wisch {
+            --rand: max(20px, calc((100vw - 680px) / 2));
+            margin-left: calc(-1 * var(--rand)); margin-right: calc(-1 * var(--rand));
+            padding-left: var(--rand); padding-right: var(--rand);
+            scroll-padding-inline: var(--rand);
+          }
+        }
         .wisch-reihe::-webkit-scrollbar { display: none; }
         /* Der Verlauf im Banner: oben bleibt das Bild frei, unten laeuft
            es in die Seitenfarbe des Designs aus. Ohne color-mix bleibt
            der Verlauf des Kopfbilds (erste Zeile). */
         .banner-schleier {
           background: var(--hero-fade, linear-gradient(180deg, rgba(23,23,26,0.62) 0%, rgba(23,23,26,0.72) 45%, rgba(23,23,26,0.92) 82%, #17171A 100%));
-          background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg, #17171A) 25%, transparent) 38%, color-mix(in srgb, var(--bg, #17171A) 88%, transparent) 78%, var(--bg, #17171A) 100%);
+          background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg, #17171A) 30%, transparent) 28%, color-mix(in srgb, var(--bg, #17171A) 82%, transparent) 55%, color-mix(in srgb, var(--bg, #17171A) 94%, transparent) 78%, var(--bg, #17171A) 100%);
         }
+        /* Die Zeile "Weiterschauen · …" steht am oberen Rand des
+           Textblocks, wo der Verlauf noch duenn ist: auf hellen Bildern
+           verschwand sie. Ein Schatten in der Seitenfarbe traegt sie. */
+        .banner-zeile { text-shadow: 0 1px 2px color-mix(in srgb, var(--bg, #17171A) 90%, transparent), 0 0 10px color-mix(in srgb, var(--bg, #17171A) 80%, transparent); }
+        /* Kopf der Themen-Designs (siehe ThemenKopfBild): Bild oder
+           Szene fuellen den Kopf, darueber die Teilchen. Bewegt wird
+           nur transform; ausserhalb des Bildes ruhen sie (angehalten),
+           bei "Bewegung reduzieren" gibt es sie nicht. */
+        .themen-kopf { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+        .themen-kopf-bild, .themen-kopf-szene {
+          position: absolute; left: 0; top: 0; width: 100%; height: 100%;
+          object-fit: cover; object-position: center; display: block;
+        }
+        .themen-kopf-szene { object-position: center top; }
+        .themen-kopf-eigen { position: absolute; inset: 0; }
+        .kopf-teilchen { position: absolute; inset: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+        .kopf-teilchen i { position: absolute; animation: teilchen-fall linear infinite; }
+        .kopf-teilchen.angehalten i { animation-play-state: paused; }
+        @keyframes teilchen-fall { to { transform: translate(var(--dx), 860px) rotate(var(--rt)); } }
+        @media (prefers-reduced-motion: reduce) { .kopf-teilchen { display: none; } }
+        /* Regale, Start und Statistik: weiches Einrasten am grossen
+           und am schmalen Kopf (siehe useVersteckterKopf). */
+        html.kopf-versteckt { scroll-snap-type: y proximity; }
+        html.kopf-versteckt .kopfbereich, html.kopf-versteckt .kompakt-kopf { scroll-snap-align: start; }
+        .kompakt-name, .kompakt-rang { transition: opacity var(--bewegung-rein), transform var(--bewegung-rein); }
+        .kompakt-kopf.offen .kompakt-name { opacity: 0; pointer-events: none; }
+        .kompakt-kopf.offen .kompakt-rang { transform: translateX(calc(-1 * var(--name-platz, 0px))); }
         @media (min-width: 960px) {
           .start-seite { --banner-hoehe: 320px; --regal-breite: 150px; }
         }
       `}</style>
 
-      {/* Regale: kompakter Kopf statt Bildkopf — ausser in der
-          Bibliothek, die denselben Bildkopf wie Klassisch zeigt. */}
-      {mitStart && !bildkopfInBibliothek ? (
-        <KompaktKopf
-          xp={xp}
-          geladen={loaded}
-          onRang={() => setRangOffen(true)}
-          minispieleAktiv={activeTab === "minigames" && !showExport}
-          onMinispiele={minispieleUmschalten}
-          navigation={istDesktop ? <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} /> : null}
-        />
-      ) : (
+      {/* Regale: die Bibliothek zeigt denselben Bildkopf wie Klassisch;
+          Start und Statistik haben ihn versteckt ueber dem schmalen
+          Kopf; "Mehr" und die Minispiele nur den schmalen. */}
+      {mitBildkopf && (
       /* Header — mit laufendem Poster-Hintergrund */
       <div
+        ref={kopfbereichRef}
         className="kopfbereich"
         style={{
           position: "relative",
@@ -18551,26 +20054,36 @@ export default function App() {
           justifyContent: "flex-end",
         }}
       >
-        <HeaderSlideshow urls={headerImages.map((b) => b.url)} />
+        {themenDesign ? (
+          <ThemenKopfBild
+            design={designInfo}
+            eigeneUrls={designKopfbildUrls(designKopfbilder, design, headerImages.map((b) => b.url))}
+          />
+        ) : (
+          <HeaderSlideshow urls={headerImages.map((b) => b.url)} />
+        )}
 
         {/* Minispiele, Statistik und Daten-Panel sitzen als Symbole oben
             rechts auf dem Bild — alle drei gehoeren zu keiner einzelnen
             Kategorie. */}
         <div
+          className="kopf-symbole"
           style={{
             position: "absolute", top: 0, left: 0, right: 0, zIndex: 2,
             padding: "12px 20px 0", pointerEvents: "none",
           }}
         >
           <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", display: "flex", justifyContent: "flex-end", gap: 8 }}>
-            {bildkopfInBibliothek ? (
+            {mitStart ? (
               /* Regale: Statistik und Einstellungen stehen schon in der
                  unteren Leiste — hier nur die Minispiele. Am Desktop,
                  wo es keine Leiste gibt, steht davor die Navigation. */
               <>
-                {istDesktop && (
+                {/* Auf Start und Statistik steht die Navigation schon im
+                    schmalen Kopf direkt darunter. */}
+                {istDesktop && bildkopfInBibliothek && (
                   <div style={{ pointerEvents: "auto", display: "flex", alignItems: "center", marginRight: 4 }}>
-                    <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} />
+                    <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} onPlus={neuHinzufuegen} plusLabel={plusKategorie} />
                   </div>
                 )}
                 <KopfIconButton title="Minispiele" active={false} onClick={minispieleUmschalten}>
@@ -18630,13 +20143,21 @@ export default function App() {
             haengt am unteren Rand (justify-content: flex-end). Die
             Hoehe des Kopfbereichs steht fest, der Block rutscht also
             nur um diese 20px nach oben. */}
-        <div style={{ position: "relative", zIndex: 1, padding: "32px 20px 20px" }}>
+        <div className="kopf-titel" style={{ position: "relative", zIndex: 1, padding: "32px 20px 20px" }}>
           <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto" }}>
+            {/* Die Themen-Designs mit Bild setzen den Namen als
+                Schriftzug; die Ueberschrift bleibt fuer Vorleser da. */}
+            {themenDesign && SCHRIFTZUG_MASSE[design] ? (
+              <h1 style={{ margin: 0 }}>
+                <Schriftzug design={design} zeilen={APP_NAME_ZEILEN} />
+              </h1>
+            ) : (
             <h1 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 34, margin: 0, lineHeight: 1.08 }}>
               {APP_NAME_ZEILEN.map((zeile, i) => (
                 <span key={i} style={{ display: "block" }}>{zeile}</span>
               ))}
             </h1>
+            )}
             {/* Der eigene Rang — er gehoert zum Nutzer, nicht zu einer
                 Kategorie, und steht deshalb direkt unter dem Titel.
 
@@ -18646,7 +20167,7 @@ export default function App() {
                 Stattdessen haelt ein gedimmter Platzhalter genau
                 dessen Platz frei, damit beim Eintreffen nichts
                 springt. */}
-            <div>
+            <div className="kopf-rang">
               {loaded ? (
                 <RangChip xp={xp} onClick={() => setRangOffen(true)} />
               ) : (
@@ -18667,6 +20188,17 @@ export default function App() {
         </div>
       </div>
       )}
+      {mitStart && !bildkopfInBibliothek && (
+        <KompaktKopf
+          xp={xp}
+          geladen={loaded}
+          onRang={() => setRangOffen(true)}
+          minispieleAktiv={activeTab === "minigames" && !showExport}
+          onMinispiele={minispieleUmschalten}
+          navigation={istDesktop ? <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} onPlus={neuHinzufuegen} plusLabel={plusKategorie} /> : null}
+          offen={versteckterKopf && kopfVersteck.offen}
+        />
+      )}
 
       {/* Der Kategorie-Auswahlknopf — unmittelbar unter dem
           Kopfbereich, ueber die volle Breite. Er steht ausserhalb des
@@ -18678,7 +20210,9 @@ export default function App() {
           Form, Farben und der Pfeil stehen in .kategorie-knopf; hier
           bleibt die Kategoriefarbe, die als Inline-Wert jede Regel aus
           dem Stylesheet schlaegt. */}
-      {!(mitStart && (activeTab === "start" || showExport)) && (
+      {/* Regale: nicht auf Start, nicht in "Mehr" und nicht in der
+          Statistik — dort waehlen die Knoepfe darunter die Kategorien. */}
+      {!(mitStart && (activeTab === "start" || activeTab === "stats" || showExport)) && (
       <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", padding: "14px 20px 0" }}>
         <button
           onClick={() => setKategorieBlattOffen(true)}
@@ -18748,7 +20282,13 @@ export default function App() {
             zusammenfassung={einstellungDesignText(design)}
             {...panelKlapper("design")}
           >
-            <DesignEinstellung wahl={design} onAendern={aendereDesign} />
+            <DesignEinstellung
+              wahl={design}
+              onAendern={aendereDesign}
+              kopfbilder={headerImages}
+              kopfbildWahl={designKopfbilder[design] || null}
+              onKopfbildAendern={aendereDesignKopfbild}
+            />
           </StatsAbschnitt>
 
           {/* Die Aufteilung der App — unabhaengig vom Design. */}
@@ -18789,6 +20329,9 @@ export default function App() {
             zusammenfassung={einstellungExportText(exportFormat, headerImages.length)}
             {...panelKlapper("export")}
           >
+            <div style={{ borderBottom: "1px solid var(--border, #2A2A2E)", paddingBottom: 14, marginBottom: 14 }}>
+              <ZuordnungenPruefen items={items} onKorrigieren={(catKey, id) => setTrefferFuer({ catKey, id })} />
+            </div>
             <div style={{ borderBottom: "1px solid var(--border, #2A2A2E)", paddingBottom: 14, marginBottom: 14 }}>
               <button
                 onClick={resetPosters}
@@ -18992,6 +20535,7 @@ export default function App() {
           ranked={rankedByCategory}
           watchlist={watchlistByCategory}
           onOeffnen={eintragOeffnen}
+          wischbar={!istDesktop && !(layout === "klassisch" && design === "klassisch")}
         />
         </div>
       ) : activeTab === "minigames" ? (
@@ -19154,6 +20698,9 @@ export default function App() {
                 ))}
               </div>
 
+              {/* In Regale sitzt das "+" in der Leiste (am Desktop oben in
+                  der Navigation); der breite Knopf bleibt Klassisch. */}
+              {!mitStart && (
               <button
                 onClick={() => setMode("suche")}
                 className="neu-knopf"
@@ -19161,6 +20708,7 @@ export default function App() {
               >
                 + Neu hinzufügen
               </button>
+              )}
             </>
           )}
 
@@ -19253,7 +20801,7 @@ export default function App() {
                     {category === "game"
                       ? "Der Backlog ist leer."
                       : "Noch nichts vorgemerkt."}{" "}
-                    Über „+ Neu hinzufügen" kannst du Titel{" "}
+                    Über {mitStart ? "das „+“" : "„+ Neu hinzufügen\""} kannst du Titel{" "}
                     {category === "game" ? "in den Backlog" : "auf die Watchlist"} setzen,
                     ohne sie schon zu bewerten.
                   </div>
@@ -19306,6 +20854,7 @@ export default function App() {
             const suchfeld = (
                 <input
                   type="text"
+                  className="suchfeld"
                   placeholder={`${catInfo.label} durchsuchen...`}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -19375,7 +20924,8 @@ export default function App() {
                     Hoehensprung. */}
                 {!loaded && !zeigtCache && <SkelettListe />}
                 {(loaded || zeigtCache) && filtered.map((f, i) => {
-                  const rang = zeilenSchmuck(i + 1, accent);
+                  const rang = themenDesign ? themenZeilenSchmuck(i + 1) : zeilenSchmuck(i + 1, accent);
+                  const rangText = rangZahlText(i + 1, themenDesign ? designInfo.kopf.zahlen : null);
                   /* Ziehen bei Gleichstand: im Normalzustand ohne
                      jede sichtbare Aenderung, siehe useGleichstandZiehen. */
                   const ziehen = gleichstandZiehen.zeile(i);
@@ -19387,7 +20937,7 @@ export default function App() {
                        Cache ist reine Anzeige und darf nie Ausgangspunkt
                        eines Schreibvorgangs werden. */
                     onClick={zeigtCache ? undefined : () => { setSelectedId(f.id); setMode("list"); }}
-                    className="listen-eintrag"
+                    className={"listen-eintrag" + (rang.themen && i < 3 ? " themen-oben themen-oben" + (i + 1) : "")}
                     style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", gap: 10, cursor: zeigtCache ? "default" : "pointer", position: "relative", animationDelay: listenVersatz(i), ...ziehen.stil }}
                   >
                     {/* Der Verlauf gehoert an den Bildschirmrand, nicht an
@@ -19416,8 +20966,8 @@ export default function App() {
                       </div>
                     )}
                     <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0, flex: 1, position: "relative", zIndex: 1 }}>
-                      <span style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-faint, #55524c)", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
-                        {i + 1}
+                      <span className="rang-zahl" data-laenge={rangText.length} style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 12, color: "var(--text-faint, #55524c)", width: 22, textAlign: "right", flexShrink: 0, ...rang.zahl }}>
+                        {rangText}
                       </span>
                       {/* Die ersten sichtbaren Zeilen holt der Browser
                           vorrangig, alles darunter erst beim
@@ -19429,13 +20979,13 @@ export default function App() {
                             einer Zeile: Das Badge gehoert an den Titel,
                             nicht in die Angabenzeile darunter. */}
                         <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
-                          <span style={{ fontSize: 15, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.title}</span>
+                          <span className="zeilen-titel" style={{ fontSize: 15, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{f.title}</span>
                           {neueStaffelIds.has(f.id) && <NeueStaffelBadge />}
                         </div>
                         {/* Platz 1-3: Jahr und Regie etwas heller, damit sie
                             auf der bewegten Podest-Flaeche lesbar bleiben.
                             Die Flaeche selbst bleibt, wie sie ist. */}
-                        <AngabenZeile eintrag={f} mitImdb farbe={rang.klasse ? PODEST_ANGABEN_FARBE : undefined} />
+                        <AngabenZeile eintrag={f} mitImdb farbe={rang.klasse && !rang.themen ? PODEST_ANGABEN_FARBE : undefined} />
                       </div>
                     </div>
                     {/* Auffaellige Bewertung: das Zeichen steht als
@@ -19537,6 +21087,7 @@ export default function App() {
           onEloZuruecksetzen={() => eloZuruecksetzen(category, selectedEntry.id)}
           onVerrechnen={() => setVerrechnenOffen(selectedEntry.id)}
           onNachComedy={() => { setNachComedy(selectedEntry); setMode("nach-comedy"); }}
+          onTrefferKorrigieren={() => setTrefferFuer({ catKey: category, id: selectedEntry.id })}
         />
       )}
 
@@ -19583,8 +21134,20 @@ export default function App() {
       {/* Regale: die feste Leiste unten (ab 960px steht
           dieselbe Navigation oben im Kopf). */}
       {mitStart && !istDesktop && (
-        <UntereLeiste aktiv={navAktiv} onWaehlen={navigiere} versteckt={tastaturOffen} />
+        <UntereLeiste aktiv={navAktiv} onWaehlen={navigiere} versteckt={tastaturOffen} onPlus={neuHinzufuegen} plusLabel={plusKategorie} />
       )}
+
+      {trefferFuer && (() => {
+        const eintrag = (items[trefferFuer.catKey] || []).find((f) => f.id === trefferFuer.id);
+        return eintrag ? (
+          <TrefferKorrektur
+            entry={eintrag}
+            category={trefferFuer.catKey}
+            onClose={() => setTrefferFuer(null)}
+            onWaehlen={(t) => trefferUebernehmen(trefferFuer.catKey, trefferFuer.id, t)}
+          />
+        ) : null;
+      })()}
 
       {confirmDelete && (
         <ConfirmDialog
@@ -19662,7 +21225,12 @@ export default function App() {
             (importPreview.abgebrochen && importPreview.abgebrochen.length
               ? ` Dazu ${importPreview.abgebrochen.length} abgebrochene Titel.`
               : "") +
-            " Sie werden zu deinen bestehenden Bewertungen hinzugefügt, nichts wird überschrieben."
+            " Sie werden zu deinen bestehenden Bewertungen hinzugefügt, nichts wird überschrieben." +
+            (importPreview.designKopfbilder && Object.keys(importPreview.designKopfbilder).length
+              ? " Die Kopfbild-Wahl der Designs " +
+                Object.keys(importPreview.designKopfbilder).map((k) => DESIGN_NACH_KEY[k].label).join(", ") +
+                " kommt aus der Datei."
+              : "")
           }
           confirmLabel="Importieren"
           onConfirm={confirmImport}
