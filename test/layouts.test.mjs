@@ -291,3 +291,26 @@ test("Im Quelltext: Umschalter nur in Regale und nur unter Bewertet", () => {
   assert.ok(bewertet > 0 && zaehler > bewertet);
   assert.equal((QUELLE.match(/<AnsichtUmschalter /g) || []).length, 1);
 });
+
+/* ---------------- Bildkopf in der Bibliothek ---------------- */
+
+test("Im Quelltext: Regale zeigt in der Bibliothek den Bildkopf, sonst den kompakten Kopf", () => {
+  assert.match(QUELLE, /const bildkopfInBibliothek = mitStart && navAktiv === "bibliothek";/);
+  assert.match(QUELLE, /\{mitStart && !bildkopfInBibliothek \? \(\s*<KompaktKopf/);
+  // Im Bildkopf von Regale nur das Minispiele-Symbol (am Desktop davor die Navigation).
+  const zweig = QUELLE.slice(QUELLE.indexOf("{bildkopfInBibliothek ? ("), QUELLE.indexOf("{bildkopfInBibliothek ? (") + 900);
+  assert.match(zweig, /title="Minispiele"/);
+  assert.ok(!/title="Statistik"/.test(zweig) && !/title="Daten/.test(zweig));
+});
+
+test("Bildkopf laeuft in den Designs transparent aus, Klassisch ohne Maske", async () => {
+  assert.match(QUELLE, /maskImage: "var\(--hero-maske, none\)"/);
+  const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  for (const d of ["editorial", "neon", "aurora"]) {
+    const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
+    const ende = block.indexOf("}");
+    assert.match(block.slice(0, ende), /--hero-maske: linear-gradient\(180deg, #000 0%, #000 52%, rgba\(0,0,0,0\.55\) 78%, transparent 100%\);/, d);
+  }
+  // Klassisch setzt keine Variablen: es gibt keinen Block ohne data-design mit --hero-maske.
+  assert.equal((index.match(/--hero-maske:/g) || []).length, 3);
+});

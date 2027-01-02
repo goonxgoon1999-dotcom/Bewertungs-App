@@ -4127,8 +4127,13 @@ function HeaderSlideshow({ urls }) {
   const kaputtMerken = (url) =>
     setKaputt((alt) => (alt.has(url) ? alt : new Set([...alt, url])));
 
+  /* --hero-maske: In den Designs mit gemustertem oder verlaufendem
+     Hintergrund (Neon, Aurora, Editorial) laeuft das Bild samt
+     Abdunkelung unten transparent aus, statt in einer festen Farbe zu
+     enden — so gibt es keine Kante zum Seitenhintergrund. Klassisch
+     setzt die Variable nicht: keine Maske, alles wie bisher. */
   return (
-    <div style={{ position: "absolute", inset: 0, overflow: "hidden" }} aria-hidden="true">
+    <div style={{ position: "absolute", inset: 0, overflow: "hidden", WebkitMaskImage: "var(--hero-maske, none)", maskImage: "var(--hero-maske, none)" }} aria-hidden="true">
       <div style={huelle}>
         {/* Das scheidende Bild bleibt waehrend der Ueberblendung liegen
             — es gibt also keinen Moment, in dem der Kopfbereich leer
@@ -17610,6 +17615,8 @@ export default function App() {
 
   /* ---- Navigation der Layouts mit Startseite ---- */
   const navAktiv = navigationAktiv({ showExport, activeTab });
+  // Regale: die Bibliothek traegt den grossen Bildkopf wie Klassisch.
+  const bildkopfInBibliothek = mitStart && navAktiv === "bibliothek";
   const tastaturOffen = useTastaturOffen(mitStart && !istDesktop);
 
   function datenPanelOeffnen() {
@@ -18412,8 +18419,9 @@ export default function App() {
         }
       `}</style>
 
-      {/* Regale: kompakter Kopf statt Bildkopf. */}
-      {mitStart ? (
+      {/* Regale: kompakter Kopf statt Bildkopf — ausser in der
+          Bibliothek, die denselben Bildkopf wie Klassisch zeigt. */}
+      {mitStart && !bildkopfInBibliothek ? (
         <KompaktKopf
           xp={xp}
           geladen={loaded}
@@ -18455,6 +18463,22 @@ export default function App() {
           }}
         >
           <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", display: "flex", justifyContent: "flex-end", gap: 8 }}>
+            {bildkopfInBibliothek ? (
+              /* Regale: Statistik und Einstellungen stehen schon in der
+                 unteren Leiste — hier nur die Minispiele. Am Desktop,
+                 wo es keine Leiste gibt, steht davor die Navigation. */
+              <>
+                {istDesktop && (
+                  <div style={{ pointerEvents: "auto", display: "flex", alignItems: "center", marginRight: 4 }}>
+                    <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} />
+                  </div>
+                )}
+                <KopfIconButton title="Minispiele" active={false} onClick={minispieleUmschalten}>
+                  <IconSpiele />
+                </KopfIconButton>
+              </>
+            ) : (
+            <>
             {/* Minispiele und Statistik liegen neben den Kategorien,
                 nicht daneben in einer Reihe — hier gibt es also keine
                 Wechselrichtung, sie wird zurueckgesetzt. */}
@@ -18495,6 +18519,8 @@ export default function App() {
             >
               <IconZahnrad />
             </KopfIconButton>
+            </>
+            )}
           </div>
         </div>
 
