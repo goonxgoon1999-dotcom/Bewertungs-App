@@ -9887,20 +9887,66 @@ function statsAuswahlUmschalten(auswahl, key) {
   return neu.size ? neu : null;
 }
 
+/**
+ * Klebt ein Element mit position: sticky gerade oben fest? Dann
+ * bekommt es die Klasse "klebt" und die Abstaende zum linken und
+ * rechten Fensterrand (--rand-l, --rand-r). Damit zieht index.html in
+ * den Designs eine Flaeche ueber die volle Breite (siehe
+ * .klebe-flaeche.klebt::before) — in Klassisch gibt es dafuer keine
+ * Regel, dort aendert sich nichts.
+ *
+ * Gesetzt wird direkt am Element, ohne React-Zustand: Scrollen loest
+ * so kein neues Zeichnen der Statistik aus.
+ */
+function useKlebeFlaeche(ref, oben, aktiv = true) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !aktiv || typeof window === "undefined") return undefined;
+    let rahmen = 0;
+    const pruefen = () => {
+      rahmen = 0;
+      const r = el.getBoundingClientRect();
+      const klebt = window.scrollY > 0 && r.top <= oben + 0.5;
+      el.classList.toggle("klebt", klebt);
+      if (klebt) {
+        el.style.setProperty("--rand-l", r.left + "px");
+        el.style.setProperty("--rand-r", document.documentElement.clientWidth - r.right + "px");
+      }
+    };
+    const planen = () => { if (!rahmen) rahmen = window.requestAnimationFrame(pruefen); };
+    pruefen();
+    window.addEventListener("scroll", planen, { passive: true });
+    window.addEventListener("resize", planen);
+    return () => {
+      window.removeEventListener("scroll", planen);
+      window.removeEventListener("resize", planen);
+      if (rahmen) window.cancelAnimationFrame(rahmen);
+      el.classList.remove("klebt");
+    };
+  }, [ref, oben, aktiv]);
+}
+
 /* Die Auswahlleiste selbst. Sie bleibt beim Scrollen am oberen Rand
    stehen, damit immer dasteht, worauf sich die Zahlen darunter
    beziehen. Der Hintergrund ist der der Seite — sonst schoebe sich
-   der Inhalt sichtbar unter den Knoepfen durch. */
+   der Inhalt sichtbar unter den Knoepfen durch.
+
+   In den Designs mit Muster oder Verlauf (--klebe-grund: transparent)
+   waere diese Flaeche ein Rechteck ueber dem Hintergrund: dort ist sie
+   in Ruhe durchsichtig und wird erst beim Festkleben zu einer Leiste
+   ueber die volle Breite (useKlebeFlaeche, index.html). */
 function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
   const bereiche = statsBereiche(kategorien);
   const alle = statsIstAlle(auswahl, kategorien);
+  useKlebeFlaeche(messRef, 0);
 
   return (
     <div
       ref={messRef}
+      className="klebe-flaeche"
       style={{
         position: "sticky", top: 0, zIndex: 5,
-        background: "var(--bg, #17171A)", borderBottom: "1px solid var(--line, #232326)",
+        background: "var(--klebe-grund, var(--bg, #17171A))", borderBottom: "1px solid var(--line, #232326)",
         padding: "12px 0 10px", marginBottom: 18,
       }}
     >
@@ -10165,6 +10211,11 @@ function StatsAbschnitt({ titel, gross = false, zusammenfassung, offen, onUmscha
   const eigenerGriff = useRef(false);
   const warOffen = useRef(offen);
 
+  // Die offene Kopfzeile klebt unter der Kategorie-Auswahl — wie diese
+  // mit Leiste ueber die volle Breite in den Designs.
+  const kopfzeile = useRef(null);
+  useKlebeFlaeche(kopfzeile, klebtBei, offen);
+
   useLayoutEffectSicher(() => {
     if (warOffen.current === offen) return;
     warOffen.current = offen;
@@ -10181,13 +10232,15 @@ function StatsAbschnitt({ titel, gross = false, zusammenfassung, offen, onUmscha
   return (
     <div ref={rahmen} className="stats-abschnitt" style={{ borderBottom: "1px solid var(--line, #232326)" }}>
       <button
+        ref={kopfzeile}
         onClick={umschalten}
         aria-expanded={offen}
+        className="klebe-flaeche"
         style={{
           display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
           width: "100%", textAlign: "left", padding: "12px 0", minHeight: 44,
           boxSizing: "border-box",
-          background: offen ? "var(--bg, #17171A)" : "transparent",
+          background: offen ? "var(--klebe-grund, var(--bg, #17171A))" : "transparent",
           border: "none", color: offen ? akzent : "var(--text, #EDEAE3)",
           cursor: "pointer", fontFamily: "inherit",
           marginBottom: offen ? 10 : 0,

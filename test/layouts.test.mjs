@@ -318,3 +318,22 @@ test("Bildkopf laeuft in den Designs transparent aus, Klassisch ohne Maske", asy
   // Klassisch setzt keine Variablen: es gibt keinen Block ohne data-design mit --hero-maske.
   assert.equal((index.match(/--hero-maske:/g) || []).length, 3);
 });
+
+/* ---------------- Feste Leisten in den Designs ---------------- */
+
+test("Feste Leisten: in Ruhe durchsichtig, festgeklebt ueber die volle Breite (nur in den Designs)", async () => {
+  const index = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.match(index, /html\[data-design\] \{ --klebe-grund: transparent; \}/);
+  const regel = index.slice(index.indexOf("html[data-design] .klebe-flaeche.klebt::before {"));
+  const block = regel.slice(0, regel.indexOf("}"));
+  assert.match(block, /left: calc\(-1 \* var\(--rand-l, 0px\)\);/);
+  assert.match(block, /right: calc\(-1 \* var\(--rand-r, 0px\)\);/);
+  assert.match(block, /backdrop-filter: var\(--glas, none\);/);
+  assert.match(block, /mask-image: linear-gradient\(180deg, #000 calc\(100% - 12px\), transparent\);/);
+  // Klassisch: keine Regel ohne data-design fuer diese Klassen.
+  assert.ok(!/\n\s*\.klebe-flaeche/.test(index));
+  // Kategorie-Auswahl und offene Kopfzeile benutzen dieselbe Erkennung.
+  assert.match(QUELLE, /useKlebeFlaeche\(messRef, 0\);/);
+  assert.match(QUELLE, /useKlebeFlaeche\(kopfzeile, klebtBei, offen\);/);
+  assert.equal((QUELLE.match(/var\(--klebe-grund, var\(--bg, #17171A\)\)/g) || []).length, 2);
+});
