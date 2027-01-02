@@ -104,7 +104,7 @@ test("Kategoriefarben: in Klassisch unveraendert", () => {
   assert.equal(app.accentFor(undefined), "#C9A227");
 });
 
-test("Editorial: abgedunkelte Kategoriefarben mit mindestens 4:1 auf dem Papierton", () => {
+test("Eine Akzentfarbe je Design — nur Klassisch behaelt die Kategoriefarben", () => {
   const lum = (h) => {
     const f = (c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
     const [r, g, b] = [1, 3, 5].map((i) => f(parseInt(h.slice(i, i + 2), 16) / 255));
@@ -112,8 +112,24 @@ test("Editorial: abgedunkelte Kategoriefarben mit mindestens 4:1 auf dem Papiert
   };
   const kontrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
   const ed = app.DESIGNS.find((d) => d.key === "editorial");
-  for (const [k, farbe] of Object.entries(ed.kategorieFarben)) assert.ok(kontrast(farbe, "#f3ede1") >= 4, k);
-  assert.equal(Object.keys(ed.kategorieFarben).length, 8);
+  // Editorial: die eine Farbe hebt sich mit mindestens 4:1 vom Papierton ab.
+  assert.ok(kontrast(ed.akzent, "#f3ede1") >= 4, ed.akzent);
+  for (const d of app.DESIGNS) {
+    if (d.key === "klassisch") { assert.equal(d.akzent, null); continue; }
+    assert.match(d.akzent, /^#[0-9a-f]{6}$/, d.key);
+    assert.equal(d.kategorieFarben, null, d.key);
+  }
+  // Im Quelltext: accentFor liefert ausserhalb von Klassisch nur die Farbe des Designs.
+  assert.match(QUELLE, /if \(design && design\.akzent\) return design\.akzent;\s*return CATEGORY_COLORS\[category\] \|\| "#C9A227";/);
+  // "Alle" in der Statistik: Akzent des Designs, in Klassisch das bisherige Gold.
+  assert.match(QUELLE, /const farbe = accentFor\(b\.key === "all" \? null : b\.key\);/);
+  assert.equal(app.accentFor(null), "#C9A227");
+});
+
+test("Statistik: wischbare Zeile am Handy (nicht in Klassisch/Klassisch), Regale ohne Auswahlfeld", () => {
+  assert.match(QUELLE, /wischbar=\{!istDesktop && !\(layout === "klassisch" && design === "klassisch"\)\}/);
+  assert.match(QUELLE, /\{!\(mitStart && \(activeTab === "start" \|\| activeTab === "stats" \|\| showExport\)\) && \(/);
+  assert.match(QUELLE, /\.start-seite \.wisch-reihe, \.stat-chips-wisch \{\s*--rand: max\(20px, calc\(\(100vw - 680px\) \/ 2\)\);/);
 });
 
 test("Die Zeile Design: acht Kacheln, die aktive markiert", () => {

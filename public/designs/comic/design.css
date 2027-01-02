@@ -169,7 +169,7 @@ html[data-design="comic"] .regal-titel {
 html[data-design="comic"] .raster-kachel .poster-flaeche { border: 3px solid #000 !important; box-shadow: 4px 4px #000; }
 html[data-design="comic"] .regal-reihe > .raster-kachel:nth-child(odd) .poster-flaeche { transform: rotate(-1.2deg); }
 html[data-design="comic"] .regal-reihe > .raster-kachel:nth-child(even) .poster-flaeche { transform: rotate(1deg); }
-html[data-design="comic"] .regal-reihe { padding: 6px 6px 8px 2px !important; }
+html[data-design="comic"] .regal-reihe { padding-top: 6px !important; padding-bottom: 8px !important; }
 
 /* --- Weiterschauen: rot-blau geteilt ----------------------- */
 html[data-design="comic"] .banner-folie {

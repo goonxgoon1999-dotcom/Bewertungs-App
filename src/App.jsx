@@ -520,13 +520,7 @@ const DESIGNS = [
     key: "editorial", label: "Editorial", beschreibung: "Hell, Papier, Fraunces", hell: true,
     themeColor: "#f3ede1",
     schriften: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&display=swap",
-    akzent: "#c8321f",
-    /* Auf #f3ede1 mindestens 4:1 Kontrast — bei Gold, Tuerkis, Gruen
-       und Gelbgruen war es deutlich zu wenig (2,1 / 2,8 / 2,8 / 1,7). */
-    kategorieFarben: {
-      movie: "#8c711b", series: "#327f75", anime: "#8264bc", kids: "#b64f82",
-      adultanim: "#4476b3", doku: "#567e3f", comedy: "#70781c", game: "#b45b39",
-    },
+    akzent: "#c8321f", kategorieFarben: null,
     vorschau: { bg: "#f3ede1", flaeche: "#ebe3d2", linie: "#d8cfbb", text: "#1b1813", akzent: "#c8321f", rund: 2 },
   },
   {
@@ -824,15 +818,14 @@ const CATEGORY_COLORS = {
 };
 
 function accentFor(category) {
-  /* Im hellen Design "Editorial" stehen die Kategoriefarben etwas
-     dunkler da (siehe KATEGORIEFARBEN_HELL); der Rueckfall ohne
-     Kategorie (etwa "Alle" in der Statistik) ist die Akzentfarbe des
-     Designs. In "Klassisch" bleibt alles beim Alten. */
+  /* Eine Akzentfarbe je Design: Editorial, Aurora und die Themen-
+     Designs faerben alle Bedienelemente in ihrer einen Farbe (siehe
+     DESIGNS.akzent) — vorher stand etwa Aurora je nach Kategorie in
+     Gold, Tuerkis und Hellblau da. Nur "Klassisch" behaelt die
+     Kategoriefarben wie bisher. Notenfarben bleiben davon unberuehrt. */
   const design = DESIGN_NACH_KEY[aktivesDesign];
-  // Die Themen-Designs haben eine einzige Akzentfarbe (siehe DESIGNS).
-  if (design && design.kopf) return design.akzent;
-  if (design && design.kategorieFarben && design.kategorieFarben[category]) return design.kategorieFarben[category];
-  return CATEGORY_COLORS[category] || (design && design.akzent) || "#C9A227";
+  if (design && design.akzent) return design.akzent;
+  return CATEGORY_COLORS[category] || "#C9A227";
 }
 
 /* "#RRGGBB" mit Deckkraft — fuer Verlaeufe, die dieselbe Farbe einmal
@@ -11049,7 +11042,7 @@ function useKlebeFlaeche(ref, oben, aktiv = true) {
    waere diese Flaeche ein Rechteck ueber dem Hintergrund: dort ist sie
    in Ruhe durchsichtig und wird erst beim Festkleben zu einer Leiste
    ueber die volle Breite (useKlebeFlaeche, index.html). */
-function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
+function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef, wischbar = false }) {
   const bereiche = statsBereiche(kategorien);
   const alle = statsIstAlle(auswahl, kategorien);
   useKlebeFlaeche(messRef, 0);
@@ -11064,10 +11057,18 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
         padding: "12px 0 10px", marginBottom: 18,
       }}
     >
-      <div className="stat-chips" style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      {/* Am Handy eine wischbare Zeile bis an den Rand (ausser in
+          Klassisch/Klassisch, das bleibt, wie es war). */}
+      <div
+        className={"stat-chips" + (wischbar ? " wisch-reihe stat-chips-wisch" : "")}
+        style={wischbar
+          ? { display: "flex", gap: 6, flexWrap: "nowrap", overflowX: "auto" }
+          : { display: "flex", gap: 6, flexWrap: "wrap" }}
+      >
         {bereiche.map((b) => {
           const aktiv = b.key === "all" ? alle : !alle && auswahl.has(b.key);
-          const farbe = b.key === "all" ? "#C9A227" : accentFor(b.key);
+          // "Alle" in der Akzentfarbe des Designs (Klassisch: Gold wie bisher).
+          const farbe = accentFor(b.key === "all" ? null : b.key);
           return (
             <button
               key={b.key}
@@ -11081,6 +11082,7 @@ function StatsKategorieAuswahl({ kategorien, auswahl, onUmschalten, messRef }) {
                 border: "1px solid " + (aktiv ? farbe : "var(--border-strong, #33333a)"),
                 fontWeight: aktiv ? 700 : 400,
                 fontFamily: "inherit",
+                ...(wischbar ? { flexShrink: 0, whiteSpace: "nowrap" } : null),
               }}
             >
               {b.label}
@@ -12628,7 +12630,7 @@ function RueckblickZeile({ label, wert, zusatz, zusatzFarbe, letzte }) {
   );
 }
 
-function StatsPage({ ranked, watchlist, onOeffnen }) {
+function StatsPage({ ranked, watchlist, onOeffnen, wischbar = false }) {
   /* Endnoten in den Kennzahlen: als Sterne, wenn so eingestellt —
      die genaue Zahl steht dann klein darunter. */
   const sterneAnzeige = useSterneAnzeige();
@@ -12755,6 +12757,7 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
         auswahl={auswahl}
         onUmschalten={(key) => setAuswahl((alt) => statsAuswahlUmschalten(alt, key))}
         messRef={auswahlRef}
+        wischbar={wischbar}
       />
 
       <StatsAbschnitt
@@ -19968,6 +19971,17 @@ export default function App() {
         .raster-kachel:focus-visible { outline: 2px solid var(--accent, var(--app-accent, #C9A227)); outline-offset: 1px; }
         /* Waagerecht wischbare Reihen der Startseiten, ohne Laufleiste. */
         .wisch-reihe { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        /* Regale, Weiterschauen und die Statistik-Knoepfe laufen bis an
+           den Bildschirmrand; der erste Eintrag steht weiter buendig mit
+           dem Inhalt (--rand: Abstand vom Rand bis zum Inhalt). */
+        @media (max-width: 959px) {
+          .start-seite .wisch-reihe, .stat-chips-wisch {
+            --rand: max(20px, calc((100vw - 680px) / 2));
+            margin-left: calc(-1 * var(--rand)); margin-right: calc(-1 * var(--rand));
+            padding-left: var(--rand); padding-right: var(--rand);
+            scroll-padding-inline: var(--rand);
+          }
+        }
         .wisch-reihe::-webkit-scrollbar { display: none; }
         /* Der Verlauf im Banner: oben bleibt das Bild frei, unten laeuft
            es in die Seitenfarbe des Designs aus. Ohne color-mix bleibt
@@ -20189,7 +20203,9 @@ export default function App() {
           Form, Farben und der Pfeil stehen in .kategorie-knopf; hier
           bleibt die Kategoriefarbe, die als Inline-Wert jede Regel aus
           dem Stylesheet schlaegt. */}
-      {!(mitStart && (activeTab === "start" || showExport)) && (
+      {/* Regale: nicht auf Start, nicht in "Mehr" und nicht in der
+          Statistik — dort waehlen die Knoepfe darunter die Kategorien. */}
+      {!(mitStart && (activeTab === "start" || activeTab === "stats" || showExport)) && (
       <div className="inhalt-breite" style={{ maxWidth: 720, margin: "0 auto", padding: "14px 20px 0" }}>
         <button
           onClick={() => setKategorieBlattOffen(true)}
@@ -20512,6 +20528,7 @@ export default function App() {
           ranked={rankedByCategory}
           watchlist={watchlistByCategory}
           onOeffnen={eintragOeffnen}
+          wischbar={!istDesktop && !(layout === "klassisch" && design === "klassisch")}
         />
         </div>
       ) : activeTab === "minigames" ? (
