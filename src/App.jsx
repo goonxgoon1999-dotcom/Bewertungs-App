@@ -3221,12 +3221,193 @@ function lateinischeRegie(entry, gefunden) {
 
 function kennungenZumEintrag(entry, gefunden) {
   const raus = {};
-  if (!entry || !gefunden) return raus;
+  if (!entry || !gefunden || !antwortVerwendbar(entry, gefunden)) return raus;
   if (!jahrePassen(entry.releaseYear, typeof gefunden.year === "number" ? gefunden.year : null)) return raus;
   for (const feld of KENNUNG_FELDER) {
     if (!entry[feld] && typeof gefunden[feld] === "string" && gefunden[feld]) raus[feld] = gefunden[feld];
   }
   return raus;
+}
+
+/* ------------------------------------------------------------
+   Treffer pruefen und korrigieren
+
+   Ein Titel allein bestimmt kein Werk: "Avatar: The Last Airbender"
+   ist der Zeichentrick von 2005 und die Realserie von 2024. Der Server
+   grenzt deshalb mit dem gespeicherten Jahr, der gespeicherten Regie
+   und der Art der Kategorie ein und laesst die Antwort leer, wenn es
+   mehrere gleich gute Werke gibt (`unsicher`, siehe api/poster.js).
+   Die App uebernimmt aus so einer Antwort nichts — und auch aus einer,
+   deren Jahr nicht zum gespeicherten passt.
+   ------------------------------------------------------------ */
+function antwortVerwendbar(entry, gefunden) {
+  if (!gefunden || gefunden.unsicher) return false;
+  if (entry && typeof entry.releaseYear === "number" && typeof gefunden.year === "number") {
+    return Math.abs(entry.releaseYear - gefunden.year) <= 1;
+  }
+  return true;
+}
+
+/** Kategorien, in denen jedes Werk ein Animationswerk ist. */
+function erwarteteAnimation(category) {
+  return category === "anime" || category === "adultanim";
+}
+
+/* Dieselbe Person? Wie personenPassen in api/poster.js: Ein
+   Namensteil, der bei einem der beiden der letzte ist (der
+   Familienname), muss gleich sein; in Originalschrift der ganze Name
+   ohne Leerzeichen. */
+function namensTeile(name) {
+  const roh = String(name || "").trim();
+  if (!roh) return [];
+  if (regieNichtLateinisch(roh)) return [roh.replace(/\s+/g, "")];
+  return roh.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z]+/).filter((t) => t.length >= 2);
+}
+
+function dieselbePerson(a, b) {
+  const x = namensTeile(a);
+  const y = namensTeile(b);
+  if (!x.length || !y.length) return false;
+  const lx = x[x.length - 1];
+  const ly = y[y.length - 1];
+  return x.some((t) => y.includes(t) && (t === lx || t === ly));
+}
+
+function personenListe(text) {
+  return String(text || "").split(/,|&|\bund\b|\band\b/).map((x) => x.trim()).filter(Boolean);
+}
+
+/** Passt die gespeicherte Regie zu einer der bekannten Personen? Ohne Vergleichswert: ja. */
+function personenPassen(gespeichert, bekannt) {
+  const alt = personenListe(gespeichert);
+  const neu = (Array.isArray(bekannt) ? bekannt : [bekannt]).flatMap(personenListe);
+  if (!alt.length || !neu.length) return true;
+  return alt.some((p) => neu.some((q) => dieselbePerson(p, q)));
+}
+
+/**
+ * Die Kennung, ueber die ein Eintrag oder Treffer nachgeschlagen wird:
+ * { kennung, tmdb } — `kennung` die der Kategorie-Quelle (TVMaze,
+ * MyAnimeList) oder TMDB, `tmdb` die TMDB-Kennung dazu, wenn es eine
+ * gibt. Ohne Kennung: null.
+ */
+function kennungFuerDetails(x) {
+  if (!x) return null;
+  const quell = typeof x.quellId === "string" && x.quellId ? x.quellId : null;
+  const tmdb = typeof x.tmdbId === "string" && /^tmdb:(movie|tv):\d+$/.test(x.tmdbId)
+    ? x.tmdbId
+    : quell && /^tmdb:/.test(quell) ? quell : null;
+  const kennung = quell || tmdb;
+  return kennung ? { kennung, tmdb } : null;
+}
+
+/**
+ * Was an einem Eintrag auffaellt, verglichen mit dem Werk, auf das seine
+ * Kennung zeigt (Antwort von /api/poster?kennung=…&pruefen=1):
+ * [{ code, text }]. Leer heisst: passt.
+ */
+function zuordnungAbweichungen(entry, category, werk) {
+  const raus = [];
+  if (!entry || !werk) return raus;
+  if (typeof entry.releaseYear === "number" && typeof werk.year === "number" && Math.abs(entry.releaseYear - werk.year) > 1) {
+    raus.push({ code: "jahr", text: "Jahr weicht ab: gespeichert " + entry.releaseYear + ", Treffer " + werk.year });
+  }
+  const bekannt = [werk.director, werk.directorNativ, ...(Array.isArray(werk.personen) ? werk.personen : [])].filter(Boolean);
+  if (entry.director && bekannt.length && !personenPassen(entry.director, bekannt)) {
+    raus.push({
+      code: "regie",
+      text: (supportsSeasons(category) ? "Ersteller" : "Regie") + " passt nicht: gespeichert „" + entry.director + "“" +
+        (werk.director ? ", Treffer „" + werk.director + "“" : ""),
+    });
+  }
+  if (erwarteteAnimation(category) && werk.animation === false) {
+    raus.push({ code: "art", text: "Typ passt nicht: Realfilm statt Animation" });
+  }
+  const alt = typeof entry.episodeCount === "number" ? entry.episodeCount : null;
+  const neu = typeof werk.episodeCount === "number" ? werk.episodeCount : null;
+  if (alt && neu && Math.abs(alt - neu) >= 4 && (alt >= neu * 2 || neu >= alt * 2)) {
+    raus.push({ code: "folgen", text: "Folgenzahl weicht ab: gespeichert " + alt + ", Treffer " + neu });
+  }
+  return raus;
+}
+
+/** Warum eine Titelsuche ohne Ergebnis blieb — fuer die Liste der Auffaelligen. */
+function unsicherText(grund) {
+  if (grund === "mehrdeutig") return "Mehrere Werke mit diesem Titel — keines eindeutig";
+  if (grund === "quellen") return "Die Quellen meinen verschiedene Werke";
+  if (grund === "regie") return "Gespeicherte Regie passt zu keinem Treffer";
+  return "Zuordnung unklar";
+}
+
+/**
+ * Die Aenderung nach "Treffer korrigieren": Kennungen, Jahr, Regie,
+ * IMDb-Note, Laufzeit und Episoden des gewaehlten Werks. Was dort nicht
+ * bekannt ist, wird geleert statt vom falschen Werk behalten — das
+ * Nachladen traegt es spaeter nach, wenn es sich finden laesst.
+ * Bewertung, Zaehler, Daten und Reihenfolge stehen nicht darin und
+ * bleiben damit, wie sie sind; ein selbst eingetragenes Poster auch.
+ */
+function trefferKorrekturAenderung(entry, category, werk) {
+  const zahl = (x) => (typeof x === "number" && x > 0 ? Math.round(x) : null);
+  const aenderung = {
+    quellId: werk.quellId || null,
+    tmdbId: werk.tmdbId || null,
+    imdbId: werk.imdbId || null,
+    releaseYear: typeof werk.year === "number" ? werk.year : null,
+    director: typeof werk.director === "string" && werk.director.trim() ? werk.director.trim() : null,
+    imdbRating:
+      typeof werk.imdbRating === "number"
+        ? werk.imdbRating
+        : werk.imdbId && werk.imdbId === entry.imdbId && typeof entry.imdbRating === "number"
+          ? entry.imdbRating
+          : null,
+    runtimeMinutes: zahl(werk.runtimeMinutes),
+    episodeRuntime: zahl(werk.episodeRuntime),
+    episodeCount: zahl(werk.episodeCount),
+    episodesPerSeason: Array.isArray(werk.episodesPerSeason) ? werk.episodesPerSeason.filter((n) => typeof n === "number" && n > 0) : [],
+  };
+  if (entry.posterSource !== "manual" && typeof werk.url === "string" && werk.url) {
+    aenderung.poster = werk.url;
+    aenderung.posterSource = "auto";
+    aenderung.backdrop = typeof werk.backdrop === "string" ? werk.backdrop : "";
+  }
+  if (FILM_UND_SERIE.includes(category)) Object.assign(aenderung, medienartFeld(category, { tmdbId: werk.tmdbId || werk.quellId }));
+  return aenderung;
+}
+
+/**
+ * Doppelte in einer Kategorie: gleiche Kennung oder gleicher Titel mit
+ * passendem Jahr. [[eintrag, eintrag, …], …] — nur zum Anzeigen,
+ * geloescht wird nichts.
+ */
+function doppelteEintraege(liste) {
+  const gruppen = [];
+  const gesehen = new Set();
+  const eintraege = liste || [];
+  for (let i = 0; i < eintraege.length; i++) {
+    const a = eintraege[i];
+    if (gesehen.has(a.id)) continue;
+    const ka = kennungenVon(a);
+    const ta = titelSchluessel(a.title);
+    const gruppe = [a];
+    for (let j = i + 1; j < eintraege.length; j++) {
+      const b = eintraege[j];
+      if (gesehen.has(b.id)) continue;
+      const kb = kennungenVon(b);
+      const gleicheKennung = ka.some((k) => kb.includes(k));
+      const gleicherTitel =
+        ta && ta === titelSchluessel(b.title) && jahrePassen(a.releaseYear, b.releaseYear) && !kennungenWidersprechen(ka, kb);
+      if (gleicheKennung || gleicherTitel) {
+        gruppe.push(b);
+        gesehen.add(b.id);
+      }
+    }
+    if (gruppe.length > 1) {
+      gesehen.add(a.id);
+      gruppen.push(gruppe);
+    }
+  }
+  return gruppen;
 }
 
 /* Der Nachtrag auf dem Stand von jetzt.
@@ -3972,7 +4153,7 @@ function zeilenMeta(eintrag) {
 /* Fassung der Angaben, muss zu ANGABEN_VERSION in api/poster.js passen.
    Sie haengt an jeder Anfrage, damit eine aeltere Antwort aus dem CDN
    nicht faelschlich als "nichts gefunden" durchgeht. */
-const ANGABEN_VERSION = 6;
+const ANGABEN_VERSION = 7;
 
 /** Wechselabstand der Kopfbilder. */
 const BACKDROP_INTERVAL = 8000;
@@ -4425,7 +4606,7 @@ const api = {
   },
   /* Ein Aufruf liefert alles, was automatisch ermittelt wird: Poster,
      Breitbild und — ausser bei Spielen — Jahr, Regie und IMDb-Note. */
-  async findMedia(title, category, nurKennung, art) {
+  async findMedia(title, category, nurKennung, art, jahr, regie) {
     const res = await fetch(
       "/api/poster?title=" + encodeURIComponent(title) +
         "&category=" + encodeURIComponent(category) +
@@ -4433,7 +4614,25 @@ const api = {
         // Nur Kennungen: der Server laesst dann OMDb aus (Tageslimit).
         (nurKennung ? "&nurKennung=1" : "") +
         // Film oder Serie (Dokus, Comedy): nur der passende Bereich.
-        (art === "movie" || art === "tv" ? "&art=" + art : "")
+        (art === "movie" || art === "tv" ? "&art=" + art : "") +
+        // Was schon feststeht, grenzt die Treffer ein (siehe
+        // passtZumEintrag in api/poster.js).
+        (typeof jahr === "number" ? "&jahr=" + jahr : "") +
+        (typeof regie === "string" && regie.trim() ? "&regie=" + encodeURIComponent(regie.trim()) : "")
+    );
+    if (!res.ok) return null;
+    return res.json();
+  },
+  /* Die Angaben zu GENAU einem Werk ueber seine feste Kennung — fuer
+     "Treffer korrigieren" und "Zuordnungen pruefen". `pruefen` laesst
+     Folgenliste und IMDb-Note aus. null, wenn die Quelle nichts kennt. */
+  async werkZuKennung({ kennung, tmdb }, category, pruefen) {
+    const res = await fetch(
+      "/api/poster?kennung=" + encodeURIComponent(kennung) +
+        (tmdb && tmdb !== kennung ? "&tmdb=" + encodeURIComponent(tmdb) : "") +
+        "&category=" + encodeURIComponent(category) +
+        "&v=" + ANGABEN_VERSION +
+        (pruefen ? "&pruefen=1" : "")
     );
     if (!res.ok) return null;
     return res.json();
@@ -7485,8 +7684,8 @@ function AbgebrochenListe({ eintraege, busy, fehler, onZurueck, onLoeschen }) {
       {fehler && <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
       {gruppen.length === 0 ? (
         <div style={{ fontSize: 12.5, color: "var(--text-faint, #55524c)", padding: "14px 0", lineHeight: 1.5 }}>
-          Noch nichts abgebrochen. In „Am Schauen", in der Watchlist und beim
-          Hinzufügen gibt es dafür die Aktion „Abbrechen".
+          Noch nichts abgebrochen. In „Am Schauen“, in der Watchlist und beim
+          Hinzufügen gibt es dafür die Aktion „Abgebrochen“.
         </div>
       ) : (
         gruppen.map((g) => (
@@ -9424,7 +9623,309 @@ function ZaehlerFeld({ label, wert, busy, onChange }) {
   );
 }
 
-function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen, onNachComedy }) {
+/* ============================================================
+   TREFFER KORRIGIEREN
+
+   Zeigt die Werke, die zum Titel in Frage kommen — mit Poster, Jahr und
+   Art —, und laedt nach der Wahl Kennungen, Jahr, Regie, Laufzeit und
+   Episoden GENAU dieses Werks (siehe trefferKorrekturAenderung).
+   Bewertung, Zaehler, Daten, ein eigenes Poster und die Reihenfolge
+   bleiben, wie sie sind.
+   ============================================================ */
+function trefferQuelleText(treffer) {
+  const k = typeof treffer.quellId === "string" ? treffer.quellId : "";
+  if (k.startsWith("tvmaze:")) return "TVMaze";
+  if (k.startsWith("mal:")) return "MyAnimeList";
+  if (k.startsWith("tmdb:") || treffer.tmdbId) return "TMDB";
+  return "";
+}
+
+/** "2005 · Animation · Serie · TVMaze" — was die Zeile unter dem Titel zeigt. */
+function trefferZeileText(treffer, category) {
+  const teile = [];
+  if (typeof treffer.year === "number") teile.push(String(treffer.year));
+  if (treffer.animation === true) teile.push("Animation");
+  else if (treffer.animation === false) teile.push("Realfilm");
+  if (FILM_UND_SERIE.includes(category)) {
+    const art = medienartVon(category, treffer);
+    if (art) teile.push(art === "tv" ? "Serie" : "Film");
+  }
+  const quelle = trefferQuelleText(treffer);
+  if (quelle) teile.push(quelle);
+  return teile.join(" · ");
+}
+
+function TrefferKorrektur({ entry, category, onClose, onWaehlen }) {
+  const [suche, setSuche] = useState(entry.title);
+  const [treffer, setTreffer] = useState(null);
+  const [laedt, setLaedt] = useState(false);
+  const [fehler, setFehler] = useState("");
+  const [waehlt, setWaehlt] = useState(null);
+  const eigene = kennungenVon(entry);
+
+  async function suchen(text) {
+    const t = (text || "").trim();
+    if (!t) return;
+    setLaedt(true);
+    setFehler("");
+    try {
+      setTreffer(await api.searchTitles(t, category));
+    } catch (e) {
+      setFehler("Suche fehlgeschlagen: " + e.message);
+      setTreffer([]);
+    } finally {
+      setLaedt(false);
+    }
+  }
+
+  useEffect(() => {
+    suchen(entry.title);
+    // Nur beim Oeffnen — danach sucht der Knopf.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function waehlen(t, i, schliessen) {
+    if (waehlt !== null) return;
+    setWaehlt(i);
+    setFehler("");
+    try {
+      await onWaehlen(t);
+      schliessen(onClose);
+    } catch (e) {
+      setFehler(e.message || "Nicht übernommen.");
+      setWaehlt(null);
+    }
+  }
+
+  return (
+    <BottomSheet title="Treffer korrigieren" onClose={onClose}>
+      {(schliessen) => (
+        <div>
+          <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 12 }}>
+            Welches Werk ist „{entry.title}“? Danach werden Jahr, {supportsSeasons(category) ? "Ersteller" : "Regie"},
+            Laufzeit und Episoden neu geladen. Bewertung, Zähler, Daten, eigenes Poster und Reihenfolge bleiben.
+          </div>
+          <form
+            onSubmit={(e) => { e.preventDefault(); suchen(suche); }}
+            style={{ display: "flex", gap: 8, marginBottom: 12 }}
+          >
+            <input
+              value={suche}
+              onChange={(e) => setSuche(e.target.value)}
+              aria-label="Titel suchen"
+              style={{
+                flex: 1, minWidth: 0, boxSizing: "border-box", padding: "10px 12px", fontSize: 14,
+                background: "var(--surface-2, #141416)", color: "var(--text, #EDEAE3)",
+                border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)", fontFamily: "inherit",
+              }}
+            />
+            <button
+              type="submit"
+              disabled={laedt}
+              style={{
+                padding: "10px 14px", fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
+                background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
+                border: "none", borderRadius: "var(--r8, 8px)", whiteSpace: "nowrap",
+              }}
+            >
+              Suchen
+            </button>
+          </form>
+          {fehler && <div style={{ color: "var(--danger, #d9736a)", fontSize: 12.5, marginBottom: 10 }}>{fehler}</div>}
+          {laedt && <div style={{ fontSize: 13, color: "var(--text-muted, #77746c)", padding: "10px 0" }}>Suche läuft …</div>}
+          {!laedt && treffer && treffer.length === 0 && (
+            <div style={{ fontSize: 13, color: "var(--text-muted, #77746c)", padding: "10px 0" }}>Keine Treffer.</div>
+          )}
+          {!laedt && treffer && treffer.map((t, i) => {
+            const aktuell = kennungenVon(t).some((k) => eigene.includes(k));
+            const ohneKennung = !kennungFuerDetails(t);
+            return (
+              <button
+                key={(t.quellId || t.title) + "_" + i}
+                type="button"
+                disabled={ohneKennung || waehlt !== null}
+                onClick={() => waehlen(t, i, schliessen)}
+                style={{
+                  display: "flex", alignItems: "center", gap: 12, width: "100%", boxSizing: "border-box",
+                  textAlign: "left", padding: "10px 8px", marginBottom: 6, fontFamily: "inherit",
+                  background: aktuell ? "var(--surface, #1D1D21)" : "transparent",
+                  border: "1px solid " + (aktuell ? "var(--border-strong, #33333a)" : "var(--border, #2A2A2E)"),
+                  borderRadius: "var(--r8, 8px)", color: "var(--text, #EDEAE3)",
+                  cursor: ohneKennung || waehlt !== null ? "default" : "pointer", opacity: ohneKennung ? 0.5 : 1,
+                }}
+              >
+                <Poster url={t.poster} title={t.title} size={38} />
+                <span style={{ flex: 1, minWidth: 0 }}>
+                  <span style={{ display: "block", fontSize: 14.5, fontWeight: 600, overflowWrap: "anywhere" }}>{t.title}</span>
+                  <span style={{ display: "block", fontSize: 12, color: "var(--text-dim, #9A968C)", marginTop: 2 }}>
+                    {trefferZeileText(t, category) || "ohne Angaben"}
+                  </span>
+                </span>
+                <span style={{ flexShrink: 0, fontSize: 11.5, color: "var(--text-muted, #77746c)", whiteSpace: "nowrap" }}>
+                  {waehlt === i ? "Lädt …" : aktuell ? "aktuell" : ohneKennung ? "ohne Kennung" : ""}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </BottomSheet>
+  );
+}
+
+/* ============================================================
+   ZUORDNUNGEN PRUEFEN (Daten-Panel)
+
+   Geht den Bestand durch und listet Eintraege, deren Angaben nicht zu
+   dem Werk passen, auf das ihre Kennung zeigt: Jahr, Regie bzw.
+   Ersteller, Art (Realfilm in Anime oder Cartoons), Folgenzahl. Ohne
+   Kennung fragt es die Titelsuche mit Jahr und Regie und meldet, wenn
+   die keine eindeutige Antwort kennt. Dazu doppelte Eintraege je
+   Kategorie. Es aendert selbst NICHTS — jeder Fund fuehrt zu
+   "Treffer korrigieren".
+   ============================================================ */
+const PRUEF_PAUSE_MS = 250;
+
+function ZuordnungenPruefen({ items, onKorrigieren }) {
+  const [lauf, setLauf] = useState(null); // { fertig, gesamt } solange es laeuft
+  const [ergebnis, setErgebnis] = useState(null); // { funde, doppelte, geprueft, ohneAntwort }
+  const halt = useRef(false);
+  useEffect(() => () => { halt.current = true; }, []);
+
+  async function starten() {
+    halt.current = false;
+    const liste = [];
+    for (const cat of CATEGORY_KEYS) {
+      if (!unterstuetztAngaben(cat)) continue;
+      for (const e of items[cat] || []) liste.push({ cat, e });
+    }
+    const doppelte = [];
+    for (const cat of CATEGORY_KEYS) {
+      for (const gruppe of doppelteEintraege(items[cat] || [])) doppelte.push({ cat, gruppe });
+    }
+    const funde = [];
+    let ohneAntwort = 0;
+    setErgebnis(null);
+    setLauf({ fertig: 0, gesamt: liste.length });
+    for (let i = 0; i < liste.length; i++) {
+      if (halt.current) break;
+      const { cat, e } = liste[i];
+      try {
+        const k = kennungFuerDetails(e);
+        if (k) {
+          const werk = await api.werkZuKennung(k, cat, true);
+          if (!werk) ohneAntwort++;
+          else {
+            const gruende = zuordnungAbweichungen(e, cat, werk);
+            if (gruende.length) funde.push({ cat, e, gruende });
+          }
+        } else {
+          const g = await api.findMedia(e.title, cat, true, medienartVon(cat, e), e.releaseYear, e.director);
+          if (!g) ohneAntwort++;
+          else if (g.unsicher) funde.push({ cat, e, gruende: [{ code: g.grund || "unklar", text: unsicherText(g.grund) }] });
+          else if (!antwortVerwendbar(e, g)) funde.push({ cat, e, gruende: [{ code: "jahr", text: "Kein Treffer mit passendem Jahr" }] });
+        }
+      } catch (err) {
+        ohneAntwort++;
+      }
+      setLauf({ fertig: i + 1, gesamt: liste.length });
+      await warte(PRUEF_PAUSE_MS);
+    }
+    setLauf(null);
+    setErgebnis({ funde, doppelte, geprueft: liste.length, ohneAntwort, angehalten: halt.current });
+  }
+
+  const knopf = {
+    width: "100%", padding: "12px", borderRadius: "var(--r8, 8px)", fontSize: 14,
+    background: "transparent", color: "var(--accent, var(--app-accent, #C9A227))",
+    border: "1px solid var(--accent, var(--app-accent, #C9A227))", cursor: "pointer", fontWeight: 600, fontFamily: "inherit",
+  };
+  const klein = { fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 8, lineHeight: 1.5 };
+  const geaendert = (e) => {
+    const jetzt = (items[e.category] || []).find((x) => x.id === e.id);
+    return !jetzt || jetzt.releaseYear !== e.releaseYear || jetzt.director !== e.director || jetzt.quellId !== e.quellId || jetzt.tmdbId !== e.tmdbId;
+  };
+
+  return (
+    <div>
+      {lauf ? (
+        <>
+          <button type="button" onClick={() => { halt.current = true; }} style={knopf}>Anhalten</button>
+          <div style={klein}>Prüfe {lauf.fertig} von {lauf.gesamt} …</div>
+        </>
+      ) : (
+        <>
+          <button type="button" onClick={starten} style={knopf}>Zuordnungen prüfen</button>
+          <div style={klein}>
+            Sucht Einträge, deren Jahr, {"Regie/Ersteller"} oder Typ nicht zum zugeordneten Werk passt, und
+            doppelte Einträge. Ändert selbst nichts.
+          </div>
+        </>
+      )}
+      {ergebnis && (
+        <div style={{ marginTop: 12 }}>
+          <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginBottom: 8 }}>
+            {ergebnis.angehalten ? "Angehalten. " : ""}
+            {ergebnis.funde.length === 0
+              ? "Keine auffälligen Zuordnungen."
+              : ergebnis.funde.length + (ergebnis.funde.length === 1 ? " auffälliger Eintrag:" : " auffällige Einträge:")}
+            {ergebnis.ohneAntwort ? " " + ergebnis.ohneAntwort + " ohne Antwort der Quellen." : ""}
+          </div>
+          {ergebnis.funde.map(({ cat, e, gruende }) => {
+            const kat = CATEGORIES.find((c) => c.key === cat);
+            const erledigt = geaendert({ ...e, category: cat });
+            return (
+              <div key={e.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--line, #232326)" }}>
+                <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text, #EDEAE3)", overflowWrap: "anywhere" }}>
+                  {e.title}
+                  <span style={{ fontWeight: 400, color: "var(--text-muted, #77746c)", fontSize: 12 }}>
+                    {" · " + (kat ? kat.label : cat)}{typeof e.releaseYear === "number" ? " · " + e.releaseYear : ""}{e.director ? " · " + e.director : ""}
+                  </span>
+                </div>
+                {gruende.map((g) => (
+                  <div key={g.code} style={{ fontSize: 12, color: "var(--danger, #d9736a)", marginTop: 3 }}>{g.text}</div>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => onKorrigieren(cat, e.id)}
+                  style={{
+                    marginTop: 6, padding: "6px 10px", fontSize: 12.5, fontFamily: "inherit", cursor: "pointer",
+                    background: "transparent", color: "var(--text-dim, #9A968C)",
+                    border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r6, 6px)",
+                  }}
+                >
+                  {erledigt ? "✓ geändert · Treffer korrigieren" : "Treffer korrigieren"}
+                </button>
+              </div>
+            );
+          })}
+          {ergebnis.doppelte.length > 0 && (
+            <div style={{ marginTop: 14 }}>
+              <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginBottom: 6 }}>
+                Doppelt vorhanden (nichts wird gelöscht — entfernen über „···“ in der Liste):
+              </div>
+              {ergebnis.doppelte.map(({ cat, gruppe }) => {
+                const kat = CATEGORIES.find((c) => c.key === cat);
+                return (
+                  <div key={gruppe[0].id} style={{ fontSize: 12.5, color: "var(--text, #EDEAE3)", padding: "6px 0", borderBottom: "1px solid var(--line, #232326)" }}>
+                    <b style={{ fontWeight: 600 }}>{gruppe[0].title}</b>
+                    <span style={{ color: "var(--text-muted, #77746c)" }}>
+                      {" · " + (kat ? kat.label : cat) + " · " + gruppe.length + "× ("}
+                      {gruppe.map((x) => (istVorgemerkt(x) ? (istAmSchauen(x) ? "am Schauen" : "Watchlist") : "bewertet") + (x.createdAt ? ", " + hinzugefuegtKurz(x.createdAt) : "")).join("; ")}
+                      {")"}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetailView({ entry, category, singular, busy, anbieter, region, onBack, onEdit, onDelete, onSaveAngaben, onSaveErstsichtung, onSaveWatchCount, onAmSchauen, onEloZuruecksetzen, onVerrechnen, onNachComedy, onTrefferKorrigieren }) {
   const criteria = criteriaFor(category);
   const criteriaScore = entryCriteriaScore(entry, category);
   const staffeln = hasSeasons(entry) ? entry.seasons : null;
@@ -9796,6 +10297,23 @@ function DetailView({ entry, category, singular, busy, anbieter, region, onBack,
               }}
             >
               Nach Comedy verschieben
+            </button>
+          </div>
+        )}
+        {/* Ebenso unauffaellig: das richtige Werk waehlen, wenn Jahr,
+            Regie oder Laufzeit zu einem anderen gleichen Namens
+            gehoeren (siehe TrefferKorrektur). */}
+        {onTrefferKorrigieren && zeigtAngaben && (
+          <div style={{ textAlign: "center", marginTop: onNachComedy && NACH_COMEDY_AUS.includes(category) ? 0 : 14 }}>
+            <button
+              onClick={onTrefferKorrigieren}
+              disabled={busy}
+              style={{
+                background: "transparent", border: "none", color: "var(--text-muted, #77746c)", fontSize: 12.5,
+                cursor: busy ? "default" : "pointer", padding: "6px 8px", fontFamily: "inherit",
+              }}
+            >
+              Treffer korrigieren
             </button>
           </div>
         )}
@@ -15211,7 +15729,7 @@ function WeiterschauenFolie({ eintrag, kategorie, breit, onOeffnen }) {
       )}
       <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
       <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 16px 14px" }}>
-        <div style={{ ...MONO_KLEIN, color: farbe }}>Weiterschauen · {kategorie.label}</div>
+        <div className="banner-zeile" style={{ ...MONO_KLEIN, color: farbe }}>Weiterschauen · {kategorie.label}</div>
         <div
           style={{
             fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, lineHeight: 1.15,
@@ -15259,7 +15777,7 @@ function WeiterschauenBanner({ laufend, kopfbild, onOeffnen }) {
         )}
         <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
         <div style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
-          <div style={{ ...MONO_KLEIN, color: "var(--text-dim, #9A968C)" }}>Weiterschauen</div>
+          <div className="banner-zeile" style={{ ...MONO_KLEIN, color: "var(--text-dim, #9A968C)" }}>Weiterschauen</div>
           <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, marginTop: 4 }}>
             Gerade läuft nichts
           </div>
@@ -15457,6 +15975,11 @@ export default function App() {
   // Der Eintrag, der gerade nach Comedy umziehen soll (Formular offen).
   const [nachComedy, setNachComedy] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
+  /* "Treffer korrigieren": fuer welchen Eintrag das Blatt offen ist. */
+  const [trefferFuer, setTrefferFuer] = useState(null);
+  /* Titel, die gerade vorgemerkt werden (Kategorie::Titel), gegen
+     doppeltes Anlegen in den zwei Sekunden bis zur Antwort. */
+  const laufendeAnlagen = useRef(new Set());
   /* Die Rueckfrage nach dem Speichern einer auffaelligen Bewertung:
      { catKey, id }, solange sie offen steht. Zurueckgesetzt wird nur
      auf ausdrueckliches "Ja" — von selbst passiert nichts. */
@@ -15920,9 +16443,17 @@ export default function App() {
           const nurKennung =
             (job.kennungOffen || job.regieOffen) &&
             !job.posterFehlt && !job.angabenFehlen && !job.zusatzFehlt && !job.laufzeitOffen;
-          const gefunden =
-            (await api.findMedia(job.entry.title, job.catKey, nurKennung, medienartVon(job.catKey, job.entry))) || {};
+          const antwort =
+            (await api.findMedia(
+              job.entry.title, job.catKey, nurKennung, medienartVon(job.catKey, job.entry),
+              job.entry.releaseYear, job.entry.director
+            )) || {};
           if (nachladeEnde.current) return;
+          /* Eine unsichere oder zum Jahr unpassende Antwort bringt nichts
+             an den Eintrag — auch kein Poster und keine Laufzeit. Sie
+             zaehlt aber als Versuch, damit nicht jeder Besuch neu fragt;
+             "Treffer korrigieren" bleibt der Weg zum richtigen Werk. */
+          const gefunden = antwortVerwendbar(job.entry, antwort) ? antwort : { angabenVersion: antwort.angabenVersion };
 
           const aenderung = {};
 
@@ -16650,6 +17181,19 @@ export default function App() {
   async function watchlistHinzufuegen({ title, poster, year, ...rest }) {
     const name = (title || "").trim();
     if (!name) return { ok: false, fehler: "Kein Titel." };
+    /* Doppelt? Die Trefferliste zeigt bei vorhandenen Titeln zwar den
+       Stand statt des Knopfes — aber erst, wenn der Bestand ihn kennt.
+       Zwischen Druck und Antwort des Servers (rund zwei Sekunden) liess
+       sich derselbe Titel aus Suche und Empfehlungen ein zweites Mal
+       vormerken. Deshalb hier noch einmal: im Bestand und unter den
+       gerade laufenden Anlagen. */
+    const schonDa = findeImBestand(bestand, { title: name, year, ...rest }, category);
+    if (schonDa && schonDa.category === category && !schonDa.abgebrochen) {
+      return { ok: false, fehler: "Steht schon in dieser Kategorie." };
+    }
+    const sperre = category + "::" + titelSchluessel(name);
+    if (laufendeAnlagen.current.has(sperre)) return { ok: false, fehler: "Wird gerade vorgemerkt." };
+    laufendeAnlagen.current.add(sperre);
     try {
       const created = await api.create({
         category,
@@ -16665,6 +17209,8 @@ export default function App() {
       return { ok: true, fehler: "" };
     } catch (e) {
       return { ok: false, fehler: "Nicht vorgemerkt: " + e.message };
+    } finally {
+      laufendeAnlagen.current.delete(sperre);
     }
   }
 
@@ -16704,6 +17250,17 @@ export default function App() {
   }
 
   async function abgebrochenZurueck(e) {
+    /* Steht der Titel inzwischen wieder in der Sammlung (etwa neu
+       vorgemerkt), entstuende sonst ein zweiter Eintrag. */
+    const vorhanden = findeImBestand(
+      bestandAufbauen(items, [], null),
+      { title: e.title, ...kennungenFelder(e) },
+      e.category
+    );
+    if (vorhanden && vorhanden.category === e.category) {
+      setAbgebrochenFehler("„" + e.title + "“ steht schon in der Sammlung — nicht verschoben.");
+      return;
+    }
     setBusy(true);
     try {
       const { eintrag } = await api.abgebrochenZurueck(e.id);
@@ -16939,6 +17496,32 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  /* Treffer korrigieren: das gewaehlte Werk ueber seine Kennung laden
+     und dessen Angaben uebernehmen (siehe trefferKorrekturAenderung).
+     Wirft bei Fehlern — das Blatt zeigt sie an der Zeile. */
+  async function trefferUebernehmen(catKey, id, treffer) {
+    const k = kennungFuerDetails(treffer);
+    if (!k) throw new Error("Dieser Treffer hat keine feste Kennung.");
+    const werk = await api.werkZuKennung(k, catKey, false);
+    if (!werk) throw new Error("Die Quelle kennt dieses Werk nicht.");
+    const current = (itemsJetzt.current[catKey] || []).find((f) => f.id === id);
+    if (!current) throw new Error("Eintrag nicht gefunden.");
+    const saved = await api.update(id, {
+      ...current,
+      seasons: current.seasons || [],
+      category: catKey,
+      ...trefferKorrekturAenderung(current, catKey, werk),
+    });
+    setItems((prev) => ({
+      ...prev,
+      [catKey]: (prev[catKey] || []).map((f) => (f.id === id ? normalizeEntry(saved) : f)),
+    }));
+    // Was jetzt noch fehlt, darf das Nachladen neu versuchen.
+    for (const gemerkt of [posterAttempted, angabenAttempted, laufzeitAttempted, kennungAttempted, regieAttempted]) gemerkt.current.delete(id);
+    vergissOhneAngaben(id);
+    vergissOhneLaufzeit(id);
   }
 
   /* Jahr, Regie und IMDb-Note von Hand setzen oder aendern. Alles
@@ -17622,12 +18205,25 @@ export default function App() {
     setBusy(true);
     let ok = 0;
     let failed = 0;
+    let doppelt = 0;
+    /* Was schon in der Sammlung steht (gleiche Kennung, gleicher Titel
+       mit passendem Jahr), wird nicht ein zweites Mal angelegt — auch
+       nicht, wenn dieselbe Sicherung zweimal eingespielt wird. */
+    const importItems = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, [...(items[k] || [])]]));
+    let importBestand = bestandAufbauen(importItems, [], null);
     try {
       for (const catKey of CATEGORY_KEYS) {
         for (const entry of importPreview.cleaned[catKey]) {
+          const vorhanden = findeImBestand(importBestand, { ...entry, year: entry.releaseYear }, catKey);
+          if (vorhanden && vorhanden.category === catKey) {
+            doppelt++;
+            continue;
+          }
           try {
             const created = await api.create({ ...entry, category: catKey, id: undefined });
             setItems((prev) => ({ ...prev, [catKey]: [normalizeEntry(created), ...prev[catKey]] }));
+            importItems[catKey].push(normalizeEntry(created));
+            importBestand = bestandAufbauen(importItems, [], null);
             ok++;
           } catch (e) {
             failed++;
@@ -17664,6 +18260,7 @@ export default function App() {
 
       const meldungen = [];
       if (failed) meldungen.push(ok + " Einträge importiert, " + failed + " fehlgeschlagen.");
+      if (doppelt) meldungen.push(doppelt + (doppelt === 1 ? " Eintrag stand" : " Einträge standen") + " schon in der Sammlung und wurde" + (doppelt === 1 ? "" : "n") + " übersprungen.");
       if (bilderNeu) meldungen.push(bilderNeu + " Kopfbilder übernommen.");
       if (abgebrochenNeu) meldungen.push(abgebrochenNeu + " abgebrochene Titel übernommen.");
       setSaveError(meldungen.join(" "));
@@ -18512,8 +19109,12 @@ export default function App() {
            der Verlauf des Kopfbilds (erste Zeile). */
         .banner-schleier {
           background: var(--hero-fade, linear-gradient(180deg, rgba(23,23,26,0.62) 0%, rgba(23,23,26,0.72) 45%, rgba(23,23,26,0.92) 82%, #17171A 100%));
-          background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg, #17171A) 25%, transparent) 38%, color-mix(in srgb, var(--bg, #17171A) 88%, transparent) 78%, var(--bg, #17171A) 100%);
+          background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg, #17171A) 30%, transparent) 28%, color-mix(in srgb, var(--bg, #17171A) 82%, transparent) 55%, color-mix(in srgb, var(--bg, #17171A) 94%, transparent) 78%, var(--bg, #17171A) 100%);
         }
+        /* Die Zeile "Weiterschauen · …" steht am oberen Rand des
+           Textblocks, wo der Verlauf noch duenn ist: auf hellen Bildern
+           verschwand sie. Ein Schatten in der Seitenfarbe traegt sie. */
+        .banner-zeile { text-shadow: 0 1px 2px color-mix(in srgb, var(--bg, #17171A) 90%, transparent), 0 0 10px color-mix(in srgb, var(--bg, #17171A) 80%, transparent); }
         @media (min-width: 960px) {
           .start-seite { --banner-hoehe: 320px; --regal-breite: 150px; }
         }
@@ -18789,6 +19390,9 @@ export default function App() {
             zusammenfassung={einstellungExportText(exportFormat, headerImages.length)}
             {...panelKlapper("export")}
           >
+            <div style={{ borderBottom: "1px solid var(--border, #2A2A2E)", paddingBottom: 14, marginBottom: 14 }}>
+              <ZuordnungenPruefen items={items} onKorrigieren={(catKey, id) => setTrefferFuer({ catKey, id })} />
+            </div>
             <div style={{ borderBottom: "1px solid var(--border, #2A2A2E)", paddingBottom: 14, marginBottom: 14 }}>
               <button
                 onClick={resetPosters}
@@ -19537,6 +20141,7 @@ export default function App() {
           onEloZuruecksetzen={() => eloZuruecksetzen(category, selectedEntry.id)}
           onVerrechnen={() => setVerrechnenOffen(selectedEntry.id)}
           onNachComedy={() => { setNachComedy(selectedEntry); setMode("nach-comedy"); }}
+          onTrefferKorrigieren={() => setTrefferFuer({ catKey: category, id: selectedEntry.id })}
         />
       )}
 
@@ -19585,6 +20190,18 @@ export default function App() {
       {mitStart && !istDesktop && (
         <UntereLeiste aktiv={navAktiv} onWaehlen={navigiere} versteckt={tastaturOffen} />
       )}
+
+      {trefferFuer && (() => {
+        const eintrag = (items[trefferFuer.catKey] || []).find((f) => f.id === trefferFuer.id);
+        return eintrag ? (
+          <TrefferKorrektur
+            entry={eintrag}
+            category={trefferFuer.catKey}
+            onClose={() => setTrefferFuer(null)}
+            onWaehlen={(t) => trefferUebernehmen(trefferFuer.catKey, trefferFuer.id, t)}
+          />
+        ) : null;
+      })()}
 
       {confirmDelete && (
         <ConfirmDialog

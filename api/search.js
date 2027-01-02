@@ -19,7 +19,7 @@
 
 import {
   getJson, tmdbKey, steamGridKey, TMDB_IMAGE_BASE, jahrAus, istSerienArt,
-  normalizeTitle, similarity,
+  normalizeTitle, similarity, tvmazeAnimation,
 } from "./poster.js";
 
 /* So viele Treffer zeigt die Auswahl. Mehr wird auf einem Telefon
@@ -61,6 +61,12 @@ function mitKennungen(treffer, kennungen) {
   return raus;
 }
 
+/* Animation oder Realfilm — fuer "Treffer korrigieren", wo zwei Werke
+   gleichen Namens nebeneinander stehen. Unbekannt bleibt weg. */
+function mitArt(treffer, animation) {
+  return typeof animation === "boolean" ? { ...treffer, animation } : treffer;
+}
+
 async function tmdbSuche(title, kind) {
   const isTv = kind === "tv";
   const response = await getJson(
@@ -75,7 +81,7 @@ async function tmdbSuche(title, kind) {
   return hits
     .map((hit) => {
       const kennung = hit.id != null ? "tmdb:" + (isTv ? "tv" : "movie") + ":" + hit.id : null;
-      return mitKennungen(
+      return mitArt(mitKennungen(
         eintrag(
           isTv ? hit.name || hit.original_name : hit.title || hit.original_title,
           jahrAus(isTv ? hit.first_air_date : hit.release_date),
@@ -88,7 +94,7 @@ async function tmdbSuche(title, kind) {
         // `art`: Film oder Serie — in Dokus und Comedy steht beides
         // nebeneinander, die App zeigt es klein an und merkt es sich.
         { quellId: kennung, tmdbId: kennung, art: isTv ? "tv" : "movie" }
-      );
+      ), Array.isArray(hit.genre_ids) ? hit.genre_ids.includes(16) : null);
     })
     .filter((e) => e.title);
 }
@@ -172,10 +178,10 @@ async function tvmazeSuche(title) {
       if (!show || !show.name) return null;
       const img = show.image;
       const imdb = show.externals && typeof show.externals.imdb === "string" ? show.externals.imdb : null;
-      return mitKennungen(
+      return mitArt(mitKennungen(
         eintrag(show.name, jahrAus(show.premiered), (img && (img.medium || img.original)) || null),
         { quellId: show.id != null ? "tvmaze:" + show.id : null, imdbId: imdb && /^tt\d+$/.test(imdb) ? imdb : null }
-      );
+      ), tvmazeAnimation(show));
     })
     .filter(Boolean);
 }
@@ -197,7 +203,7 @@ async function jikanSuche(title) {
       if (Array.isArray(hit.titles)) for (const t of hit.titles) if (t && t.title) weitere.push(t.title);
       if (Array.isArray(hit.title_synonyms)) weitere.push(...hit.title_synonyms);
 
-      return mitKennungen(
+      return mitArt(mitKennungen(
         eintrag(
           hit.title,
           typeof hit.year === "number" ? hit.year : jahrAus(hit.aired && hit.aired.from),
@@ -205,7 +211,7 @@ async function jikanSuche(title) {
           ...weitere
         ),
         { quellId: hit.mal_id != null ? "mal:" + hit.mal_id : null }
-      );
+      ), true);
     })
     .filter(Boolean);
 }

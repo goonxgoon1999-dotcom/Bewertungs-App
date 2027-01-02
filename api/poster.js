@@ -56,7 +56,7 @@ const CACHE = new Map(); // einfacher Cache pro laufender Funktion
  * schickt das Frontend als `v` mit; sie hochzuzaehlen entwertet beide
  * Caches auf einen Schlag.
  */
-export const ANGABEN_VERSION = 6;
+export const ANGABEN_VERSION = 7;
 
 const RESULT_LIMIT = 15; // 10–15 Kandidaten pro Quelle
 const MIN_SIMILARITY = 0.6; // darunter: lieber null
@@ -224,7 +224,42 @@ function istEnthalten(query, title) {
   return true;
 }
 
-function pickBestMatch(query, candidates, istNutzbar) {
+/* ---------------------------------------------------------------- *
+ * Passt ein Kandidat zum Eintrag?
+ *
+ * Der Titel allein reicht nicht: "Avatar: The Last Airbender" ist der
+ * Zeichentrick von 2005 UND die Realserie von 2024, "Dune" der Film
+ * von 1984 UND der von 2021. Was die App vom Eintrag schon weiss, grenzt
+ * die Kandidaten deshalb vorher ein:
+ *   - `jahr`: das gespeicherte Jahr. Weicht ein Kandidat um mehr als
+ *     ein Jahr ab, ist es ein anderes Werk.
+ *   - `animation`: true, wenn die Kategorie nur Animation kennt (Anime,
+ *     Cartoons). Ein Kandidat, von dem die Quelle sagt, dass er KEINE
+ *     Animation ist, faellt heraus. Sagt die Quelle nichts, bleibt er.
+ * ---------------------------------------------------------------- */
+function passtZumEintrag(kandidat, optionen) {
+  const o = optionen || {};
+  if (typeof o.jahr === "number" && typeof kandidat.year === "number" && Math.abs(o.jahr - kandidat.year) > 1) {
+    return false;
+  }
+  if (o.animation === true && kandidat.animation === false) return false;
+  return true;
+}
+
+/** Kategorien, in denen jedes Werk ein Animationswerk ist. */
+export function erwarteteAnimation(category) {
+  return category === "anime" || category === "adultanim" ? true : null;
+}
+
+/* Zwei gleich gute Kandidaten sind nur dann zwei verschiedene Werke,
+   wenn ihre Jahre bekannt sind und sich unterscheiden. Dieselbe Serie
+   steht bei iTunes gern mehrfach (Staffeln, HD und SD) — das ist keine
+   Mehrdeutigkeit. */
+function verschiedeneWerke(a, b) {
+  return typeof a.year === "number" && typeof b.year === "number" && a.year !== b.year;
+}
+
+function pickBestMatch(query, candidates, istNutzbar, optionen) {
   const nutzbar = istNutzbar || ((c) => !!c.url);
   let best = null;
   let bestUsableScore = 0;
@@ -235,6 +270,10 @@ function pickBestMatch(query, candidates, istNutzbar) {
   // Durchgang gar nichts gefunden hat.
   let enthalten = null;
   let enthaltenScore = -1;
+
+  // Alle Kandidaten, die nach Jahr und Art in Frage kommen — auch die
+  // ohne Bild. Daran entscheidet sich, ob der Treffer eindeutig ist.
+  const inFrage = [];
 
   for (const candidate of candidates) {
     if (!candidate) continue;
@@ -248,6 +287,9 @@ function pickBestMatch(query, candidates, istNutzbar) {
       if (istEnthalten(query, title)) passtEnthalten = true;
     }
     if (score > bestScore) bestScore = score;
+
+    if (!passtZumEintrag(candidate, optionen)) continue;
+    inFrage.push({ candidate, score, passtEnthalten });
 
     if (!nutzbar(candidate)) continue;
     if (score > bestUsableScore) {
@@ -267,6 +309,25 @@ function pickBestMatch(query, candidates, istNutzbar) {
     ueberEnthaltung = true;
   }
 
+  /* Gibt es neben dem Treffer einen zweiten, genauso guten Kandidaten,
+     der ein anderes Werk ist, bleibt es bei gar keinem: Raten waere
+     schlimmer als eine Luecke. Verglichen wird mit ALLEN Kandidaten,
+     die in Frage kommen — auch mit denen ohne Bild, sonst entschiede
+     am Ende, welches der beiden Werke zufaellig ein Poster hat. */
+  let mehrdeutig = false;
+  if (treffer) {
+    const eigener = inFrage.find((x) => x.candidate === treffer);
+    const schwelle = eigener ? eigener.score - 1e-9 : 1;
+    mehrdeutig = inFrage.some(
+      (x) =>
+        x.candidate !== treffer &&
+        x.score >= schwelle &&
+        (ueberEnthaltung ? x.passtEnthalten : x.score >= MIN_SIMILARITY) &&
+        verschiedeneWerke(x.candidate, treffer)
+    );
+    if (mehrdeutig) treffer = null;
+  }
+
   // Das Backdrop stammt immer vom selben Kandidaten wie das Poster —
   // sonst koennten Bild und Titel auseinanderfallen.
   return {
@@ -275,6 +336,7 @@ function pickBestMatch(query, candidates, istNutzbar) {
     backdrop: (treffer && treffer.backdrop) || null,
     bestScore,
     ueberEnthaltung,
+    mehrdeutig,
   };
 }
 
@@ -360,7 +422,7 @@ function englischerTitel(hit) {
   return treffer ? treffer.title : null;
 }
 
-async function fromJikan(title) {
+async function fromJikan(title, optionen) {
   const response = await getJson(
     "https://api.jikan.moe/v4/anime?limit=" +
       RESULT_LIMIT +
@@ -403,17 +465,19 @@ async function fromJikan(title) {
       // Rechnung Anzahl mal Laenge trifft damit auch diesen Fall.
       episodeCount: positiveZahl(hit.episodes),
       episodeRuntime: dauerInMinuten(hit.duration),
+      // Jikan kennt nur Anime — jeder Treffer ist Animation.
+      animation: true,
       url: (img && (img.large_image_url || img.image_url)) || null,
       // Jikan liefert keine Breitbilder.
       backdrop: null,
     };
   });
 
-  const { url, backdrop, bestScore, ueberEnthaltung } = pickBestMatch(title, candidates);
+  const { url, backdrop, bestScore, ueberEnthaltung, mehrdeutig } = pickBestMatch(title, candidates, null, optionen);
 
   // Fuer die Angaben zaehlt allein der Titel — ein Treffer ohne Bild
   // ist als Quelle fuer Jahr und Regie genauso gut.
-  const fuerAngaben = pickBestMatch(title, candidates, () => true).treffer;
+  const fuerAngaben = pickBestMatch(title, candidates, () => true, optionen).treffer;
 
   return {
     url,
@@ -431,6 +495,7 @@ async function fromJikan(title) {
             episodeRuntime: fuerAngaben.episodeRuntime,
           }
         : null,
+    mehrdeutig,
     debug: buildDebug("Jikan", response, candidates, bestScore, ueberEnthaltung),
   };
 }
@@ -459,10 +524,50 @@ async function jikanRegie(malId) {
     }
   }
 
+  const personen = [];
+  for (const eintrag of liste) {
+    const name = eintrag && eintrag.person && eintrag.person.name;
+    const positionen = (eintrag && eintrag.positions) || [];
+    if (name && Array.isArray(positionen) && positionen.some((p) => typeof p === "string" && /Director|Original Creator/.test(p))) {
+      personen.push(nameOrdnen(name));
+    }
+  }
+
   return {
     director: nameOrdnen(genau || irgendein),
+    personen,
     debug: { source: "Jikan (staff)", status: response.status, error: response.error },
   };
+}
+
+/**
+ * Die lateinische Schreibweise zu einer in Originalschrift gespeicherten
+ * Regie, ueber Jikan: Die Stab-Liste nennt die Personen lateinisch, die
+ * Person selbst fuehrt Familien- und Vornamen in Originalschrift. Stimmt
+ * das mit dem Gespeicherten ueberein (ohne Leerzeichen, in beiden
+ * Reihenfolgen), ist es nachweislich dieselbe Person. Gefragt werden
+ * hoechstens vier Personen mit Regie- oder Schoepfer-Position.
+ */
+async function jikanLateinFuer(malId, nativ) {
+  const glatt = (x) => String(x || "").replace(/\s+/g, "");
+  const gesucht = glatt(nativ);
+  const stab = await getJson("https://api.jikan.moe/v4/anime/" + encodeURIComponent(malId) + "/staff");
+  const liste = (stab.data && stab.data.data) || [];
+  const kandidaten = liste
+    .filter((e) => e && e.person && e.person.mal_id != null && Array.isArray(e.positions) &&
+      e.positions.some((p) => typeof p === "string" && /Director|Original Creator/.test(p)))
+    .slice(0, 4);
+  for (const e of kandidaten) {
+    const person = await getJson("https://api.jikan.moe/v4/people/" + encodeURIComponent(e.person.mal_id));
+    const d = person.data && person.data.data;
+    if (!d) continue;
+    const fam = glatt(d.family_name);
+    const vor = glatt(d.given_name);
+    if (fam && vor && (fam + vor === gesucht || vor + fam === gesucht)) {
+      return { name: nameOrdnen(e.person.name), debug: { source: "Jikan (people)", status: person.status, error: person.error } };
+    }
+  }
+  return { name: null, debug: { source: "Jikan (staff/people)", status: stab.status, error: stab.error } };
 }
 
 /** "Araki, Tetsuro" -> "Tetsuro Araki"; alles ohne Komma bleibt, wie es ist. */
@@ -494,7 +599,7 @@ export function tmdbKey() {
  *   Filme:  title / original_title
  *   Serien: name  / original_name
  */
-async function fromTmdb(title, kind) {
+async function fromTmdb(title, kind, optionen) {
   const isTv = kind === "tv";
   const response = await getJson(
     "https://api.themoviedb.org/3/search/" +
@@ -519,6 +624,9 @@ async function fromTmdb(title, kind) {
       // Erscheinungsjahr, Regie und die IMDb-Kennung.
       id: hit.id,
       year: jahrAus(isTv ? hit.first_air_date : hit.release_date),
+      // Genre 16 ist bei TMDB "Animation" — daran trennt sich der
+      // Zeichentrick von der Realverfilmung gleichen Namens.
+      animation: Array.isArray(hit.genre_ids) ? hit.genre_ids.includes(16) : null,
       // Ohne poster_path gibt es kein Bild: Der Eintrag zählt für die
       // Diagnose noch mit, kommt für die Auswahl aber nicht in Frage.
       url: hit.poster_path ? TMDB_IMAGE_BASE + hit.poster_path : null,
@@ -527,12 +635,12 @@ async function fromTmdb(title, kind) {
     };
   });
 
-  const { url, backdrop, bestScore, ueberEnthaltung } = pickBestMatch(title, candidates);
+  const { url, backdrop, bestScore, ueberEnthaltung, mehrdeutig } = pickBestMatch(title, candidates, null, optionen);
 
   // Fuer die Angaben zum Werk zaehlt allein der Titel: ein Treffer ohne
   // Poster ist als Quelle fuer Jahr und Regie genauso gut. Die Auswahl
   // des Bildes darueber bleibt davon unberuehrt.
-  const fuerAngaben = pickBestMatch(title, candidates, () => true).treffer;
+  const fuerAngaben = pickBestMatch(title, candidates, () => true, optionen).treffer;
 
   const label = "TMDB (" + (isTv ? "tv" : "movie") + ")";
   return {
@@ -542,6 +650,7 @@ async function fromTmdb(title, kind) {
       fuerAngaben && fuerAngaben.id != null
         ? { id: fuerAngaben.id, kind: isTv ? "tv" : "movie", year: fuerAngaben.year }
         : null,
+    mehrdeutig,
     debug: buildDebug(label, response, candidates, bestScore, ueberEnthaltung),
   };
 }
@@ -658,7 +767,7 @@ async function fromSteamGridDB(title) {
   return { url: ersteBildUrl(grids), backdrop: ersteBildUrl(heroes), debug };
 }
 
-async function fromTvmaze(title) {
+async function fromTvmaze(title, optionen) {
   // `search/shows` liefert mehrere Treffer, `singlesearch` nur einen.
   const response = await getJson(
     "https://api.tvmaze.com/search/shows?q=" + encodeURIComponent(title)
@@ -677,6 +786,7 @@ async function fromTvmaze(title) {
       // Note eindeutig zu holen, ohne ueber Titel zu raten.
       showId: show && show.id,
       year: jahrAus(show && show.premiered),
+      animation: tvmazeAnimation(show),
       imdbId: externals.imdb || null,
       originalTitle: (show && show.name) || null,
       // TVMaze fuehrt Genres als schlichte Liste von Zeichenketten.
@@ -694,10 +804,10 @@ async function fromTvmaze(title) {
     };
   });
 
-  const { url, backdrop, bestScore, ueberEnthaltung } = pickBestMatch(title, candidates);
+  const { url, backdrop, bestScore, ueberEnthaltung, mehrdeutig } = pickBestMatch(title, candidates, null, optionen);
 
   // Wie bei den anderen Quellen: fuer die Angaben zaehlt nur der Titel.
-  const fuerAngaben = pickBestMatch(title, candidates, () => true).treffer;
+  const fuerAngaben = pickBestMatch(title, candidates, () => true, optionen).treffer;
 
   return {
     url,
@@ -715,8 +825,17 @@ async function fromTvmaze(title) {
             episodeRuntime: fuerAngaben.episodeRuntime,
           }
         : null,
+    mehrdeutig,
     debug: buildDebug("TVMaze", response, candidates, bestScore, ueberEnthaltung),
   };
+}
+
+/* TVMaze fuehrt die Art einer Sendung als `type`: "Animation",
+   "Scripted", "Reality", "Documentary" … Fehlt sie, bleibt es offen. */
+export function tvmazeAnimation(show) {
+  const typ = show && typeof show.type === "string" ? show.type.trim() : "";
+  if (!typ) return null;
+  return typ.toLowerCase() === "animation";
 }
 
 /**
@@ -738,6 +857,9 @@ async function tvmazeErsteller(showId) {
 
   return {
     director: regie.length ? regie.join(", ") : null,
+    // Alle Schoepfer und Regisseure — fuer den Abgleich mit einer schon
+    // gespeicherten Regie (siehe personenPassen).
+    personen: [...new Set([...schoepfer, ...namenMit("Director")])],
     debug: { source: "TVMaze (crew)", status: response.status, error: response.error },
   };
 }
@@ -797,7 +919,7 @@ async function tvmazeFolgen(showId) {
   };
 }
 
-async function fromItunes(title, kind) {
+async function fromItunes(title, kind, optionen) {
   const isTv = kind !== "movie";
   const response = await getJson(
     "https://itunes.apple.com/search?limit=" +
@@ -819,15 +941,17 @@ async function fromItunes(title, kind) {
       : [hit.trackName, hit.collectionName];
     return {
       titles: titles.filter(Boolean),
+      // iTunes nennt ein Datum: Neuverfilmungen trennen sich am Jahr.
+      year: jahrAus(hit && hit.releaseDate),
       url: art ? art.replace("100x100bb", "600x600bb") : null,
       // iTunes liefert quadratische Artworks, kein Breitbild.
       backdrop: null,
     };
   });
 
-  const { url, backdrop, bestScore, ueberEnthaltung } = pickBestMatch(title, candidates);
+  const { url, backdrop, bestScore, ueberEnthaltung, mehrdeutig } = pickBestMatch(title, candidates, null, optionen);
   const label = "iTunes (" + (isTv ? "tvSeason" : "movie") + ")";
-  return { url, backdrop, debug: buildDebug(label, response, candidates, bestScore, ueberEnthaltung) };
+  return { url, backdrop, mehrdeutig, debug: buildDebug(label, response, candidates, bestScore, ueberEnthaltung) };
 }
 
 /** "Breaking Bad, Season 2" -> "Breaking Bad" */
@@ -891,6 +1015,71 @@ export function personenName(person) {
   return { name: haupt || original, nativ: null };
 }
 
+/**
+ * Wie personenName — steht bei TMDB aber in BEIDEN Feldern nur die
+ * Originalschrift (so bei vielen japanischen Namen), wird einmal die
+ * Person selbst gefragt: `also_known_as` fuehrt dort meist auch die
+ * lateinische Schreibweise. Es ist derselbe Personeneintrag, also
+ * nachweislich derselbe Mensch. Kostet eine Anfrage, und nur dann.
+ */
+export async function lateinischerName(person) {
+  const n = personenName(person);
+  if (istLateinisch(n.name) || person.id == null || !tmdbKey()) return n;
+  const antwort = await getJson(
+    "https://api.themoviedb.org/3/person/" + encodeURIComponent(person.id) + "?api_key=" + encodeURIComponent(tmdbKey())
+  );
+  const andere = antwort.data && Array.isArray(antwort.data.also_known_as) ? antwort.data.also_known_as : [];
+  const latein = andere.find((x) => istLateinisch(x));
+  return latein ? { name: latein.trim(), nativ: n.name } : n;
+}
+
+/* ----------------------------------------------------------------
+   Passt eine gespeicherte Regie zu den Personen eines Werks?
+
+   Verglichen wird je Person. Zwei lateinische Namen gelten als
+   dieselbe Person, wenn sie einen Namensteil teilen, der bei einem der
+   beiden der letzte ist — der Familienname: "Tetsurou Araki" und
+   "Tetsuro Araki" teilen "araki", "Miyazaki Hayao" und "Hayao
+   Miyazaki" ebenso; "Michael Bay" und "Michael Mann" teilen nur den
+   Vornamen und passen nicht. In Originalschrift muessen die Namen ohne
+   Leerzeichen gleich sein. Eine gemeinsame Person reicht — gespeichert
+   ist oft nur einer von mehreren Schoepfern.
+   ---------------------------------------------------------------- */
+function namensTeile(name) {
+  const roh = String(name || "").trim();
+  if (!roh) return [];
+  if (!istLateinisch(roh)) return [roh.replace(/\s+/g, "")];
+  return roh
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .split(/[^a-z]+/)
+    .filter((t) => t.length >= 2);
+}
+
+function dieselbePerson(a, b) {
+  const x = namensTeile(a);
+  const y = namensTeile(b);
+  if (!x.length || !y.length) return false;
+  const letzteX = x[x.length - 1];
+  const letzteY = y[y.length - 1];
+  return x.some((t) => y.includes(t) && (t === letzteX || t === letzteY));
+}
+
+function personenListe(text) {
+  return String(text || "")
+    .split(/,|&|\bund\b|\band\b/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+}
+
+export function personenPassen(gespeichert, bekannt) {
+  const alt = personenListe(gespeichert);
+  const neu = (Array.isArray(bekannt) ? bekannt : [bekannt]).flatMap(personenListe);
+  if (!alt.length || !neu.length) return true; // nichts zu vergleichen, kein Widerspruch
+  return alt.some((p) => neu.some((q) => dieselbePerson(p, q)));
+}
+
 async function tmdbAngaben(kind, id) {
   const response = await getJson(
     "https://api.themoviedb.org/3/" +
@@ -904,23 +1093,39 @@ async function tmdbAngaben(kind, id) {
 
   const d = response.data || {};
   const crew = d.credits && Array.isArray(d.credits.crew) ? d.credits.crew : [];
+  const istRegie = (p) => p && (p.job === "Director" || p.job === "Series Director") && p.name;
 
   let regie = null;
   let regieNativ = null;
   for (const person of crew) {
-    if (person && (person.job === "Director" || person.job === "Series Director") && person.name) {
-      const n = personenName(person);
+    if (istRegie(person)) {
+      const n = await lateinischerName(person);
       regie = n.name;
       regieNativ = n.nativ;
       break;
     }
   }
   if (!regie && Array.isArray(d.created_by)) {
-    const namen = d.created_by.filter((p) => p && p.name).map(personenName);
+    const namen = [];
+    for (const p of d.created_by) if (p && p.name) namen.push(await lateinischerName(p));
     if (namen.length) {
       regie = namen.map((n) => n.name).join(", ");
       if (namen.some((n) => n.nativ)) regieNativ = namen.map((n) => n.nativ || n.name).join(", ");
     }
+  }
+
+  /* Alle Personen, die fuer dieses Werk als Regie oder Schoepfer
+     gefuehrt sind, in jeder bekannten Schreibweise. Daran prueft der
+     Handler, ob eine schon gespeicherte Regie zu diesem Werk passt —
+     gespeichert ist vielleicht der Schoepfer, gezeigt die Regie. */
+  const personen = [];
+  for (const p of [...crew.filter(istRegie), ...(Array.isArray(d.created_by) ? d.created_by : [])]) {
+    for (const n of [p && p.name, p && p.original_name]) {
+      if (typeof n === "string" && n.trim() && !personen.includes(n.trim())) personen.push(n.trim());
+    }
+  }
+  for (const n of [regie, regieNativ]) {
+    if (n) for (const teil of n.split(",")) if (teil.trim() && !personen.includes(teil.trim())) personen.push(teil.trim());
   }
 
   /* Laufzeit. Bei Filmen steht sie direkt in den Details; bei Serien
@@ -941,6 +1146,12 @@ async function tmdbAngaben(kind, id) {
 
   return {
     year: jahrAus(d.release_date || d.first_air_date),
+    titel: d.title || d.name || null,
+    // Genre 16 ist "Animation" (siehe fromTmdb).
+    animation: Array.isArray(d.genres) ? d.genres.some((g) => g && g.id === 16) : null,
+    poster: d.poster_path ? TMDB_IMAGE_BASE + d.poster_path : null,
+    backdrop: d.backdrop_path ? TMDB_BACKDROP_BASE + d.backdrop_path : null,
+    personen,
     director: regie,
     // Die Schreibweise in Originalschrift, wenn TMDB sie neben der
     // lateinischen fuehrt — nur zum Wiedererkennen alter Eintraege.
@@ -1116,6 +1327,147 @@ async function fromOmdb(title, category, angaben) {
 }
 
 /* ---------------------------------------------------------------- *
+ * Angaben zu einer festen Kennung
+ *
+ * GET /api/poster?kennung=tmdb:tv:246&category=adultanim
+ *     [&tmdb=tmdb:tv:246]   zusaetzliche TMDB-Kennung, wenn `kennung`
+ *                            die von TVMaze oder MyAnimeList ist
+ *     [&pruefen=1]           nur, was der Abgleich braucht: ohne
+ *                            Folgenliste und ohne IMDb-Note
+ *
+ * Fuer "Treffer korrigieren" (die Auswahl steht fest, jetzt kommen
+ * Jahr, Regie, Laufzeit und Episoden genau dieses Werks) und fuer
+ * "Zuordnungen pruefen" (passen die gespeicherten Angaben zu dem Werk,
+ * auf das die Kennung zeigt?). Es wird nichts gesucht und nichts
+ * geraten — die Kennung IST das Werk.
+ * ---------------------------------------------------------------- */
+const KENNUNG_FORM = /^(?:tmdb:(movie|tv):(\d+)|(tvmaze|mal):(\d+))$/;
+
+async function tvmazeShow(id) {
+  const antwort = await getJson("https://api.tvmaze.com/shows/" + encodeURIComponent(id));
+  const show = antwort.data;
+  if (!show || !show.name) return { daten: null, debug: { source: "TVMaze (show)", status: antwort.status, error: antwort.error } };
+  const img = show.image;
+  return {
+    daten: {
+      quelle: "tvmaze",
+      id: show.id,
+      titel: show.name,
+      year: jahrAus(show.premiered),
+      animation: tvmazeAnimation(show),
+      imdbId: (show.externals && show.externals.imdb) || null,
+      poster: (img && (img.original || img.medium)) || null,
+      episodeRuntime: positiveZahl(show.averageRuntime || show.runtime),
+      episodeCount: null,
+    },
+    debug: { source: "TVMaze (show)", status: antwort.status, error: antwort.error },
+  };
+}
+
+async function jikanAnime(id) {
+  const antwort = await getJson("https://api.jikan.moe/v4/anime/" + encodeURIComponent(id));
+  const a = antwort.data && antwort.data.data;
+  if (!a || !a.title) return { daten: null, debug: { source: "Jikan (anime)", status: antwort.status, error: antwort.error } };
+  const img = a.images && a.images.jpg;
+  return {
+    daten: {
+      quelle: "jikan",
+      id: a.mal_id,
+      titel: a.title_english || a.title,
+      year: typeof a.year === "number" ? a.year : jahrAus(a.aired && a.aired.from),
+      animation: true,
+      imdbId: null,
+      poster: (img && (img.large_image_url || img.image_url)) || null,
+      episodeCount: positiveZahl(a.episodes),
+      episodeRuntime: dauerInMinuten(a.duration),
+    },
+    debug: { source: "Jikan (anime)", status: antwort.status, error: antwort.error },
+  };
+}
+
+async function kennungHandler(req, res, category) {
+  const kennung = String(req.query.kennung || "").trim();
+  const teile = KENNUNG_FORM.exec(kennung);
+  if (!teile) return res.status(400).json({ error: "kennung ungültig." });
+  const leicht = req.query.pruefen === "1";
+  const zusatz = /^tmdb:(movie|tv):(\d+)$/.exec(String(req.query.tmdb || "").trim());
+  const tmdbArt = teile[1] || (zusatz && zusatz[1]) || null;
+  const tmdbNr = teile[2] || (zusatz && zusatz[2]) || null;
+  const debugListe = [];
+
+  let tmdbInfo = null;
+  if (tmdbArt && tmdbKey()) {
+    tmdbInfo = await tmdbAngaben(tmdbArt, tmdbNr);
+    debugListe.push(tmdbInfo.debug);
+    if (!tmdbInfo.titel && !tmdbInfo.year) tmdbInfo = null;
+  }
+
+  let eigen = null;
+  if (teile[3] === "tvmaze") {
+    const r = await tvmazeShow(teile[4]);
+    debugListe.push(r.debug);
+    eigen = r.daten;
+  } else if (teile[3] === "mal") {
+    const r = await jikanAnime(teile[4]);
+    debugListe.push(r.debug);
+    eigen = r.daten;
+  }
+  if (!tmdbInfo && !eigen) return res.status(404).json({ error: "Zu dieser Kennung kennt die Quelle nichts." });
+
+  let director = (tmdbInfo && tmdbInfo.director) || null;
+  let directorNativ = (tmdbInfo && tmdbInfo.directorNativ) || null;
+  let personen = [...((tmdbInfo && tmdbInfo.personen) || [])];
+  if (eigen && (!director || leicht)) {
+    const r = eigen.quelle === "tvmaze" ? await tvmazeErsteller(eigen.id) : await jikanRegie(eigen.id);
+    debugListe.push(r.debug);
+    if (!director) director = r.director;
+    personen = [...new Set([...personen, ...(r.personen || []), ...(r.director ? [r.director] : [])])];
+  }
+
+  const laufzeit = leicht ? KEINE_LAUFZEIT : await ermittleLaufzeit(category, tmdbInfo, eigen, debugListe);
+  const tmdbId = tmdbArt ? "tmdb:" + tmdbArt + ":" + tmdbNr : null;
+  const imdbRoh = (tmdbInfo && tmdbInfo.imdbId) || (eigen && eigen.imdbId) || null;
+  const imdbId = typeof imdbRoh === "string" && /^tt\d+$/.test(imdbRoh) ? imdbRoh : null;
+  const titel = (tmdbInfo && tmdbInfo.titel) || (eigen && eigen.titel) || null;
+
+  let imdbRating = null;
+  if (!leicht && imdbId && omdbKey()) {
+    const omdb = await fromOmdb(titel || "", category, { imdbId });
+    debugListe.push(omdb.debug);
+    imdbRating = omdb.rating;
+  }
+
+  const animationTmdb = tmdbInfo ? tmdbInfo.animation : null;
+  const animationEigen = eigen ? eigen.animation : null;
+  const antwort = {
+    kennung,
+    titel,
+    year: (tmdbInfo && tmdbInfo.year) || (eigen && eigen.year) || null,
+    director,
+    directorNativ,
+    personen,
+    animation: animationTmdb === true || animationEigen === true ? true : animationTmdb === false || animationEigen === false ? false : null,
+    url: (tmdbInfo && tmdbInfo.poster) || (eigen && eigen.poster) || null,
+    backdrop: (tmdbInfo && tmdbInfo.backdrop) || null,
+    imdbRating,
+    runtimeMinutes: laufzeit.runtimeMinutes,
+    episodeRuntime: laufzeit.episodeRuntime,
+    episodeCount: laufzeit.episodeCount,
+    episodesPerSeason: laufzeit.episodesPerSeason,
+    quellId: teile[3] ? kennung : tmdbId,
+    tmdbId,
+    imdbId,
+    angabenVersion: ANGABEN_VERSION,
+  };
+  if (req.query.debug === "1") {
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(200).json({ ...antwort, debug: debugListe });
+  }
+  res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=604800");
+  return res.status(200).json(antwort);
+}
+
+/* ---------------------------------------------------------------- *
  * Handler
  * ---------------------------------------------------------------- */
 
@@ -1135,13 +1487,27 @@ export default async function handler(req, res) {
       ? req.query.art
       : null;
 
+  /* Treffer korrigieren und Zuordnungen pruefen: die Angaben zu GENAU
+     einem Werk, ueber seine feste Kennung statt ueber den Titel. */
+  if (req.query.kennung) return kennungHandler(req, res, category);
+
   if (!title) return res.status(400).json({ error: "title fehlt." });
+
+  /* Was die App vom Eintrag schon weiss (siehe passtZumEintrag): das
+     gespeicherte Jahr und die gespeicherte Regie. Beides grenzt die
+     Treffer ein; ohne passt es wie bisher allein ueber den Titel. */
+  const jahrRoh = Number(req.query.jahr);
+  const jahr = Number.isInteger(jahrRoh) && jahrRoh > 1800 && jahrRoh < 3000 ? jahrRoh : null;
+  const regieBekannt = typeof req.query.regie === "string" ? req.query.regie.trim().slice(0, 300) : "";
+  const optionen = { jahr, animation: erwarteteAnimation(category) };
 
   // Der Cache-Schluessel traegt die Fassung der Angaben mit. Ohne das
   // wuerden nach einer Erweiterung noch tagelang alte Antworten aus dem
   // CDN ausgeliefert, in denen die neuen Felder schlicht fehlen.
   const cacheKey =
-    ANGABEN_VERSION + "::" + category + "::" + (art ? art + "::" : "") + (nurKennung ? "kennung::" : "") + title.toLowerCase();
+    ANGABEN_VERSION + "::" + category + "::" + (art ? art + "::" : "") + (nurKennung ? "kennung::" : "") +
+    (jahr ? "j" + jahr + "::" : "") + (regieBekannt ? "r" + regieBekannt.toLowerCase() + "::" : "") +
+    title.toLowerCase();
   // Im Diagnose-Modus wird der Cache übersprungen — sonst käme eine
   // Antwort ohne jede Information darüber, was die Quellen gesagt haben.
   if (!debug && CACHE.has(cacheKey)) {
@@ -1163,15 +1529,15 @@ export default async function handler(req, res) {
   } else if (category === "anime") {
     // Jikan bleibt erste Wahl; als Fallback ersetzt TMDB das frühere
     // iTunes — außer der Schlüssel fehlt, dann bleibt es bei iTunes.
-    chain = [() => fromJikan(title)];
-    chain.push(hasTmdb ? () => fromTmdb(title, "tv") : () => fromItunes(title, "tv"));
+    chain = [() => fromJikan(title, optionen)];
+    chain.push(hasTmdb ? () => fromTmdb(title, "tv", optionen) : () => fromItunes(title, "tv", optionen));
   } else if (istSerienArt(category)) {
     // TVMaze zuerst, dann TMDB als zusätzlicher Fallback, iTunes zuletzt.
     // Kinderserien und Adult Animation laufen hier mit: es sind Serien,
     // nur mit eigener Kennzeichnung in der App.
-    chain = [() => fromTvmaze(title)];
-    if (hasTmdb) chain.push(() => fromTmdb(title, "tv"));
-    chain.push(() => fromItunes(title, "tv"));
+    chain = [() => fromTvmaze(title, optionen)];
+    if (hasTmdb) chain.push(() => fromTmdb(title, "tv", optionen));
+    chain.push(() => fromItunes(title, "tv", optionen));
   } else if (category === "doku" || category === "comedy") {
     /* Im Doku-Reiter stehen Einzeldokus und Doku-Serien nebeneinander,
        im Comedy-Reiter Comedy-Filme und Comedy-Serien — die Suche muss
@@ -1182,26 +1548,31 @@ export default async function handler(req, res) {
        das Netz darunter. */
     chain = [];
     if (hasTmdb) {
-      if (art !== "tv") chain.push(() => fromTmdb(title, "movie"));
-      if (art !== "movie") chain.push(() => fromTmdb(title, "tv"));
+      if (art !== "tv") chain.push(() => fromTmdb(title, "movie", optionen));
+      if (art !== "movie") chain.push(() => fromTmdb(title, "tv", optionen));
     }
-    if (art !== "tv") chain.push(() => fromItunes(title, "movie"));
+    if (art !== "tv") chain.push(() => fromItunes(title, "movie", optionen));
   } else {
     // Filme laufen jetzt über TMDB; iTunes bleibt als Netz darunter.
     // Kein TVMaze — TVMaze kennt ausschließlich Serien.
     chain = [];
-    if (hasTmdb) chain.push(() => fromTmdb(title, "movie"));
-    chain.push(() => fromItunes(title, "movie"));
+    if (hasTmdb) chain.push(() => fromTmdb(title, "movie", optionen));
+    chain.push(() => fromItunes(title, "movie", optionen));
   }
 
   let url = null;
   let backdrop = null;
   let tmdbTreffer = null;
   let eigenTreffer = null; // Angaben direkt von TVMaze oder Jikan
+  let mehrdeutig = false; // irgendeine Quelle kannte zwei gleich gute Werke
   const sources = [];
   for (const step of chain) {
     const result = await step();
     sources.push(result.debug);
+    if (result.mehrdeutig) {
+      mehrdeutig = true;
+      result.debug.mehrdeutig = true;
+    }
 
     if (!url && result.url) {
       url = result.url;
@@ -1250,11 +1621,34 @@ export default async function handler(req, res) {
   let tmdbId = null;
   let imdbId = null;
 
+  /* Warum eine Antwort leer bleibt, obwohl es Treffer gab: "mehrdeutig"
+     (zwei gleich gute Werke), "quellen" (die Quellen meinen
+     verschiedene Werke), "regie" (die gespeicherte Regie passt nicht
+     zum Treffer). Die App uebernimmt aus so einer Antwort nichts. */
+  let unsicher = null;
+
   if (willAngaben) {
     let tmdbInfo = null;
     if (tmdbTreffer) {
       tmdbInfo = await tmdbAngaben(tmdbTreffer.kind, tmdbTreffer.id);
       angabenDebug.push(tmdbInfo.debug);
+    }
+
+    /* Meinen TMDB und die Kategorie-Quelle dasselbe Werk? Ein Jahr, das
+       um mehr als eines abweicht, oder zwei verschiedene IMDb-Kennungen
+       heissen: nein. Dann stammten Jahr, Regie und Laufzeit sonst aus
+       zwei Werken — genau so entstand "2005 · Albert Kim". */
+    if (tmdbTreffer && eigenTreffer) {
+      const jahrA = (tmdbInfo && tmdbInfo.year) || tmdbTreffer.year;
+      const jahrB = eigenTreffer.year;
+      const imdbA = tmdbInfo && tmdbInfo.imdbId;
+      const imdbB = eigenTreffer.imdbId;
+      if (
+        (typeof jahrA === "number" && typeof jahrB === "number" && Math.abs(jahrA - jahrB) > 1) ||
+        (imdbA && imdbB && imdbA !== imdbB)
+      ) {
+        unsicher = "quellen";
+      }
     }
 
     // Jahr: die genaueste Angabe zuerst, danach der Reihe nach zurueck.
@@ -1269,13 +1663,37 @@ export default async function handler(req, res) {
     // Regie bzw. Ersteller bei der Kategorie-Quelle nachfragen, wenn
     // TMDB keinen nennt — bei Serien und Anime ist das die Regel. Der
     // Aufruf kostet eine Anfrage und laeuft deshalb nur dann.
-    if (!director && eigenTreffer) {
+    let eigenePersonen = [];
+    if (!unsicher && !director && eigenTreffer) {
       const nachgefragt =
         eigenTreffer.quelle === "tvmaze"
           ? await tvmazeErsteller(eigenTreffer.id)
           : await jikanRegie(eigenTreffer.id);
       angabenDebug.push(nachgefragt.debug);
       director = nachgefragt.director;
+      eigenePersonen = nachgefragt.personen || [];
+    }
+
+    /* Regie in Originalschrift, zu der TMDB keine lateinische kennt:
+       bei Anime fuehrt Jikan die Namen lateinisch und in der Person
+       selbst auch japanisch — stimmt die japanische mit der
+       gespeicherten ueberein, ist es nachweislich dieselbe Person. */
+    if (!unsicher && regieBekannt && !istLateinisch(regieBekannt) && eigenTreffer && eigenTreffer.quelle === "jikan") {
+      const gefunden = await jikanLateinFuer(eigenTreffer.id, regieBekannt);
+      angabenDebug.push(gefunden.debug);
+      if (gefunden.name) {
+        director = gefunden.name;
+        directorNativ = regieBekannt;
+      }
+    }
+
+    /* Die gespeicherte Regie muss zu den Personen des Treffers passen.
+       Tut sie es nicht, ist es ein anderes Werk — dann bleibt alles
+       leer. Verglichen wird mit allem, was die Quellen zu diesem Werk
+       nennen (Regie und Schoepfer, in beiden Schreibweisen). */
+    if (!unsicher && regieBekannt && director) {
+      const bekannt = [director, directorNativ, ...((tmdbInfo && tmdbInfo.personen) || []), ...eigenePersonen].filter(Boolean);
+      if (!personenPassen(regieBekannt, bekannt)) unsicher = "regie";
     }
 
     /* Genre: bei Anime hat Jikan Vorrang (siehe fromJikan), sonst TMDB.
@@ -1312,7 +1730,7 @@ export default async function handler(req, res) {
     // Die IMDb-Kennung ist der einzige eindeutige Weg zur Note. TMDB
     // und TVMaze liefern sie beide — die erste, die da ist, zaehlt.
     // Sonst bleibt die Titelsuche.
-    if (hasOmdb && !nurKennung) {
+    if (hasOmdb && !nurKennung && !unsicher) {
       const omdb = await fromOmdb(title, category, {
         imdbId: (tmdbInfo && tmdbInfo.imdbId) || (eigenTreffer && eigenTreffer.imdbId) || null,
         originalTitle:
@@ -1322,6 +1740,26 @@ export default async function handler(req, res) {
       angabenDebug.push(omdb.debug);
       imdbRating = omdb.rating;
     }
+  }
+
+  /* Zwei gleich gute Werke und keines davon gewaehlt: Dann hat die
+     Kette womoeglich trotzdem ein Bild aus einer anderen Quelle — auch
+     das bleibt weg, es koennte das falsche Werk zeigen. */
+  if (!unsicher && mehrdeutig && !tmdbTreffer && !eigenTreffer) unsicher = "mehrdeutig";
+  if (unsicher) {
+    url = null;
+    backdrop = null;
+    year = null;
+    director = null;
+    directorNativ = null;
+    imdbRating = null;
+    genres = [];
+    collection = null;
+    studio = null;
+    laufzeit = KEINE_LAUFZEIT;
+    quellId = null;
+    tmdbId = null;
+    imdbId = null;
   }
 
   const antwort = {
@@ -1359,6 +1797,8 @@ export default async function handler(req, res) {
     // Fassung der Angaben. Fehlt sie in einer Antwort, stammt diese aus
     // einem alten Cache und zaehlt nicht als Versuch.
     angabenVersion: ANGABEN_VERSION,
+    // Gesetzt, wenn die Antwort absichtlich leer ist (siehe oben).
+    ...(unsicher ? { unsicher: true, grund: unsicher } : {}),
   };
 
   if (debug) {
