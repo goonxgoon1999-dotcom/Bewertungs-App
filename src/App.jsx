@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, createContext, useContext } from "react";
+import { createPortal } from "react-dom";
 
 /* ============================================================
    APP-NAME — die eine Stelle, an der der Name steht
@@ -3990,7 +3991,7 @@ function stremioZiel(entry, category, mitFolge = false) {
    vermutlich keine App da — dann ein kurzer Hinweis. Sicher erkennen
    laesst sich das im Browser nicht, deshalb ist er vorsichtig
    formuliert. */
-function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
+function StremioKnopf({ entry, category, mitFolge = false, klein = false, inReihe = false, nurSymbol = false }) {
   const ziel = stremioZiel(entry, category, mitFolge);
   const [hinweis, setHinweis] = useState(false);
   const zeitRef = useRef(null);
@@ -4007,6 +4008,45 @@ function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
         zeitRef.current = setTimeout(() => setHinweis(false), 6000);
       }
     }, 1800);
+  }
+  /* In der Knopfreihe von "Am Schauen": gleich hoch wie die anderen
+     Knoepfe, Text nur "Stremio" (der Stand steht schon am Balken),
+     bei Platzmangel nur das Symbol. Der Hinweis legt sich dann unter
+     die Reihe, statt sie zu verschieben. */
+  if (inReihe) {
+    return (
+      <span style={{ position: "relative", flexShrink: 0, display: "inline-flex" }}>
+        <a
+          href={ziel.href}
+          onClick={geklickt}
+          className="stremio-knopf in-reihe"
+          title={ziel.label}
+          aria-label={"In Stremio öffnen: " + ziel.label}
+          style={{
+            display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6, boxSizing: "border-box",
+            minHeight: SYMBOL_KNOPF_GROESSE, minWidth: SYMBOL_KNOPF_GROESSE, padding: nurSymbol ? "0" : "0 12px",
+            borderRadius: "var(--r6, 6px)", border: "1px solid var(--border-strong, #33333a)", color: "var(--text-dim, #9A968C)",
+            background: "transparent", fontSize: 12.5, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap",
+            fontFamily: "inherit",
+          }}
+        >
+          <span aria-hidden="true" style={{ fontSize: 10 }}>▶</span>
+          {!nurSymbol && <span className="stremio-text">Stremio</span>}
+        </a>
+        {hinweis && (
+          <span
+            role="status"
+            style={{
+              position: "absolute", left: 0, top: "calc(100% + 6px)", zIndex: 5, width: 230, padding: "8px 10px",
+              background: "var(--sheet, var(--surface, #1D1D21))", border: "1px solid var(--border-strong, #33333a)",
+              borderRadius: "var(--r6, 6px)", fontSize: 11, color: "var(--text-muted, #77746c)", lineHeight: 1.4,
+            }}
+          >
+            Öffnet sich nichts? Dann ist die Stremio-App auf diesem Gerät wohl nicht installiert.
+          </span>
+        )}
+      </span>
+    );
   }
   return (
     <span style={{ display: "inline-flex", flexDirection: "column", alignItems: klein ? "flex-start" : "stretch", gap: 4, minWidth: 0 }}>
@@ -7511,14 +7551,11 @@ const SYMBOL_KNOPF = {
    Bewertungsformular und nimmt den restlichen Platz ein. */
 function bewertenKnopfStil(busy) {
   return {
-    flex: "1 1 auto",
-    minWidth: 0,
-    /* "✓ Ansehen" bleibt eine Zeile; wird es zu eng, wird gekuerzt
-       statt umbrochen — so behalten alle Knoepfe der Reihe dieselbe
-       Hoehe. */
+    /* "✓ Ansehen" bleibt eine Zeile und wird nie gekuerzt: der Knopf
+       waechst in den freien Platz, schrumpft aber nicht unter seinen
+       Text. Die Reihe ist so gebaut, dass alles ab 360 px passt. */
+    flex: "1 0 auto",
     whiteSpace: "nowrap",
-    overflow: "hidden",
-    textOverflow: "ellipsis",
     minHeight: SYMBOL_KNOPF_GROESSE,
     padding: "8px 12px",
     borderRadius: "var(--r6, 6px)",
@@ -7990,30 +8027,6 @@ function RegionEinstellung({ wahl, erkannt, onAendern }) {
    Jahresrueckblick und Teilen-Ansicht sehen sie nicht.
    ============================================================ */
 
-/* Die kleine Aktion in den Zeilen von Watchlist und Am Schauen: reiner
-   Text in gedaempfter Schrift, ohne Rahmen — sie soll neben den
-   Hauptknoepfen nicht auffallen. */
-function AbbrechenKnopf({ titel, busy, onClick }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={busy}
-      title="Als abgebrochen ablegen"
-      aria-label={titel + ": abbrechen"}
-      style={{
-        flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "0 4px",
-        background: "transparent", border: "none", color: "var(--text-faint, #55524c)",
-        fontSize: 11.5, fontFamily: "inherit", whiteSpace: "nowrap",
-        cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-      }}
-    >
-      {/* Heisst wie die Liste, in die der Titel wandert — "Abbrechen"
-          las sich wie "Vorgang abbrechen". */}
-      Abgebrochen
-    </button>
-  );
-}
-
 /** "Abgebrochen (3)" — die Zeile im Daten-Panel. */
 function abgebrochenTitel(anzahl) {
   return "Abgebrochen (" + anzahl + ")";
@@ -8141,6 +8154,173 @@ function AbgebrochenListe({ eintraege, busy, fehler, onZurueck, onLoeschen }) {
   );
 }
 
+/* Zweitknopf der Knopfreihe ("▶ Anfangen"): Rahmen in der gedaempften
+   Linienfarbe, Text in voller Breite, nie gekuerzt. */
+function zweitKnopfStil(busy) {
+  return {
+    flexShrink: 0, minHeight: SYMBOL_KNOPF_GROESSE, padding: "8px 12px", whiteSpace: "nowrap",
+    borderRadius: "var(--r6, 6px)", fontSize: 12.5, fontWeight: 600, fontFamily: "inherit",
+    background: "transparent", color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
+    cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
+  };
+}
+
+/* Die selteneren Aktionen einer Zeile ("···"): Abgebrochen, Entfernen,
+   Am Schauen beenden. Als Liste fuer die Tests und fuer ZeilenMenue. */
+function watchlistMenuePunkte({ merkliste, mitAbbrechen }) {
+  const punkte = [];
+  if (mitAbbrechen) punkte.push({ key: "abgebrochen", label: "Abgebrochen" });
+  punkte.push({ key: "entfernen", label: "Aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen", gefahr: true });
+  return punkte;
+}
+
+function amSchauenMenuePunkte({ ausLabel, mitAbbrechen }) {
+  const punkte = [];
+  if (mitAbbrechen) punkte.push({ key: "abgebrochen", label: "Abgebrochen" });
+  punkte.push({ key: "beenden", label: ausLabel + " beenden" });
+  return punkte;
+}
+
+/* Der Knopf "···" und seine kleine Auswahl. Die Auswahl liegt ueber
+   allem (Portal an den Body, feste Position am Knopf) und klappt nach
+   oben, wenn unten kein Platz ist — dort steht in Regale die Leiste.
+   Sie schliesst beim Tippen daneben, mit Escape und beim Rollen.
+   Farben, Rahmen und Rundung kommen aus den Variablen des Designs. */
+function ZeilenMenue({ titel, punkte, busy, onWaehlen }) {
+  const [offen, setOffen] = useState(null);
+  const knopfRef = useRef(null);
+  const menueRef = useRef(null);
+  useEffect(() => {
+    if (!offen) return undefined;
+    const weg = (e) => {
+      if (menueRef.current && menueRef.current.contains(e.target)) return;
+      if (knopfRef.current && knopfRef.current.contains(e.target)) return;
+      setOffen(null);
+    };
+    const taste = (e) => { if (e.key === "Escape") setOffen(null); };
+    const zu = () => setOffen(null);
+    document.addEventListener("pointerdown", weg);
+    document.addEventListener("keydown", taste);
+    window.addEventListener("scroll", zu, { passive: true });
+    window.addEventListener("resize", zu);
+    if (menueRef.current) {
+      const erster = menueRef.current.querySelector("button");
+      if (erster) erster.focus({ preventScroll: true });
+    }
+    return () => {
+      document.removeEventListener("pointerdown", weg);
+      document.removeEventListener("keydown", taste);
+      window.removeEventListener("scroll", zu);
+      window.removeEventListener("resize", zu);
+    };
+  }, [offen]);
+  function umschalten() {
+    if (offen) { setOffen(null); return; }
+    const r = knopfRef.current ? knopfRef.current.getBoundingClientRect() : null;
+    if (!r || typeof window === "undefined") return;
+    const hoehe = punkte.length * 46 + 10;
+    const untenFrei = window.innerHeight - r.bottom - (UNTERE_LEISTE_HOEHE + 16);
+    setOffen({
+      rechts: Math.max(8, window.innerWidth - r.right),
+      ...(untenFrei < hoehe ? { unten: window.innerHeight - r.top + 6 } : { oben: r.bottom + 6 }),
+    });
+  }
+  return (
+    <>
+      <button
+        ref={knopfRef}
+        type="button"
+        onClick={umschalten}
+        disabled={busy}
+        className="zeilen-mehr"
+        aria-haspopup="menu"
+        aria-expanded={!!offen}
+        title="Weitere Aktionen"
+        aria-label={titel + ": weitere Aktionen"}
+        style={{
+          ...SYMBOL_KNOPF,
+          borderRadius: "var(--r6, 6px)",
+          color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
+          cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
+        }}
+      >
+        {/* Drei Punkte als Zeichnung: gleich in jeder Schrift. */}
+        <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: 20, height: 20, fill: "currentColor" }}>
+          <circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle cx="19" cy="12" r="2" />
+        </svg>
+      </button>
+      {offen && typeof document !== "undefined" && createPortal(
+        <div
+          ref={menueRef}
+          role="menu"
+          aria-label={titel}
+          className="zeilen-menue blatt-rein"
+          style={{
+            position: "fixed", right: offen.rechts, zIndex: 70,
+            ...(offen.unten !== undefined ? { bottom: offen.unten } : { top: offen.oben }),
+            minWidth: 200, maxWidth: "calc(100vw - 16px)", padding: 4, boxSizing: "border-box",
+            background: "var(--sheet, var(--surface, #1D1D21))", color: "var(--text, #EDEAE3)",
+            border: "1px solid var(--border-strong, #33333a)", borderRadius: "var(--r8, 8px)",
+            boxShadow: "0 12px 32px rgba(0,0,0,0.45)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)",
+          }}
+        >
+          {punkte.map((p) => (
+            <button
+              key={p.key}
+              type="button"
+              role="menuitem"
+              onClick={() => { setOffen(null); onWaehlen(p.key); }}
+              style={{
+                display: "block", width: "100%", minHeight: 44, padding: "11px 14px", textAlign: "left",
+                background: "transparent", border: "none", borderRadius: "var(--r6, 6px)", cursor: "pointer",
+                color: p.gefahr ? "var(--danger, #d9736a)" : "var(--text, #EDEAE3)",
+                fontSize: 14, fontFamily: "inherit", whiteSpace: "nowrap",
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>,
+        document.body
+      )}
+    </>
+  );
+}
+
+/* Wird eine Knopfreihe zu eng, zeigt der Stremio-Knopf nur sein
+   Symbol. Gemessen wird am Rand der Reihe: passt der volle Inhalt
+   nicht, wird gekuerzt; ist wieder so viel Platz wie zuvor gebraucht,
+   steht der Text wieder da. */
+function useKnappeReihe() {
+  const ref = useRef(null);
+  const [kurz, setKurz] = useState(false);
+  const stand = useRef({ kurz: false, bedarf: 0 });
+  const pruefen = () => {
+    const el = ref.current;
+    if (!el) return;
+    const z = stand.current;
+    if (!z.kurz) {
+      if (el.scrollWidth > el.clientWidth + 1) { z.bedarf = el.scrollWidth; z.kurz = true; setKurz(true); }
+    } else if (el.clientWidth >= z.bedarf) {
+      z.kurz = false; setKurz(false);
+    }
+  };
+  useLayoutEffectSicher(pruefen);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(pruefen);
+    ro.observe(el);
+    const schriften = typeof document !== "undefined" ? document.fonts : null;
+    if (schriften && schriften.addEventListener) schriften.addEventListener("loadingdone", pruefen);
+    return () => {
+      ro.disconnect();
+      if (schriften && schriften.removeEventListener) schriften.removeEventListener("loadingdone", pruefen);
+    };
+  }, []);
+  return [ref, kurz];
+}
+
 /* ============================================================
    WATCHLIST — vorgemerkt, noch ohne Note
    ============================================================ */
@@ -8149,7 +8329,6 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
      ist — bei Spielen etwa die Laufzeit —, faellt samt Trennzeichen
      weg. */
   const meta = zeilenMeta(eintrag);
-  const entfernenText = "Aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen";
   return (
     <div className="listen-eintrag" style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "12px 4px", borderBottom: "1px solid var(--line, #232326)", animationDelay: listenVersatz(reihe) }}>
       <Poster url={eintrag.poster} title={eintrag.title} size={34} vorrang={vorrang} />
@@ -8163,44 +8342,30 @@ function WatchlistZeile({ eintrag, busy, merkliste, amSchauenLabelText, anbieter
         {/* Die Bedienelemente stehen unter dem Titel statt neben ihm:
             nebeneinander blieb bei 430 px weder fuer den Titel noch
             fuer das Hinzufuegedatum genug Platz. */}
-        <div style={ZEILEN_KNOPFREIHE}>
+        {/* "✓ Ansehen" und "▶ Anfangen" stehen offen da, das Seltene
+            (Abgebrochen, Entfernen) im Menue "···". */}
+        <div className="zeilen-knopfreihe" style={ZEILEN_KNOPFREIHE}>
           <button onClick={onBewerten} disabled={busy} style={bewertenKnopfStil(busy)}>
             ✓ Ansehen
           </button>
           {/* Der Einstieg ins "Am Schauen" fuer vorgemerkte Eintraege.
-              Sie haben keine Detailansicht, in der der Schalter sonst
-              steht — und gerade sie sind der Hauptfall: ein Titel, den
-              man von der Watchlist angefangen hat. Ausgeschaltet wird
-              im eigenen Reiter, hier steht nie ein Eintrag, der bereits
-              am Schauen ist. */}
+              Ausgeschaltet wird im eigenen Reiter, hier steht nie ein
+              Eintrag, der bereits am Schauen ist. */}
           <button
             onClick={onAmSchauen}
             disabled={busy}
             title={amSchauenLabelText + " beginnen"}
             aria-label={eintrag.title + ": " + amSchauenLabelText + " beginnen"}
-            style={{
-              ...SYMBOL_KNOPF,
-              borderRadius: "var(--r6, 6px)", fontSize: 12,
-              color: "var(--text-dim, #9A968C)", border: "1px solid var(--border-strong, #33333a)",
-              cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-            }}
+            style={zweitKnopfStil(busy)}
           >
-            ▶
+            <span aria-hidden="true" style={{ fontSize: 10, marginRight: 6 }}>▶</span>Anfangen
           </button>
-          {onAbbrechen && <AbbrechenKnopf titel={eintrag.title} busy={busy} onClick={onAbbrechen} />}
-          <button
-            onClick={onEntfernen}
-            disabled={busy}
-            title={entfernenText}
-            aria-label={eintrag.title + " aus " + (merkliste === "Backlog" ? "dem" : "der") + " " + merkliste + " entfernen"}
-            style={{
-              ...SYMBOL_KNOPF,
-              border: "none", color: "var(--danger, #d9736a)", fontSize: 18,
-              cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-            }}
-          >
-            ×
-          </button>
+          <ZeilenMenue
+            titel={eintrag.title}
+            busy={busy}
+            punkte={watchlistMenuePunkte({ merkliste, mitAbbrechen: !!onAbbrechen })}
+            onWaehlen={(key) => (key === "abgebrochen" ? onAbbrechen() : onEntfernen())}
+          />
         </div>
       </div>
     </div>
@@ -8258,6 +8423,7 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
      wuerde sie beim Speichern ueberschreiben. Seine Note aendert man
      wie bisher in der Detailansicht. */
   const kannBewerten = !!onBewerten && istVorgemerkt(eintrag);
+  const [reiheRef, knapp] = useKnappeReihe();
 
   const zahlenfeld = {
     width: 54, boxSizing: "border-box", background: "var(--surface-2, #141416)",
@@ -8297,13 +8463,6 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
             >
               {fortschrittText(stand)}
             </button>
-          </div>
-        )}
-        {/* Weiterschauen in Stremio — bei Serien gleich die naechste
-            Folge (siehe stremioZiel). */}
-        {!offen && category && category !== "game" && (
-          <div style={{ marginTop: 8 }}>
-            <StremioKnopf entry={eintrag} category={category} mitFolge klein />
           </div>
         )}
         {stand && offen && (
@@ -8352,17 +8511,14 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
             </button>
           </div>
         )}
-        {/* Wie in der Watchlist-Zeile: die Knoepfe stehen unter dem
-            Titel, damit ihm die volle Restbreite bleibt. Fehlt der
-            breite Bewerten-Knopf, haelt ein Platzhalter die
-            Symbolknoepfe am rechten Rand. */}
-        <div style={ZEILEN_KNOPFREIHE}>
-          {kannBewerten ? (
-            <button onClick={onBewerten} disabled={busy} style={bewertenKnopfStil(busy)}>
-              {bewertenLabel || "✓ Bewerten"}
-            </button>
-          ) : (
-            <div style={{ flex: "1 1 auto", minWidth: 0 }} />
+        {/* Eine Reihe: "▶ Stremio", "+1", "✓ Bewerten", "···". Was es fuer
+            den Eintrag nicht gibt, faellt weg; "···" steht immer rechts.
+            Wird es zu eng, zeigt Stremio nur sein Symbol
+            (useKnappeReihe). "✓ Bewerten" steht nur an vorgemerkten
+            Zeilen: ein bewerteter Eintrag hat seine Werte schon. */}
+        <div ref={reiheRef} className="zeilen-knopfreihe" style={ZEILEN_KNOPFREIHE}>
+          {!offen && category && category !== "game" && (
+            <StremioKnopf entry={eintrag} category={category} mitFolge inReihe nurSymbol={knapp} />
           )}
           {stand && !offen && (
             <button
@@ -8381,25 +8537,24 @@ function AmSchauenZeile({ eintrag, category, busy, akzent, onWeiter, onStand, on
               +1
             </button>
           )}
-          {/* Nur an vorgemerkten Zeilen: ein bewerteter Eintrag beim
-              Rewatch behaelt seine Note und kann nicht in "Abgebrochen"
-              wandern (dort gibt es keine Noten). */}
-          {onAbbrechen && istVorgemerkt(eintrag) && !offen && (
-            <AbbrechenKnopf titel={eintrag.title} busy={busy} onClick={onAbbrechen} />
+          {kannBewerten ? (
+            <button onClick={onBewerten} disabled={busy} style={bewertenKnopfStil(busy)}>
+              {bewertenLabel || "✓ Bewerten"}
+            </button>
+          ) : (
+            <div style={{ flex: "1 1 auto", minWidth: 0 }} />
           )}
-          <button
-            onClick={onAus}
-            disabled={busy}
-            title={ausLabel + " beenden"}
-            aria-label={eintrag.title + ": " + ausLabel + " beenden"}
-            style={{
-              ...SYMBOL_KNOPF,
-              border: "none", color: "var(--text-dim, #9A968C)", fontSize: 18,
-              cursor: busy ? "default" : "pointer", opacity: busy ? 0.5 : 1,
-            }}
-          >
-            ×
-          </button>
+          {!offen && (
+            <ZeilenMenue
+              titel={eintrag.title}
+              busy={busy}
+              /* Abgebrochen nur an vorgemerkten Zeilen: ein bewerteter
+                 Eintrag beim Rewatch behaelt seine Note und kann nicht
+                 in "Abgebrochen" wandern (dort gibt es keine Noten). */
+              punkte={amSchauenMenuePunkte({ ausLabel, mitAbbrechen: !!onAbbrechen && istVorgemerkt(eintrag) })}
+              onWaehlen={(key) => (key === "abgebrochen" ? onAbbrechen() : onAus())}
+            />
+          )}
         </div>
       </div>
     </div>
@@ -15765,7 +15920,31 @@ const UNTERE_LEISTE_HOEHE = 58;
 /* Die feste Leiste unten (nur Regale, unter 960px).
    Sie liegt unter Blaettern und Detailansicht (zIndex 40 gegen 50 und
    100) und verschwindet bei offener Tastatur. */
-function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
+/* Das "+" der Leiste und der Kopf-Navigation: oeffnet "Neu
+   hinzufuegen" der aktuellen bzw. zuletzt gewaehlten Kategorie. */
+function PlusKnopf({ onClick, kategorieLabel, klein = false }) {
+  const g = klein ? 36 : 44;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="plus-knopf"
+      title={"Neu hinzufügen" + (kategorieLabel ? " · " + kategorieLabel : "")}
+      aria-label={"Neu hinzufügen" + (kategorieLabel ? " (" + kategorieLabel + ")" : "")}
+      style={{
+        width: g, height: g, flexShrink: 0, padding: 0, border: "none", borderRadius: "50%", cursor: "pointer",
+        display: "flex", alignItems: "center", justifyContent: "center",
+        background: "var(--accent, var(--app-accent, #C9A227))", color: "var(--on-accent, #17171A)",
+      }}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: klein ? 18 : 22, height: klein ? 18 : 22, fill: "none", stroke: "currentColor", strokeWidth: 2.4, strokeLinecap: "round" }}>
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  );
+}
+
+function UntereLeiste({ aktiv, onWaehlen, versteckt, onPlus = null, plusLabel = "" }) {
   if (versteckt) return null;
   return (
     <nav
@@ -15783,9 +15962,16 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
       }}
     >
       <div style={{ display: "flex", maxWidth: 720, margin: "0 auto" }}>
-        {NAVIGATION_PUNKTE.map(({ key, label, Icon }) => {
+        {NAVIGATION_PUNKTE.map(({ key, label, Icon }, i) => {
           const an = aktiv === key;
           return (
+            <React.Fragment key={key}>
+            {/* Das "+" sitzt in der Mitte, zwischen Bibliothek und Statistik. */}
+            {onPlus && i === 2 && (
+              <div style={{ flex: "1 1 0", height: UNTERE_LEISTE_HOEHE, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                <PlusKnopf onClick={onPlus} kategorieLabel={plusLabel} />
+              </div>
+            )}
             <button
               key={key}
               type="button"
@@ -15802,6 +15988,7 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
               <Icon />
               <span>{label}</span>
             </button>
+            </React.Fragment>
           );
         })}
       </div>
@@ -15810,9 +15997,9 @@ function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
 }
 
 /* Dieselben vier Punkte ab 960px oben im Kopf. */
-function KopfNavigation({ aktiv, onWaehlen }) {
+function KopfNavigation({ aktiv, onWaehlen, onPlus = null, plusLabel = "" }) {
   return (
-    <nav aria-label="Hauptnavigation" className="kopf-navigation" style={{ display: "flex", gap: 4 }}>
+    <nav aria-label="Hauptnavigation" className="kopf-navigation" style={{ display: "flex", alignItems: "center", gap: 4 }}>
       {NAVIGATION_PUNKTE.map(({ key, label }) => {
         const an = aktiv === key;
         return (
@@ -15832,6 +16019,11 @@ function KopfNavigation({ aktiv, onWaehlen }) {
           </button>
         );
       })}
+      {onPlus && (
+        <span style={{ marginLeft: 8, display: "inline-flex" }}>
+          <PlusKnopf onClick={onPlus} kategorieLabel={plusLabel} klein />
+        </span>
+      )}
     </nav>
   );
 }
@@ -18981,6 +19173,20 @@ export default function App() {
     else setActiveTab(category);
   }
 
+  /* Das "+" in Leiste und Kopf-Navigation: das vorhandene "Neu
+     hinzufuegen" der aktuellen bzw. zuletzt gewaehlten Kategorie —
+     von jeder Seite aus, auch aus Start, Statistik und "Mehr". */
+  const plusKategorie = catInfo ? catInfo.label : "";
+  function neuHinzufuegen() {
+    setWechselRichtung(0);
+    if (showExport) { setShowExport(false); setSammelPlan(null); }
+    setSelectedId(null);
+    setGewaehlterTreffer(null);
+    setBewerteVorgemerkt(null);
+    setActiveTab(category);
+    setMode("suche");
+  }
+
   /* Von der Startseite in die vorhandene Detailansicht: Kategorie und
      Eintrag werden gesetzt wie beim Oeffnen aus der Liste, die
      Startseite bleibt dahinter stehen — Zurueck fuehrt wieder zu ihr. */
@@ -19856,7 +20062,7 @@ export default function App() {
                     schmalen Kopf direkt darunter. */}
                 {istDesktop && bildkopfInBibliothek && (
                   <div style={{ pointerEvents: "auto", display: "flex", alignItems: "center", marginRight: 4 }}>
-                    <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} />
+                    <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} onPlus={neuHinzufuegen} plusLabel={plusKategorie} />
                   </div>
                 )}
                 <KopfIconButton title="Minispiele" active={false} onClick={minispieleUmschalten}>
@@ -19968,7 +20174,7 @@ export default function App() {
           onRang={() => setRangOffen(true)}
           minispieleAktiv={activeTab === "minigames" && !showExport}
           onMinispiele={minispieleUmschalten}
-          navigation={istDesktop ? <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} /> : null}
+          navigation={istDesktop ? <KopfNavigation aktiv={navAktiv} onWaehlen={navigiere} onPlus={neuHinzufuegen} plusLabel={plusKategorie} /> : null}
           offen={versteckterKopf && kopfVersteck.offen}
         />
       )}
@@ -20468,6 +20674,9 @@ export default function App() {
                 ))}
               </div>
 
+              {/* In Regale sitzt das "+" in der Leiste (am Desktop oben in
+                  der Navigation); der breite Knopf bleibt Klassisch. */}
+              {!mitStart && (
               <button
                 onClick={() => setMode("suche")}
                 className="neu-knopf"
@@ -20475,6 +20684,7 @@ export default function App() {
               >
                 + Neu hinzufügen
               </button>
+              )}
             </>
           )}
 
@@ -20567,7 +20777,7 @@ export default function App() {
                     {category === "game"
                       ? "Der Backlog ist leer."
                       : "Noch nichts vorgemerkt."}{" "}
-                    Über „+ Neu hinzufügen" kannst du Titel{" "}
+                    Über {mitStart ? "das „+“" : "„+ Neu hinzufügen\""} kannst du Titel{" "}
                     {category === "game" ? "in den Backlog" : "auf die Watchlist"} setzen,
                     ohne sie schon zu bewerten.
                   </div>
@@ -20900,7 +21110,7 @@ export default function App() {
       {/* Regale: die feste Leiste unten (ab 960px steht
           dieselbe Navigation oben im Kopf). */}
       {mitStart && !istDesktop && (
-        <UntereLeiste aktiv={navAktiv} onWaehlen={navigiere} versteckt={tastaturOffen} />
+        <UntereLeiste aktiv={navAktiv} onWaehlen={navigiere} versteckt={tastaturOffen} onPlus={neuHinzufuegen} plusLabel={plusKategorie} />
       )}
 
       {trefferFuer && (() => {

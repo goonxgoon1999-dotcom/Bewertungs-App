@@ -103,6 +103,17 @@ html[data-design="comic"] .kopf-symbole .kopf-navigation { background: var(--s);
 html[data-design="comic"] .kopf-navigation button { font-family: var(--fb) !important; }
 html[data-design="comic"] .kopf-navigation button[aria-current="page"] { color: var(--ac) !important; border-bottom-color: var(--ac) !important; }
 
+/* --- Das "+" in Leiste und Navigation ----------------------- */
+html[data-design="comic"] .plus-knopf { border-radius: var(--pr, 50%) !important; background: var(--ac) !important; color: var(--on) !important; }
+html[data-design="comic"] .untere-leiste .plus-knopf { width: 50px !important; height: 50px !important; }
+
+/* --- Zeilen-Menue "···" und Zweitknoepfe -------------------- */
+html[data-design="comic"] .zeilen-menue { background: var(--s) !important; border-color: var(--ln) !important; border-radius: var(--r) !important; font-family: var(--fb) !important; color: var(--text) !important; }
+html[data-design="comic"] .zeilen-menue button { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="comic"] .zeilen-menue button:hover, html[data-design="comic"] .zeilen-menue button:focus-visible { background: var(--ln) !important; outline: none; }
+html[data-design="comic"] .zeilen-knopfreihe button, html[data-design="comic"] .zeilen-knopfreihe .stremio-knopf { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="comic"] .stremio-knopf.in-reihe { height: auto; padding: 0 12px !important; }
+
 /* ==========================================================
    Heldencomic — Raster, Sprechblase, Bangers
    ========================================================== */
@@ -174,3 +185,6 @@ html[data-design="comic"] .stremio-knopf { border: 3px solid #000 !important; }
 /* --- Statistik, Leiste -------------------------------------- */
 html[data-design="comic"] .stat-chip { border: 1px solid #05060f !important; }
 html[data-design="comic"] .untere-leiste { border-top: 4px solid #000 !important; }
+
+html[data-design="comic"] .plus-knopf { border: 3px solid #000 !important; }
+html[data-design="comic"] .zeilen-menue { border: 3px solid #000 !important; box-shadow: 4px 4px #000 !important; }

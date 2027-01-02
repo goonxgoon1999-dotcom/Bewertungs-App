@@ -16,7 +16,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const GEPRUEFT = [
   "APP_NAME_ZEILEN", "LAYOUTS", "layoutLesen", "layoutMitStart", "einstellungLayoutText", "navigationAktiv",
-  "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME",
+  "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME", "AmSchauenZeile",
   "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
   "topDerKategorie", "amSchauenUeberAlle", "RegaleStart", "CATEGORIES", "accentFor",
   "layoutMigrieren", "bibliothekAnsichtLesen", "ladeLayout", "ladeBibliothekAnsicht",
@@ -384,4 +384,36 @@ test("Untere Leiste: fast deckend, auch ohne Weichzeichner (Aurora mindestens 95
     const block = index.slice(index.indexOf('html[data-design="' + d + '"] {'));
     assert.match(block.slice(0, block.indexOf("}")), /--sheet: #[0-9a-f]{6};/, d);
   }
+});
+
+/* ---------------- D: Bedienung ---------------- */
+
+test("Regale: das „+“ sitzt in der Mitte der Leiste und oeffnet Neu hinzufuegen", () => {
+  const h = html(app.UntereLeiste, { aktiv: "start", onWaehlen() {}, onPlus() {}, plusLabel: "Filme" });
+  const reihe = [...h.matchAll(/<button[^>]*?(?:aria-label="([^"]*)")?[^>]*>/g)].map((m) => m[1] || "");
+  assert.equal(reihe.length, 5, "vier Punkte und das Plus");
+  assert.match(h, /<span>Bibliothek<\/span><\/button><div[^>]*><button[^>]*aria-label="Neu hinzufügen \(Filme\)"/);
+  // Ohne onPlus (etwa in Tests alter Art) bleibt die Leiste bei vier Punkten.
+  assert.equal((html(app.UntereLeiste, { aktiv: "start", onWaehlen() {} }).match(/<button/g) || []).length, 4);
+  // Am Desktop steht es in der Navigation oben.
+  assert.match(html(app.KopfNavigation, { aktiv: "start", onWaehlen() {}, onPlus() {}, plusLabel: "Serien" }), /aria-label="Neu hinzufügen \(Serien\)"/);
+  assert.match(QUELLE, /function neuHinzufuegen\(\) \{[\s\S]{0,400}setActiveTab\(category\);\s*setMode\("suche"\);/);
+  // Der breite Knopf bleibt nur in Klassisch.
+  assert.match(QUELLE, /\{!mitStart && \(\s*<button\s*onClick=\{\(\) => setMode\("suche"\)\}\s*className="neu-knopf"/);
+});
+
+test("Am Schauen: Stremio, +1, Bewerten und das Menue in einer Reihe", () => {
+  const h = html(app.AmSchauenZeile, {
+    eintrag: { id: "s", category: "series", title: "Dark", watchlist: true, amSchauen: true, imdbId: "tt5753856", episodesPerSeason: [10, 8], staffelNr: 1, folgeNr: 4, seasons: [] },
+    category: "series", akzent: "#fff", ausLabel: "Am Schauen", onWeiter() {}, onStand() {}, onAus() {}, onBewerten() {}, onAbbrechen() {},
+  });
+  const reihe = h.slice(h.indexOf('class="zeilen-knopfreihe"'));
+  const stellen = ["stremio-knopf in-reihe", ">+1<", ">✓ Bewerten<", "weitere Aktionen"].map((t) => reihe.indexOf(t));
+  assert.ok(stellen.every((x) => x > 0), JSON.stringify(stellen));
+  assert.deepEqual([...stellen].sort((a, b) => a - b), stellen, "in dieser Reihenfolge");
+  assert.match(reihe, /<span class="stremio-text">Stremio<\/span>/);
+  assert.ok(!/text-overflow:ellipsis/.test(reihe), "nichts endet mit „…“");
+  // Bei Platzmangel nur das Symbol (gemessen am Rand der Reihe).
+  assert.match(QUELLE, /<StremioKnopf entry=\{eintrag\} category=\{category\} mitFolge inReihe nurSymbol=\{knapp\} \/>/);
+  assert.match(QUELLE, /if \(el\.scrollWidth > el\.clientWidth \+ 1\) \{ z\.bedarf = el\.scrollWidth; z\.kurz = true; setKurz\(true\); \}/);
 });

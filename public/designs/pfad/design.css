@@ -103,6 +103,17 @@ html[data-design="pfad"] .kopf-symbole .kopf-navigation { background: var(--s); 
 html[data-design="pfad"] .kopf-navigation button { font-family: var(--fb) !important; }
 html[data-design="pfad"] .kopf-navigation button[aria-current="page"] { color: var(--ac) !important; border-bottom-color: var(--ac) !important; }
 
+/* --- Das "+" in Leiste und Navigation ----------------------- */
+html[data-design="pfad"] .plus-knopf { border-radius: var(--pr, 50%) !important; background: var(--ac) !important; color: var(--on) !important; }
+html[data-design="pfad"] .untere-leiste .plus-knopf { width: 50px !important; height: 50px !important; }
+
+/* --- Zeilen-Menue "···" und Zweitknoepfe -------------------- */
+html[data-design="pfad"] .zeilen-menue { background: var(--s) !important; border-color: var(--ln) !important; border-radius: var(--r) !important; font-family: var(--fb) !important; color: var(--text) !important; }
+html[data-design="pfad"] .zeilen-menue button { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="pfad"] .zeilen-menue button:hover, html[data-design="pfad"] .zeilen-menue button:focus-visible { background: var(--ln) !important; outline: none; }
+html[data-design="pfad"] .zeilen-knopfreihe button, html[data-design="pfad"] .zeilen-knopfreihe .stremio-knopf { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="pfad"] .stremio-knopf.in-reihe { height: auto; padding: 0 12px !important; }
+
 /* ==========================================================
    Himmelstempel — Papier, Wolken, Pinsel
    ========================================================== */
@@ -202,3 +213,6 @@ html[data-design="pfad"] .stremio-knopf { background: #2b6ca3 !important; border
 /* --- Statistik ---------------------------------------------- */
 html[data-design="pfad"] .stat-chip { border-color: #6b4a34 !important; }
 html[data-design="pfad"] .stat-chip[aria-pressed="true"] { background: #2b6ca3 !important; border-color: #1c4668 !important; color: #fdf1d3 !important; }
+
+/* Das "+" in Gold auf dem blauen Grund der Leiste */
+html[data-design="pfad"] .untere-leiste .plus-knopf { background: #e0b25a !important; color: #1c3550 !important; }

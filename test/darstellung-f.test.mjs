@@ -79,14 +79,19 @@ test("Nachlade-Schleife: Regie fuellen nur, wenn leer; ersetzen nur ueber latein
   assert.match(QUELLE, /const latein = lateinischeRegie\(job\.entry, gefunden\);\s+if \(latein\) aenderung\.director = latein;/);
 });
 
-test("Watchlist-Zeile: 'Abgebrochen', alle Knoepfe ohne Umbruch in einer Reihe", () => {
+test("Watchlist-Zeile: drei Knoepfe ohne Umbruch in einer Reihe, nie gekuerzt", () => {
   const html = renderToStaticMarkup(createElement(app.WatchlistZeile, {
     eintrag: { id: "w", title: "Dune: Part Two", watchlist: true, values: {}, personal: null, seasons: [] },
     merkliste: "Watchlist", amSchauenLabelText: "Am Schauen", onAbbrechen() {}, onBewerten() {}, onAmSchauen() {}, onEntfernen() {},
   }));
-  assert.ok(html.includes(">Abgebrochen<") && !html.includes(">Abbrechen<"));
+  assert.ok(!html.includes(">Abbrechen<"));
   assert.match(html, /flex-wrap:nowrap/);
-  assert.match(html, /white-space:nowrap;overflow:hidden;text-overflow:ellipsis/);
+  // A2: kein Knopftext endet mit "…" — nichts wird gekuerzt.
+  const reihe = html.slice(html.indexOf('class="zeilen-knopfreihe"'));
+  assert.ok(!/text-overflow:ellipsis/.test(reihe));
+  assert.match(reihe, />✓ Ansehen<\/button>/);
+  assert.match(reihe, /Anfangen<\/button>/);
+  assert.match(reihe, /aria-label="Dune: Part Two: weitere Aktionen"/);
 });
 
 test("Podest: Jahr/Regie heller ueber die Farbe, die Flaeche bleibt", () => {

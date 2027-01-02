@@ -103,6 +103,17 @@ html[data-design="winter"] .kopf-symbole .kopf-navigation { background: var(--s)
 html[data-design="winter"] .kopf-navigation button { font-family: var(--fb) !important; }
 html[data-design="winter"] .kopf-navigation button[aria-current="page"] { color: var(--ac) !important; border-bottom-color: var(--ac) !important; }
 
+/* --- Das "+" in Leiste und Navigation ----------------------- */
+html[data-design="winter"] .plus-knopf { border-radius: var(--pr, 50%) !important; background: var(--ac) !important; color: var(--on) !important; }
+html[data-design="winter"] .untere-leiste .plus-knopf { width: 50px !important; height: 50px !important; }
+
+/* --- Zeilen-Menue "···" und Zweitknoepfe -------------------- */
+html[data-design="winter"] .zeilen-menue { background: var(--s) !important; border-color: var(--ln) !important; border-radius: var(--r) !important; font-family: var(--fb) !important; color: var(--text) !important; }
+html[data-design="winter"] .zeilen-menue button { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="winter"] .zeilen-menue button:hover, html[data-design="winter"] .zeilen-menue button:focus-visible { background: var(--ln) !important; outline: none; }
+html[data-design="winter"] .zeilen-knopfreihe button, html[data-design="winter"] .zeilen-knopfreihe .stremio-knopf { border-radius: var(--r) !important; font-family: var(--fb) !important; }
+html[data-design="winter"] .stremio-knopf.in-reihe { height: auto; padding: 0 12px !important; }
+
 /* ==========================================================
    Winterburg — Nacht, Schnee, Antiqua
    ========================================================== */
@@ -201,7 +212,7 @@ html[data-design="winter"] .banner-folie::after {
 }
 html[data-design="winter"] .banner-zeile { color: #d9a869 !important; letter-spacing: .2em !important; font-size: 11px !important; padding-right: 60px; }
 html[data-design="winter"] .banner-titel { font-weight: 400 !important; letter-spacing: .03em; font-size: 28px !important; padding-right: 56px; }
-html[data-design="winter"] .stremio-knopf, html[data-design="winter"] .neu-knopf { background: linear-gradient(#e0a65d, #a86a28) !important; border-color: #a86a28 !important; }
+html[data-design="winter"] .stremio-knopf, html[data-design="winter"] .neu-knopf, html[data-design="winter"] .plus-knopf { background: linear-gradient(#e0a65d, #a86a28) !important; border-color: #a86a28 !important; }
 
 /* --- Statistik, Leiste -------------------------------------- */
 html[data-design="winter"] .stat-chip { font-size: 13.4px !important; }
