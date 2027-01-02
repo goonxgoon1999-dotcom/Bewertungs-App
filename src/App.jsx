@@ -489,6 +489,113 @@ function useKategorien() {
   return ctx ? ctx.sichtbar : CATEGORIES;
 }
 
+/* ============================================================
+   DESIGNS — vier waehlbare Erscheinungsbilder
+
+   "Klassisch" ist die Vorgabe und sieht exakt aus wie bisher: Dort ist
+   keine einzige Variable gesetzt, jede Stelle faellt auf ihren
+   bisherigen festen Wert zurueck (var(--name, bisheriger Wert)).
+   Die Werte der drei anderen Designs stehen als CSS in index.html
+   (html[data-design="..."]); ein kleines Skript dort setzt das
+   gespeicherte Design schon vor dem ersten Zeichnen. Diese Liste muss
+   zu beidem passen (Statusleistenfarbe, Schriften).
+
+   Themefaehig sind nur Farben, Schriften, Rundungen, Rahmen und der
+   Hintergrund — Aufbau, Logik und Daten bleiben unberuehrt. Notenfarben,
+   Medaillen und Sterne bleiben, wie sie sind; die Kategoriefarben auch
+   (im hellen Design leicht abgedunkelt, damit sie lesbar bleiben).
+   Die Nur-Lese-Ansicht /teilen bleibt immer Klassisch.
+   ============================================================ */
+const DESIGN_SCHLUESSEL = "bewertungsapp.design";
+const DESIGN_STANDARD = "klassisch";
+
+const DESIGNS = [
+  {
+    key: "klassisch", label: "Klassisch", beschreibung: "Dunkel, Gold, Playfair",
+    themeColor: "#17171A", schriften: null, akzent: null, kategorieFarben: null,
+    vorschau: { bg: "#17171A", flaeche: "#1D1D21", linie: "#2A2A2E", text: "#EDEAE3", akzent: "#C9A227", rund: 6 },
+  },
+  {
+    key: "editorial", label: "Editorial", beschreibung: "Hell, Papier, Fraunces", hell: true,
+    themeColor: "#f3ede1",
+    schriften: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700;9..144,800&display=swap",
+    akzent: "#c8321f",
+    /* Auf #f3ede1 mindestens 4:1 Kontrast — bei Gold, Tuerkis, Gruen
+       und Gelbgruen war es deutlich zu wenig (2,1 / 2,8 / 2,8 / 1,7). */
+    kategorieFarben: {
+      movie: "#8c711b", series: "#327f75", anime: "#8264bc", kids: "#b64f82",
+      adultanim: "#4476b3", doku: "#567e3f", comedy: "#70781c", game: "#b45b39",
+    },
+    vorschau: { bg: "#f3ede1", flaeche: "#ebe3d2", linie: "#d8cfbb", text: "#1b1813", akzent: "#c8321f", rund: 2 },
+  },
+  {
+    key: "neon", label: "Neon Arcade", beschreibung: "Dunkel, Gitter, Orbitron",
+    themeColor: "#0b0716",
+    schriften: "https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;800&family=Space+Mono:wght@400;700&display=swap",
+    akzent: "#36f5e8", kategorieFarben: null,
+    vorschau: { bg: "#0b0716", flaeche: "#120b26", linie: "#2c1f55", text: "#e9e4ff", akzent: "#36f5e8", akzent2: "#ff2fd0", rund: 2 },
+  },
+  {
+    key: "aurora", label: "Aurora Glass", beschreibung: "Dunkel, Milchglas, Manrope",
+    themeColor: "#0d1020",
+    schriften: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap",
+    akzent: "#00d2ff", kategorieFarben: null,
+    vorschau: { bg: "#0d1020", flaeche: "rgba(255,255,255,0.1)", linie: "rgba(255,255,255,0.18)", text: "#eef0ff", akzent: "#7c5cff", akzent2: "#ff6ec4", rund: 10 },
+  },
+];
+const DESIGN_NACH_KEY = Object.fromEntries(DESIGNS.map((d) => [d.key, d]));
+
+/* Das Design, in dem gerade gezeichnet wird. accentFor liest es; die
+   App setzt es bei jedem Zeichnen (siehe App). Ohne App — /teilen, die
+   Tests — bleibt es bei Klassisch. */
+let aktivesDesign = DESIGN_STANDARD;
+
+function designLesen(roh) {
+  return DESIGN_NACH_KEY[roh] ? roh : DESIGN_STANDARD;
+}
+
+function ladeDesign() {
+  try {
+    return designLesen(window.localStorage.getItem(DESIGN_SCHLUESSEL));
+  } catch (e) {
+    return DESIGN_STANDARD;
+  }
+}
+
+function speichereDesign(key) {
+  try {
+    window.localStorage.setItem(DESIGN_SCHLUESSEL, key);
+  } catch (e) {
+    // Ohne localStorage gilt die Wahl nur fuer diesen Besuch.
+  }
+}
+
+/* Das Design am Dokument setzen: data-design am <html>, Farbe der
+   Statusleiste und — nur fuer dieses Design — seine Schriften. Beim
+   Start hat das Skript in index.html das schon erledigt; hier geht es
+   um das Umschalten ohne Neuladen. */
+function designAnwenden(key, doc = typeof document !== "undefined" ? document : null) {
+  if (!doc) return;
+  const design = DESIGN_NACH_KEY[designLesen(key)];
+  const html = doc.documentElement;
+  if (design.key === DESIGN_STANDARD) html.removeAttribute("data-design");
+  else html.setAttribute("data-design", design.key);
+  const meta = doc.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", design.themeColor);
+  if (design.schriften && !doc.querySelector('link[data-design-schriften="' + design.key + '"]')) {
+    const l = doc.createElement("link");
+    l.rel = "stylesheet";
+    l.href = design.schriften;
+    l.setAttribute("data-design-schriften", design.key);
+    doc.head.appendChild(l);
+  }
+}
+
+/** Zusammenfassung der Zeile "Design" im Daten-Panel. */
+function einstellungDesignText(key) {
+  return DESIGN_NACH_KEY[designLesen(key)].label;
+}
+
 /* Akzentfarbe je Kategorie. Sie faerbt nur Bedienelemente —
    Notenfarben (scoreToColor) bleiben davon unberuehrt, weil sie die
    Hoehe der Bewertung codieren und nicht die Kategorie. */
@@ -504,7 +611,13 @@ const CATEGORY_COLORS = {
 };
 
 function accentFor(category) {
-  return CATEGORY_COLORS[category] || "#C9A227";
+  /* Im hellen Design "Editorial" stehen die Kategoriefarben etwas
+     dunkler da (siehe KATEGORIEFARBEN_HELL); der Rueckfall ohne
+     Kategorie (etwa "Alle" in der Statistik) ist die Akzentfarbe des
+     Designs. In "Klassisch" bleibt alles beim Alten. */
+  const design = DESIGN_NACH_KEY[aktivesDesign];
+  if (design && design.kategorieFarben && design.kategorieFarben[category]) return design.kategorieFarben[category];
+  return CATEGORY_COLORS[category] || (design && design.akzent) || "#C9A227";
 }
 
 /* "#RRGGBB" mit Deckkraft — fuer Verlaeufe, die dieselbe Farbe einmal
@@ -611,14 +724,14 @@ const PODEST_EBENEN = {
 /* Die Rang-Zahl bleibt in Playfair Display und wird von Platz zu Platz
    kleiner: 26 > 23 > 20 — und darunter die 14 der Plaetze ab 4. */
 const PODEST_ZAHL = {
-  1: { fontSize: 26, color: "#FBE4EE", textShadow: "0 0 12px rgba(255, 190, 225, 0.45)" },
-  2: { fontSize: 23, color: "#F2AAB4", textShadow: "0 0 10px rgba(230, 120, 140, 0.35)" },
-  3: { fontSize: 20, color: "#C9B0F5", textShadow: "0 0 8px rgba(150, 110, 220, 0.30)" },
+  1: { fontSize: "var(--podest1-groesse, 26px)", color: "var(--podest1-farbe, #FBE4EE)", textShadow: "var(--podest-schein, 0 0 12px rgba(255, 190, 225, 0.45))" },
+  2: { fontSize: "var(--podest2-groesse, 23px)", color: "var(--podest2-farbe, #F2AAB4)", textShadow: "var(--podest-schein, 0 0 10px rgba(230, 120, 140, 0.35))" },
+  3: { fontSize: "var(--podest3-groesse, 20px)", color: "var(--podest3-farbe, #C9B0F5)", textShadow: "var(--podest-schein, 0 0 8px rgba(150, 110, 220, 0.30))" },
 };
 
 /* Jahr und Regie auf den Podest-Plaetzen: heller als das uebliche
    #77746c, das auf der Flaeche zu schwach wurde. */
-const PODEST_ANGABEN_FARBE = "#B9B5AC";
+const PODEST_ANGABEN_FARBE = "var(--podest-angaben, #B9B5AC)";
 
 function podestSchmuck(platz) {
   const zahl = PODEST_ZAHL[platz];
@@ -3453,7 +3566,7 @@ function StremioKnopf({ entry, category, mitFolge = false, klein = false }) {
         onClick={geklickt}
         style={{
           display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 6,
-          padding: klein ? "4px 9px" : "12px 14px", borderRadius: klein ? 6 : 8,
+          padding: klein ? "4px 9px" : "12px 14px", borderRadius: klein ? "var(--r6, 6px)" : "var(--r8, 8px)",
           border: "1px solid var(--border-strong, #33333a)", color: "var(--text-dim, #9A968C)", background: "transparent",
           fontSize: klein ? 11.5 : 14, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap",
           fontFamily: klein ? "var(--font-mono, 'JetBrains Mono', monospace)" : "inherit",
@@ -4719,8 +4832,8 @@ function KopfIconButton({ title, active, onClick, children }) {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "rgba(23,23,26,0.62)",
-        border: "1px solid " + (active ? "var(--accent, var(--app-accent, #C9A227))" : "rgba(237,234,227,0.16)"),
+        background: "var(--kopf-knopf, rgba(23,23,26,0.62))",
+        border: "1px solid " + (active ? "var(--accent, var(--app-accent, #C9A227))" : "var(--kopf-knopf-rand, rgba(237,234,227,0.16))"),
         borderRadius: "var(--r8, 8px)",
         color: active ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-dim, #9A968C)",
         cursor: "pointer",
@@ -4990,7 +5103,7 @@ function BottomSheet({ title, onClose, children, fuss }) {
         className={geht ? (ziehtRaus ? "" : "blatt-raus") : "blatt-rein"}
         style={{
           position: "relative",
-          background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)", borderRadius: "14px 14px 0 0",
+          background: "var(--sheet, var(--surface, #1D1D21))", border: "1px solid var(--border, #2A2A2E)", borderRadius: "var(--r14, 14px) var(--r14, 14px) 0 0",
           padding: 22, width: "100%", maxWidth: 520, boxSizing: "border-box",
           maxHeight: "85vh", overflowY: "auto", WebkitOverflowScrolling: "touch",
           /* Mit festem Fuss (Filter): Kopf und Fuss stehen, nur die
@@ -10156,6 +10269,62 @@ function BewertungsanzeigeEinstellung({ an, onAendern }) {
   );
 }
 
+/* Die Zeile "Design" im Daten-Panel: vier kleine Vorschau-Kacheln.
+   Die Kacheln zeigen feste Farben des jeweiligen Designs — nicht die
+   Variablen —, damit jede so aussieht wie ihr Design, egal welches
+   gerade gilt. Die Wahl wirkt sofort. */
+function DesignVorschau({ v }) {
+  return (
+    <span
+      aria-hidden="true"
+      style={{
+        display: "block", height: 46, borderRadius: v.rund, background: v.bg,
+        border: "1px solid " + v.linie, padding: 6, boxSizing: "border-box", overflow: "hidden",
+      }}
+    >
+      <span style={{ display: "block", height: 6, width: "62%", borderRadius: 2, background: v.text, opacity: 0.85 }} />
+      <span style={{ display: "flex", gap: 4, marginTop: 6 }}>
+        <span style={{ flex: 1, height: 18, borderRadius: Math.min(v.rund, 6), background: v.flaeche, border: "1px solid " + v.linie }} />
+        <span style={{ width: 18, height: 18, borderRadius: Math.min(v.rund, 6), background: v.akzent, boxShadow: v.akzent2 ? "5px 0 0 " + v.akzent2 : "none" }} />
+      </span>
+    </span>
+  );
+}
+
+function DesignEinstellung({ wahl, onAendern }) {
+  return (
+    <div>
+      <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", lineHeight: 1.5, marginBottom: 12 }}>
+        Farben, Schriften und Rundungen der ganzen App. Aufbau und Daten
+        bleiben gleich; die geteilte Nur-Lese-Ansicht bleibt Klassisch.
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 8 }}>
+        {DESIGNS.map((d) => {
+          const an = d.key === wahl;
+          return (
+            <button
+              key={d.key}
+              type="button"
+              aria-pressed={an}
+              onClick={() => onAendern(d.key)}
+              style={{
+                textAlign: "left", padding: 8, borderRadius: "var(--r8, 8px)", cursor: "pointer",
+                background: "var(--surface-2, #141416)", fontFamily: "inherit", color: "var(--text, #EDEAE3)",
+                border: "1px solid " + (an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border, #2A2A2E)"),
+                boxShadow: an ? "0 0 0 1px var(--accent, var(--app-accent, #C9A227))" : "none",
+              }}
+            >
+              <DesignVorschau v={d.vorschau} />
+              <span style={{ display: "block", fontSize: 13, fontWeight: 700, marginTop: 8 }}>{d.label}</span>
+              <span style={{ display: "block", fontSize: 11, color: "var(--text-muted, #77746c)", marginTop: 2 }}>{d.beschreibung}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 /** Das gewaehlte Ausgabeformat und die Zahl der Bilder im Kopfbereich. */
 function einstellungExportText(format, bilder) {
   const formatText = format === "csv" ? "CSV (Tabelle)" : "JSON (Backup)";
@@ -11189,7 +11358,9 @@ function StatsPage({ ranked, watchlist, onOeffnen }) {
      Genau eine Kategorie faerbt in ihrer Farbe, "Alle" und mehrere
      bleiben bei dem Gold, das die Auswahlleiste ohnehin fuer "Alle"
      traegt. Neue Farbwerte kommen dabei keine dazu. */
-  const akzent = !istAlle && aktive.length === 1 ? accentFor(aktive[0].key) : "#C9A227";
+  /* accentFor(null): in Klassisch das bisherige Gold, in den anderen
+     Designs deren Akzentfarbe. */
+  const akzent = !istAlle && aktive.length === 1 ? accentFor(aktive[0].key) : accentFor(null);
   const abschnittStil = useMemo(
     () => ({ akzent, klebtBei: auswahlHoehe }),
     [akzent, auswahlHoehe]
@@ -14271,6 +14442,17 @@ export default function App() {
     setSterneAnzeige(an);
     speichereSterneAnzeige(an);
   }
+  /* Das Design gilt global und wirkt sofort (siehe DESIGNS). Gesetzt
+     wird es vor dem Zeichnen der Kinder, damit accentFor schon die
+     Farben des neuen Designs liefert. */
+  const [design, setDesign] = useState(ladeDesign);
+  aktivesDesign = design;
+  function aendereDesign(key) {
+    const neu = designLesen(key);
+    setDesign(neu);
+    speichereDesign(neu);
+    designAnwenden(neu);
+  }
   /* Der Bilder-Abschnitt im Daten-Panel startet bei jedem Oeffnen
      zugeklappt — gemerkt wird der Zustand bewusst nicht. */
   const [zeigeKopfbilder, setZeigeKopfbilder] = useState(false);
@@ -16434,7 +16616,7 @@ export default function App() {
        unberuehrt. */
     <SterneAnzeigeContext.Provider value={sterneAnzeige}>
     <KategorieAnsichtContext.Provider value={kategorieAnsichtWert}>
-    <div style={{ "--accent": accent, minHeight: "100vh", background: "var(--bg, #17171A)", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: "0 0 60px 0", overflowX: "clip" }}>
+    <div style={{ "--accent": accent, minHeight: "100vh", background: "var(--app-bg, var(--bg, #17171A))", color: "var(--text, #EDEAE3)", fontFamily: "var(--font-body, 'Inter', system-ui, sans-serif)", padding: "0 0 60px 0", overflowX: "clip" }}>
       <style>{`
         /* ----------------------------------------------------------
            Grundwerte der Bewegung. Alles, was sich in der App bewegt,
@@ -17131,7 +17313,7 @@ export default function App() {
              HeaderSlideshow) bis unten in die Seitenfarbe #17171A aus —
              eine 1px-Kante in #2A2A2E stuende jetzt als harter Strich
              quer durch diesen weichen Uebergang. */
-          background: "linear-gradient(180deg, var(--surface, #1D1D21) 0%, var(--bg, #17171A) 100%)",
+          background: "var(--kopf-bg, linear-gradient(180deg, var(--surface, #1D1D21) 0%, var(--bg, #17171A) 100%))",
           // Der Inhalt sitzt unten; die zusaetzliche Hoehe kommt oben
           // dazu und zeigt mehr vom Bild.
           display: "flex",
@@ -17307,6 +17489,15 @@ export default function App() {
             {...panelKlapper("bewertungsanzeige")}
           >
             <BewertungsanzeigeEinstellung an={sterneAnzeige} onAendern={aendereSterneAnzeige} />
+          </StatsAbschnitt>
+
+          {/* Das Erscheinungsbild der ganzen App. */}
+          <StatsAbschnitt
+            titel="Design"
+            zusammenfassung={einstellungDesignText(design)}
+            {...panelKlapper("design")}
+          >
+            <DesignEinstellung wahl={design} onAendern={aendereDesign} />
           </StatsAbschnitt>
 
           {/* Der Link zur oeffentlichen Nur-Lese-Ansicht. */}

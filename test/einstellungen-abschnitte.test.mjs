@@ -143,6 +143,7 @@ test("Die Einstellungen benutzen dieselbe Kopfzeile wie der Statistik-Tab", () =
     "Kategorien",
     "Streaming-Region",
     "Bewertungsanzeige",
+    "Design",
     "Teilen",
     "Export & Backup",
     "Duell-Zuschläge",

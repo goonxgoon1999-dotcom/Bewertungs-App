@@ -216,6 +216,22 @@ Darstellung: berechnet und gespeichert wird weiter die Zahlen-Note.
 Die Einstellung wird je Gerät im localStorage gemerkt
 (`bewertungsapp.sterneAnzeige`) und wirkt sofort, ohne Neuladen.
 
+**Design — vier Erscheinungsbilder.** Im Daten-Panel (Zahnrad) unter
+**Design**: Klassisch (Vorgabe, unverändert), Editorial (hell, Papier,
+Fraunces), Neon Arcade (dunkel, Gitter, Orbitron/Space Mono) und Aurora
+Glass (dunkel, Milchglas, Manrope). Themefähig sind nur Farben,
+Schriften, Rundungen, Rahmen und Hintergrund — Aufbau, Logik und Daten
+bleiben gleich. Technisch steht jeder feste Wert als
+`var(--name, bisheriger Wert)` im Code; Klassisch setzt keine Variable,
+die drei anderen Designs setzen sie in `index.html` über
+`html[data-design="…"]`. Ein kleines Skript im `<head>` setzt das
+gespeicherte Design (`bewertungsapp.design`, je Gerät) samt
+Statusleistenfarbe schon vor dem ersten Zeichnen und lädt nur dessen
+Schriften. Notenfarben, Medaillen, Sterne, Poster und Kategoriefarben
+bleiben (im hellen Editorial leicht abgedunkelt). `/teilen/` bleibt
+immer Klassisch. Neue Designs: Werte in `index.html`, Eintrag in
+`DESIGNS` (`src/App.jsx`) und im Kopf-Skript von `index.html`.
+
 **Teilen — öffentliche Nur-Lese-Ansicht.** Unter `/teilen/` steht eine
 eigene Seite (Einstieg `teilen/index.html` → `src/teilen.jsx` →
 `TeilenSeite`), über die Freunde ohne Login sehen, was bewertet ist,

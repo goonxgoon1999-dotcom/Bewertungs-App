@@ -592,10 +592,11 @@ test("Ohne Laufzeit steht dort, dass es keine gibt", () => {
 
 test("Der Statistik-Tab faerbt nach seiner Auswahl und misst die Auswahlleiste", () => {
   /* Genau eine Kategorie: ihre Farbe. "Alle" und mehrere: das Gold,
-     das die Auswahlleiste fuer "Alle" ohnehin traegt. */
+     das die Auswahlleiste fuer "Alle" ohnehin traegt (accentFor(null);
+     in den anderen Designs deren Akzent). */
   assert.match(
     QUELLE,
-    /const akzent = !istAlle && aktive\.length === 1 \? accentFor\(aktive\[0\]\.key\) : "#C9A227";/
+    /const akzent = !istAlle && aktive\.length === 1 \? accentFor\(aktive\[0\]\.key\) : accentFor\(null\);/
   );
   // Die Hoehe der klebenden Leiste wird gemessen, nicht geraten.
   assert.match(QUELLE, /messRef=\{auswahlRef\}/);
