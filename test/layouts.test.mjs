@@ -20,7 +20,7 @@ const GEPRUEFT = [
   "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
   "topDerKategorie", "amSchauenUeberAlle", "RegaleStart", "CATEGORIES", "accentFor",
   "layoutMigrieren", "bibliothekAnsichtLesen", "ladeLayout", "ladeBibliothekAnsicht",
-  "LAYOUT_SCHLUESSEL", "BIBLIOTHEK_ANSICHT_SCHLUESSEL",
+  "LAYOUT_SCHLUESSEL", "BIBLIOTHEK_ANSICHT_SCHLUESSEL", "AnsichtUmschalter",
 ];
 const QUELLE = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 const { code } = await transform(QUELLE, { loader: "jsx", format: "esm" });
@@ -266,4 +266,28 @@ test("Regale: leere Sammlung — Hinweis statt leerer Regale", () => {
   const h = regale({ kategorien: [kat("movie")], ranked: { movie: [] }, amSchauen: {} });
   assert.match(h, /Noch nichts bewertet/);
   assert.ok(!/<section/.test(h));
+});
+
+/* ---------------- Umschalter Liste/Poster ---------------- */
+
+test("Umschalter: zwei Knoepfe mit aria-label, 40x32, aktiver in der Kategoriefarbe", () => {
+  const h = html(app.AnsichtUmschalter, { wert: "poster", onAendern() {} });
+  assert.match(h, /role="group"/);
+  assert.match(h, /aria-label="Als Liste anzeigen" aria-pressed="false"/);
+  assert.match(h, /aria-label="Als Poster anzeigen" aria-pressed="true"/);
+  assert.equal((h.match(/width:40px;height:32px/g) || []).length, 2);
+  // Die Tippflaeche ragt in den vorhandenen Abstand, die Zeile waechst nicht.
+  assert.match(h, /margin:-9px -8px -9px 0/);
+  const aktiv = h.slice(h.indexOf('aria-pressed="true"'));
+  assert.match(aktiv, /color:var\(--accent/);
+});
+
+test("Im Quelltext: Umschalter nur in Regale und nur unter Bewertet", () => {
+  assert.match(QUELLE, /const zaehler = layout === "regale" \? \(/);
+  assert.match(QUELLE, /<AnsichtUmschalter wert=\{bibliothekAnsicht\} onAendern=\{aendereBibliothekAnsicht\} \/>/);
+  // Der Zaehler gehoert zum Zweig "bewertet" — Am Schauen und Watchlist haben ihn nicht.
+  const bewertet = QUELLE.indexOf('{mode === "list" && unterReiter === "bewertet" && (() => {');
+  const zaehler = QUELLE.indexOf("const zaehler = layout");
+  assert.ok(bewertet > 0 && zaehler > bewertet);
+  assert.equal((QUELLE.match(/<AnsichtUmschalter /g) || []).length, 1);
 });

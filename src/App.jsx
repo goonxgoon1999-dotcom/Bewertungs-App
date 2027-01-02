@@ -14558,6 +14558,70 @@ function LayoutEinstellung({ wahl, onAendern }) {
   );
 }
 
+/* Liste: drei Zeilen mit Punkt davor. */
+function IconListe() {
+  return (
+    <svg viewBox="0 0 24 24" style={{ ...symbolBasis, width: 17, height: 17 }} aria-hidden="true" focusable="false">
+      <line x1="9" y1="6" x2="20" y2="6" />
+      <line x1="9" y1="12" x2="20" y2="12" />
+      <line x1="9" y1="18" x2="20" y2="18" />
+      <line x1="4" y1="6" x2="4.01" y2="6" />
+      <line x1="4" y1="12" x2="4.01" y2="12" />
+      <line x1="4" y1="18" x2="4.01" y2="18" />
+    </svg>
+  );
+}
+
+/* Poster: vier hochkante Kacheln. */
+function IconPoster() {
+  return (
+    <svg viewBox="0 0 24 24" style={{ ...symbolBasis, width: 17, height: 17 }} aria-hidden="true" focusable="false">
+      <rect x="4" y="3" width="6.5" height="8" rx="1.2" />
+      <rect x="13.5" y="3" width="6.5" height="8" rx="1.2" />
+      <rect x="4" y="13" width="6.5" height="8" rx="1.2" />
+      <rect x="13.5" y="13" width="6.5" height="8" rx="1.2" />
+    </svg>
+  );
+}
+
+const ANSICHT_KNOEPFE = [
+  { key: "liste", label: "Als Liste anzeigen", Icon: IconListe },
+  { key: "poster", label: "Als Poster anzeigen", Icon: IconPoster },
+];
+
+/* Umschalter Liste/Poster neben dem Zaehler in "Bewertet" (nur
+   Regale). Jede Tippflaeche ist 40 x 32 px; oben und unten ragt sie
+   mit negativem Rand in den vorhandenen Abstand, damit die Zeile des
+   Zaehlers nicht hoeher wird. Das aktive Symbol traegt die
+   Kategoriefarbe (--accent). */
+function AnsichtUmschalter({ wert, onAendern }) {
+  return (
+    <div role="group" aria-label="Ansicht" className="ansicht-umschalter" style={{ display: "flex", flexShrink: 0, margin: "-9px -8px -9px 0" }}>
+      {ANSICHT_KNOEPFE.map(({ key, label, Icon }) => {
+        const an = wert === key;
+        return (
+          <button
+            key={key}
+            type="button"
+            aria-label={label}
+            aria-pressed={an}
+            title={label}
+            onClick={() => { if (!an) onAendern(key); }}
+            style={{
+              width: 40, height: 32, padding: 0, border: "none", background: "transparent",
+              display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer",
+              color: an ? "var(--accent, var(--app-accent, #C9A227))" : "var(--text-muted, #77746c)",
+              borderRadius: "var(--r6, 6px)",
+            }}
+          >
+            <Icon />
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /* Haus fuer "Start". */
 function IconStart() {
   return (
@@ -15372,6 +15436,11 @@ export default function App() {
      uebernimmt. */
   const [bibliothekAnsicht, setBibliothekAnsicht] = useState(ladeBibliothekAnsicht);
   const posterAnsicht = layout === "regale" && bibliothekAnsicht === "poster";
+  function aendereBibliothekAnsicht(wert) {
+    const neu = bibliothekAnsichtLesen(wert);
+    setBibliothekAnsicht(neu);
+    speichereBibliothekAnsicht(neu);
+  }
   function aendereLayout(key) {
     const neu = layoutLesen(key);
     setLayout(neu);
@@ -19134,13 +19203,21 @@ export default function App() {
               </div>
             );
 
-            const zaehler = (
+            const zaehlerText = !loaded && !zeigtCache ? (
+              <SkelettFlaeche breite={120} hoehe={11} rund={3} style={{ margin: "3px 0" }} />
+            ) : (
+              `${filtered.length} von ${anzeigeListe.length} ${catInfo.label}`
+            );
+            /* In Regale steht rechts daneben der Umschalter Liste/Poster
+               — in derselben Zeile, ohne sie hoeher zu machen. */
+            const zaehler = layout === "regale" ? (
+              <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <div style={{ minWidth: 0 }}>{zaehlerText}</div>
+                <AnsichtUmschalter wert={bibliothekAnsicht} onAendern={aendereBibliothekAnsicht} />
+              </div>
+            ) : (
               <div style={{ fontSize: 12.5, color: "var(--text-muted, #77746c)", marginBottom: 14 }}>
-                {!loaded && !zeigtCache ? (
-                  <SkelettFlaeche breite={120} hoehe={11} rund={3} style={{ margin: "3px 0" }} />
-                ) : (
-                  `${filtered.length} von ${anzeigeListe.length} ${catInfo.label}`
-                )}
+                {zaehlerText}
               </div>
             );
 

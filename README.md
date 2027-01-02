@@ -239,9 +239,13 @@ immer Klassisch. Neue Designs: Werte in `index.html`, Eintrag in
 - **Klassisch** (Vorgabe): Rangliste mit großem Bildkopf, unverändert.
 - **Regale**: Startseite mit Banner „Weiterschauen" (zuletzt bearbeitete
   Titel aus Am Schauen, wischbar) und je Kategorie einem Regal mit den
-  Top 10; „Alle ›" öffnet die Kategorie. „Bewertet" lässt sich in der
-  Bibliothek auch als Poster-Raster zeigen (gemerkt unter
-  `bewertungsapp.bibliothekAnsicht`, Vorgabe Liste).
+  Top 10; „Alle ›" öffnet die Kategorie. In der Bibliothek schaltet ein
+  kleiner Umschalter neben dem Zähler „Bewertet" zwischen Liste und
+  Poster-Raster (3 Spalten, 4 ab 600 px, 6–7 ab 960 px; gemerkt unter
+  `bewertungsapp.bibliothekAnsicht`, gilt für alle Kategorien, Vorgabe
+  Liste). Das Raster hat dieselbe Reihenfolge wie die Liste, auch bei
+  Gleichstand; verschoben wird nur in der Liste. Am Schauen und
+  Watchlist bleiben Listen.
 
 Regale hat unten eine feste Leiste (Start / Bibliothek / Statistik /
 Mehr); am Desktop (ab 960 px) sitzt die Navigation im Kopf. Die
