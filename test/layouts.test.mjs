@@ -18,6 +18,7 @@ const GEPRUEFT = [
   "LAYOUTS", "layoutLesen", "layoutMitStart", "einstellungLayoutText", "navigationAktiv",
   "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME",
   "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
+  "topDerKategorie", "amSchauenUeberAlle", "RegaleStart", "CATEGORIES", "accentFor",
 ];
 const QUELLE = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 const { code } = await transform(QUELLE, { loader: "jsx", format: "esm" });
@@ -135,4 +136,75 @@ test("Im Quelltext: Poster-Wand ersetzt nur die Liste unter Bewertet", () => {
   assert.match(QUELLE, /const liste = layout === "poster" \? \(/);
   assert.match(QUELLE, /<PosterRaster\s+liste=\{filtered\}/);
   assert.match(QUELLE, /\.poster-raster \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
+});
+
+/* ---------------- Regale ---------------- */
+
+const kat = (key) => app.CATEGORIES.find((c) => c.key === key);
+const bewertet = (id, title, score, extra = {}) => ({ id, title, poster: "", score, ...extra });
+
+test("Top 10 einer Kategorie: Reihenfolge der Rangliste, hoechstens zehn", () => {
+  const liste = Array.from({ length: 14 }, (_, i) => bewertet("x" + i, "T" + i, 5 + i / 10));
+  const top = app.topDerKategorie(liste, false);
+  assert.equal(top.length, 10);
+  assert.equal(top[0].id, "x13");
+  assert.equal(top[9].id, "x4");
+});
+
+test("Am Schauen ueber alle sichtbaren Kategorien, zuletzt bearbeitet zuerst", () => {
+  const amSchauen = {
+    movie: [{ id: "f", title: "Film", updatedAt: 10 }],
+    series: [{ id: "s", title: "Serie", updatedAt: 30 }],
+    anime: [{ id: "a", title: "Anime", updatedAt: 20 }],
+  };
+  const sichtbar = [kat("movie"), kat("series")]; // Anime ausgeblendet
+  const reihe = app.amSchauenUeberAlle(sichtbar, amSchauen).map((x) => x.eintrag.id);
+  assert.deepEqual(reihe, ["s", "f"]);
+});
+
+function regale(props) {
+  return html(app.RegaleStart, {
+    geladen: true, sterne: false, kopfbild: "", onDetail() {}, onAlle() {}, onAmSchauen() {},
+    ...props,
+  });
+}
+
+test("Regale: ein Regal je sichtbarer Kategorie mit Eintraegen, in deren Reihenfolge", () => {
+  const h = regale({
+    kategorien: [kat("series"), kat("movie"), kat("anime")],
+    ranked: { movie: [bewertet("m", "Alien", 8)], series: [bewertet("s", "Dark", 9)], anime: [] },
+    amSchauen: {},
+  });
+  const titel = [...h.matchAll(/<section[^>]*aria-label="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(titel, [kat("series").label, kat("movie").label]);
+  assert.equal((h.match(/Alle ›/g) || []).length, 2);
+  assert.ok(h.includes("color:" + app.accentFor("series")));
+});
+
+test("Regale: laeuft nichts, steht das Kopfbild mit \"Gerade läuft nichts\"", () => {
+  const h = regale({
+    kategorien: [kat("movie")], ranked: { movie: [bewertet("m", "Alien", 8)] }, amSchauen: {},
+    kopfbild: "https://example.org/kopf.jpg",
+  });
+  assert.match(h, /Gerade läuft nichts/);
+  assert.match(h, /src="https:\/\/example\.org\/kopf\.jpg"/);
+});
+
+test("Regale: Banner mit Titel, Staffel/Folge und Fortschritt; mehrere nebeneinander", () => {
+  const office = { id: "o", title: "The Office", updatedAt: 5, episodesPerSeason: [6, 22], staffelNr: 2, folgeNr: 7, imdbId: "tt0386676", backdrop: "https://example.org/o.jpg" };
+  const dark = { id: "d", title: "Dark", updatedAt: 3, episodesPerSeason: [10], staffelNr: 1, folgeNr: 2 };
+  const h = regale({ kategorien: [kat("series")], ranked: { series: [] }, amSchauen: { series: [office, dark] } });
+  assert.match(h, /The Office/);
+  assert.match(h, /S2 · 7\/22/);
+  assert.match(h, /role="progressbar"/);
+  assert.match(h, /src="https:\/\/example\.org\/o\.jpg"/);
+  assert.match(h, /Stremio/);
+  assert.ok(h.indexOf("The Office") < h.indexOf("Dark"));
+  assert.ok(!/Gerade läuft nichts/.test(h));
+});
+
+test("Regale: leere Sammlung — Hinweis statt leerer Regale", () => {
+  const h = regale({ kategorien: [kat("movie")], ranked: { movie: [] }, amSchauen: {} });
+  assert.match(h, /Noch nichts bewertet/);
+  assert.ok(!/<section/.test(h));
 });

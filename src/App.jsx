@@ -14935,6 +14935,309 @@ function PosterRaster({ liste, onOeffnen }) {
   );
 }
 
+/* ============================================================
+   STARTSEITEN — gemeinsame Bausteine
+   ============================================================ */
+
+/* Die ersten n einer Kategorie in der Reihenfolge der Rangliste:
+   dieselbe Sortierung, bei Gleichstand dieselbe gespeicherte
+   Reihenfolge (siehe manuelleReihenfolge). */
+function topDerKategorie(liste, sterne, n = 10) {
+  return manuelleReihenfolge(sortiereListe(liste || [], DEFAULT_FILTER.sort), sterne).slice(0, n);
+}
+
+/* Alles, was gerade am Schauen ist, ueber die sichtbaren Kategorien —
+   zuletzt bearbeitet zuerst. */
+function amSchauenUeberAlle(kategorien, amSchauenJeKategorie) {
+  const alle = [];
+  for (const k of kategorien) {
+    for (const eintrag of amSchauenJeKategorie[k.key] || []) alle.push({ eintrag, kategorie: k });
+  }
+  // Array.prototype.sort ist stabil: bei gleicher Zeit bleibt die Reihenfolge der Kategorien.
+  return alle.sort((a, b) => (b.eintrag.updatedAt || 0) - (a.eintrag.updatedAt || 0));
+}
+
+/* Der Fortschrittsbalken im Stil von Am Schauen. */
+function FortschrittBalken({ stand, farbe }) {
+  const anteil = stand ? Math.min(1, stand.folge / stand.gesamt) : 0;
+  return (
+    <div
+      style={{ flex: "1 1 auto", minWidth: 0, height: 3, borderRadius: 2, background: "var(--border, #2A2A2E)", overflow: "hidden" }}
+      role="progressbar"
+      aria-valuenow={stand.folge}
+      aria-valuemin={0}
+      aria-valuemax={stand.gesamt}
+      aria-label={"Staffel " + stand.staffel}
+    >
+      <div style={{ width: Math.round(anteil * 100) + "%", height: "100%", background: farbe }} />
+    </div>
+  );
+}
+
+/* Ein Bereich, der wie ein Knopf wirkt, aber selbst Knoepfe und Links
+   enthalten darf (den Stremio-Knopf) — ein <button> darf das nicht. */
+function knopfFlaeche(onClick) {
+  return {
+    role: "button",
+    tabIndex: 0,
+    onClick,
+    onKeyDown: (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); }
+    },
+  };
+}
+
+/* Der Stremio-Knopf innerhalb einer antippbaren Flaeche: sein Klick
+   gehoert ihm allein. */
+function StremioInFlaeche({ entry, category }) {
+  if (category === "game") return null;
+  return (
+    <span onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()} style={{ display: "inline-flex" }}>
+      <StremioKnopf entry={entry} category={category} mitFolge klein />
+    </span>
+  );
+}
+
+const MONO_KLEIN = {
+  fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11, letterSpacing: 1,
+  textTransform: "uppercase",
+};
+
+/* ============================================================
+   REGALE
+   ============================================================ */
+
+/* Eine Folie des Banners "Weiterschauen": gespeichertes
+   Hintergrundbild, Titel, Staffel/Folge, Fortschritt, Stremio. */
+function WeiterschauenFolie({ eintrag, kategorie, breit, onOeffnen }) {
+  const stand = fortschrittStand(eintrag);
+  const farbe = accentFor(kategorie.key);
+  const bild = (eintrag.backdrop && isLikelyUrl(eintrag.backdrop.trim()) && eintrag.backdrop.trim()) ||
+    (eintrag.poster && isLikelyUrl(eintrag.poster.trim()) && eintrag.poster.trim()) || "";
+  return (
+    <div
+      {...knopfFlaeche(onOeffnen)}
+      aria-label={"Weiterschauen: " + eintrag.title + " — " + amSchauenLabel(kategorie.key) + " öffnen"}
+      className="banner-folie"
+      style={{
+        position: "relative", flex: breit ? "0 0 100%" : "0 0 88%", scrollSnapAlign: "start",
+        height: "var(--banner-hoehe, 220px)", borderRadius: "var(--r12, 12px)", overflow: "hidden",
+        background: "var(--surface-2, #141416)", border: "1px solid var(--line, #232326)", boxSizing: "border-box",
+        cursor: "pointer",
+      }}
+    >
+      {bild && (
+        <img src={bild} alt="" loading="lazy" decoding="async"
+          style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+      )}
+      <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
+      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, padding: "14px 16px 14px" }}>
+        <div style={{ ...MONO_KLEIN, color: farbe }}>Weiterschauen · {kategorie.label}</div>
+        <div
+          style={{
+            fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, lineHeight: 1.15,
+            marginTop: 4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {eintrag.title}
+        </div>
+        {stand && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
+            <FortschrittBalken stand={stand} farbe={farbe} />
+            <span style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>
+              {fortschrittText(stand)}
+            </span>
+          </div>
+        )}
+        <div style={{ marginTop: 10 }}>
+          <StremioInFlaeche entry={eintrag} category={kategorie.key} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* Das Banner oben auf der Regale-Startseite. Mehrere Titel liegen
+   nebeneinander und lassen sich seitlich wischen; die Punkte darunter
+   zeigen, wo man steht. Laeuft nichts, steht eines der
+   Kopfbereich-Bilder mit dem Hinweis "Gerade läuft nichts". */
+function WeiterschauenBanner({ laufend, kopfbild, onOeffnen }) {
+  const [index, setIndex] = useState(0);
+  const reiheRef = useRef(null);
+  if (!laufend.length) {
+    const bild = kopfbild && isLikelyUrl(kopfbild) ? kopfbild : "";
+    return (
+      <div
+        style={{
+          position: "relative", height: "var(--banner-hoehe, 220px)", borderRadius: "var(--r12, 12px)", overflow: "hidden",
+          background: "var(--surface-2, #141416)", border: "1px solid var(--line, #232326)", boxSizing: "border-box",
+        }}
+      >
+        {bild && (
+          <img src={bild} alt="" decoding="async"
+            style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+        )}
+        <div aria-hidden="true" className="banner-schleier" style={{ position: "absolute", inset: 0 }} />
+        <div style={{ position: "absolute", left: 16, right: 16, bottom: 16 }}>
+          <div style={{ ...MONO_KLEIN, color: "var(--text-dim, #9A968C)" }}>Weiterschauen</div>
+          <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22, marginTop: 4 }}>
+            Gerade läuft nichts
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const mehrere = laufend.length > 1;
+  function gescrollt() {
+    const el = reiheRef.current;
+    if (!el || !el.firstElementChild) return;
+    const schritt = el.firstElementChild.getBoundingClientRect().width + 10;
+    setIndex(Math.max(0, Math.min(laufend.length - 1, Math.round(el.scrollLeft / schritt))));
+  }
+  return (
+    <div>
+      <div
+        ref={reiheRef}
+        className="wisch-reihe"
+        onScroll={mehrere ? gescrollt : undefined}
+        style={{ display: "flex", gap: 10, overflowX: mehrere ? "auto" : "visible", scrollSnapType: "x mandatory" }}
+      >
+        {laufend.map(({ eintrag, kategorie }) => (
+          <WeiterschauenFolie
+            key={kategorie.key + ":" + eintrag.id}
+            eintrag={eintrag}
+            kategorie={kategorie}
+            breit={!mehrere}
+            onOeffnen={() => onOeffnen(kategorie.key)}
+          />
+        ))}
+      </div>
+      {mehrere && (
+        <div aria-hidden="true" style={{ display: "flex", justifyContent: "center", gap: 6, marginTop: 8 }}>
+          {laufend.map((x, i) => (
+            <span
+              key={i}
+              style={{
+                width: i === index ? 16 : 6, height: 6, borderRadius: 3,
+                background: i === index ? "var(--accent, var(--app-accent, #C9A227))" : "var(--border-strong, #33333a)",
+                transition: "width var(--bewegung-rein)",
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Ein Poster im Regal: Bild, Note, darunter der Titel. */
+function RegalKachel({ eintrag, platz, onOeffnen }) {
+  return (
+    <button
+      type="button"
+      className="raster-kachel"
+      onClick={onOeffnen}
+      aria-label={"Platz " + platz + ": " + eintrag.title}
+      style={{
+        flex: "0 0 var(--regal-breite, 112px)", width: "var(--regal-breite, 112px)", scrollSnapAlign: "start",
+        padding: 0, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit",
+        textAlign: "left", color: "var(--text, #EDEAE3)", minWidth: 0,
+      }}
+    >
+      <PosterFlaeche url={eintrag.poster} title={eintrag.title} vorrang={platz <= 4}>
+        <span style={{ position: "absolute", top: 4, right: 4 }}>
+          <PosterNote score={eintrag.score} />
+        </span>
+      </PosterFlaeche>
+      <span
+        style={{
+          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
+          fontSize: 12.5, lineHeight: 1.3, marginTop: 6, overflowWrap: "anywhere",
+        }}
+      >
+        {eintrag.title}
+      </span>
+    </button>
+  );
+}
+
+/* Ein Regal: Top 10 einer Kategorie, waagerecht scrollbar. */
+function Regal({ kategorie, liste, onOeffnen, onAlle }) {
+  const farbe = accentFor(kategorie.key);
+  return (
+    <section style={{ marginTop: 26 }} aria-label={kategorie.label}>
+      <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 10 }}>
+        <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 20, margin: 0, color: farbe }}>
+          {kategorie.label}
+        </h2>
+        <button
+          type="button"
+          onClick={onAlle}
+          aria-label={"Alle " + kategorie.label}
+          style={{
+            background: "transparent", border: "none", padding: "4px 0", cursor: "pointer", fontFamily: "inherit",
+            color: "var(--text-dim, #9A968C)", fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap",
+          }}
+        >
+          Alle ›
+        </button>
+      </div>
+      <div
+        className="wisch-reihe"
+        style={{ display: "flex", alignItems: "flex-start", gap: 10, overflowX: "auto", scrollSnapType: "x proximity", paddingBottom: 4 }}
+      >
+        {liste.map((f, i) => (
+          <RegalKachel key={f.id} eintrag={f} platz={i + 1} onOeffnen={() => onOeffnen(f.id)} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+/* Die Regale-Startseite. */
+function RegaleStart({ geladen, kategorien, ranked, amSchauen, sterne, kopfbild, onDetail, onAlle, onAmSchauen }) {
+  const laufend = amSchauenUeberAlle(kategorien, amSchauen);
+  const regale = kategorien
+    .map((k) => ({ kategorie: k, liste: topDerKategorie(ranked[k.key], sterne) }))
+    .filter((r) => r.liste.length > 0);
+  return (
+    <div className="inhalt-breite start-seite" style={{ maxWidth: 720, margin: "0 auto", padding: "16px 20px 20px" }}>
+      {!geladen ? (
+        <>
+          <SkelettFlaeche breite="100%" hoehe={220} rund={12} style={{ display: "block" }} />
+          {[0, 1].map((i) => (
+            <div key={i} style={{ marginTop: 26 }}>
+              <SkelettFlaeche breite={120} hoehe={18} rund={4} style={{ display: "block", marginBottom: 12 }} />
+              <div style={{ display: "flex", gap: 10, overflow: "hidden" }}>
+                {[0, 1, 2, 3].map((j) => <SkelettFlaeche key={j} breite={112} hoehe={168} rund={6} style={{ flex: "0 0 auto" }} />)}
+              </div>
+            </div>
+          ))}
+        </>
+      ) : (
+        <>
+          <WeiterschauenBanner laufend={laufend} kopfbild={kopfbild} onOeffnen={onAmSchauen} />
+          {regale.map(({ kategorie, liste }) => (
+            <Regal
+              key={kategorie.key}
+              kategorie={kategorie}
+              liste={liste}
+              onOeffnen={(id) => onDetail(kategorie.key, id)}
+              onAlle={() => onAlle(kategorie.key)}
+            />
+          ))}
+          {regale.length === 0 && (
+            <div style={{ color: "var(--text-muted, #77746c)", textAlign: "center", padding: "40px 10px", fontSize: 14.5 }}>
+              Noch nichts bewertet. Über „Bibliothek" kannst du Titel hinzufügen.
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /* Platzhalter, bis die Startseiten ihre Inhalte bekommen. */
 function StartPlatzhalter() {
   return (
@@ -17238,6 +17541,26 @@ export default function App() {
     else setActiveTab(category);
   }
 
+  /* Von der Startseite in die vorhandene Detailansicht: Kategorie und
+     Eintrag werden gesetzt wie beim Oeffnen aus der Liste, die
+     Startseite bleibt dahinter stehen — Zurueck fuehrt wieder zu ihr. */
+  function startDetailOeffnen(catKey, id) {
+    if (!CATEGORY_KEYS.includes(catKey) || !id) return;
+    setCategory(catKey);
+    setUnterReiter("bewertet");
+    setMode("list");
+    setSearch("");
+    setFilterState((f) => ({ ...f, genre: "", jahrzehnt: "", regie: "", reihe: "" }));
+    setSelectedId(id);
+  }
+
+  /* In "Am Schauen" der passenden Kategorie. */
+  function startAmSchauenOeffnen(catKey) {
+    if (!CATEGORY_KEYS.includes(catKey)) return;
+    waehleKategorie(catKey, 0);
+    setUnterReiter("amschauen");
+  }
+
   /* Das Minispiele-Symbol im kompakten Kopf: oeffnet die Uebersicht,
      ein zweiter Druck fuehrt zurueck zur Startseite. */
   function minispieleUmschalten() {
@@ -17984,6 +18307,19 @@ export default function App() {
           .poster-raster { grid-template-columns: repeat(7, minmax(0, 1fr)); }
         }
         .raster-kachel:focus-visible { outline: 2px solid var(--accent, var(--app-accent, #C9A227)); outline-offset: 1px; }
+        /* Waagerecht wischbare Reihen der Startseiten, ohne Laufleiste. */
+        .wisch-reihe { scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+        .wisch-reihe::-webkit-scrollbar { display: none; }
+        /* Der Verlauf im Banner: oben bleibt das Bild frei, unten laeuft
+           es in die Seitenfarbe des Designs aus. Ohne color-mix bleibt
+           der Verlauf des Kopfbilds (erste Zeile). */
+        .banner-schleier {
+          background: var(--hero-fade, linear-gradient(180deg, rgba(23,23,26,0.62) 0%, rgba(23,23,26,0.72) 45%, rgba(23,23,26,0.92) 82%, #17171A 100%));
+          background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--bg, #17171A) 25%, transparent) 38%, color-mix(in srgb, var(--bg, #17171A) 88%, transparent) 78%, var(--bg, #17171A) 100%);
+        }
+        @media (min-width: 960px) {
+          .start-seite { --banner-hoehe: 320px; --regal-breite: 150px; }
+        }
       `}</style>
 
       {/* Regale und Bento-Start: kompakter Kopf statt Bildkopf. */}
@@ -18422,7 +18758,21 @@ export default function App() {
           eine Liste hinein, die gar nicht gemeint war. */}
       {showExport ? null : activeTab === "start" ? (
         <div key="seite-start" className="seite-rein">
-          <StartPlatzhalter />
+          {layout === "regale" ? (
+            <RegaleStart
+              geladen={loaded}
+              kategorien={sichtbareKats}
+              ranked={rankedByCategory}
+              amSchauen={amSchauenByCategory}
+              sterne={sterneAnzeige}
+              kopfbild={headerImages.length ? headerImages[0].url : ""}
+              onDetail={startDetailOeffnen}
+              onAlle={(key) => waehleKategorie(key, 0)}
+              onAmSchauen={startAmSchauenOeffnen}
+            />
+          ) : (
+            <StartPlatzhalter />
+          )}
         </div>
       ) : activeTab === "stats" ? (
         <div key="seite-stats" className="seite-rein">

@@ -221,9 +221,11 @@ test("reihenfolgeNormalisiert: fehlende oder kaputte Angaben werden null", () =>
 });
 
 test("Rangliste der App: manuelle Reihenfolge nur bei Standard-Sortierung; Statistik/Duelle unberuehrt", () => {
-  // Angewendet wird sie in der angezeigten Liste und in der Teilen-Ansicht — sonst nirgends.
+  // Angewendet wird sie in der angezeigten Liste, in der Teilen-Ansicht und
+  // auf den Startseiten der Layouts (topDerKategorie) — sonst nirgends.
   const aufrufe = QUELLE.match(/manuelleReihenfolge\(/g) || [];
-  assert.equal(aufrufe.length, 3, "Definition + Rangliste + Teilen");
+  assert.equal(aufrufe.length, 4, "Definition + Rangliste + Teilen + Startseiten");
+  assert.match(QUELLE, /return manuelleReihenfolge\(sortiereListe\(liste \|\| \[\], DEFAULT_FILTER\.sort\), sterne\)\.slice\(0, n\);/);
   assert.match(QUELLE, /filterState\.sort === DEFAULT_FILTER\.sort \? manuelleReihenfolge\(sortiert, sterneAnzeige\) : sortiert/);
   // rankedByCategory (Statistik, Top-10 gesamt, Minispiele, Export) sortiert weiter nur nach Note.
   const ranked = QUELLE.slice(QUELLE.indexOf("const rankedByCategory = useMemo"), QUELLE.indexOf("const watchlistByCategory"));
