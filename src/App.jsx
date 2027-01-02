@@ -597,18 +597,22 @@ function einstellungDesignText(key) {
 }
 
 /* ============================================================
-   LAYOUTS — vier waehlbare Aufteilungen (Etappe 3)
+   LAYOUTS — zwei waehlbare Aufteilungen
 
    Unabhaengig vom Design frei kombinierbar. "Klassisch" ist die
-   Vorgabe und bleibt exakt wie bisher. Die neuen Layouts sind nur
-   neue Ansichten auf vorhandene Daten und fuehren in die vorhandenen
+   Vorgabe und bleibt exakt wie bisher. "Regale" ist nur eine neue
+   Ansicht auf vorhandene Daten und fuehrt in die vorhandenen
    Bildschirme (Detailansicht, Formular, Statistik, Minispiele,
    Daten-Panel) — gerechnet wird mit den vorhandenen Funktionen.
 
-   - Poster-Wand: "Bewertet" als Poster-Raster statt Liste.
-   - Regale und Bento-Start: eigene Startseite, kompakter Kopf und
-     eine feste Leiste (Start, Bibliothek, Statistik, Mehr); ab 960px
-     steht diese Navigation oben im Kopf.
+   - Regale: eigene Startseite, eine feste Leiste (Start, Bibliothek,
+     Statistik, Mehr); ab 960px steht diese Navigation oben im Kopf.
+     In der Bibliothek laesst sich "Bewertet" als Liste oder als
+     Poster-Raster zeigen (BIBLIOTHEK_ANSICHT_SCHLUESSEL).
+
+   Frueher gab es zusaetzlich "Poster-Wand" und "Bento-Start". Ein
+   noch gespeicherter alter Wert wird beim Lesen uebernommen (siehe
+   layoutMigrieren) — nie bleibt die App deswegen leer.
 
    Die Nur-Lese-Ansicht /teilen kennt keine Layouts.
    ============================================================ */
@@ -617,21 +621,67 @@ const LAYOUT_STANDARD = "klassisch";
 
 const LAYOUTS = [
   { key: "klassisch", label: "Klassisch", beschreibung: "Rangliste, großer Bildkopf", start: false },
-  { key: "poster", label: "Poster-Wand", beschreibung: "Bewertet als Poster-Raster", start: false },
   { key: "regale", label: "Regale", beschreibung: "Start mit Regalen je Kategorie", start: true },
-  { key: "bento", label: "Bento-Start", beschreibung: "Start aus Kacheln", start: true },
 ];
 const LAYOUT_NACH_KEY = Object.fromEntries(LAYOUTS.map((l) => [l.key, l]));
 
+/* Die Ansicht von "Bewertet" in der Bibliothek von Regale: Liste
+   (Vorgabe) oder Poster-Raster. Gilt fuer alle Kategorien. */
+const BIBLIOTHEK_ANSICHT_SCHLUESSEL = "bewertungsapp.bibliothekAnsicht";
+const BIBLIOTHEK_ANSICHTEN = ["liste", "poster"];
+
+/**
+ * Ein gespeicherter Layout-Wert -> { layout, ansicht }.
+ * Alte Werte aus der Zeit mit vier Layouts werden uebernommen:
+ * "bento" wird zu Regale, "poster" (Poster-Wand) zu Regale mit
+ * Poster-Ansicht. `ansicht` ist null, wenn nichts zu uebernehmen ist.
+ * Alles Unbekannte wird zur Vorgabe.
+ */
+function layoutMigrieren(roh) {
+  if (roh === "bento") return { layout: "regale", ansicht: null };
+  if (roh === "poster") return { layout: "regale", ansicht: "poster" };
+  return { layout: LAYOUT_NACH_KEY[roh] ? roh : LAYOUT_STANDARD, ansicht: null };
+}
+
 function layoutLesen(roh) {
-  return LAYOUT_NACH_KEY[roh] ? roh : LAYOUT_STANDARD;
+  return layoutMigrieren(roh).layout;
 }
 
 function ladeLayout() {
   try {
-    return layoutLesen(window.localStorage.getItem(LAYOUT_SCHLUESSEL));
+    const roh = window.localStorage.getItem(LAYOUT_SCHLUESSEL);
+    const { layout, ansicht } = layoutMigrieren(roh);
+    // Einen alten Wert einmal umschreiben, damit er nicht bei jedem
+    // Start neu uebersetzt werden muss.
+    if (roh !== null && roh !== layout) {
+      window.localStorage.setItem(LAYOUT_SCHLUESSEL, layout);
+      if (ansicht && window.localStorage.getItem(BIBLIOTHEK_ANSICHT_SCHLUESSEL) === null) {
+        window.localStorage.setItem(BIBLIOTHEK_ANSICHT_SCHLUESSEL, ansicht);
+      }
+    }
+    return layout;
   } catch (e) {
     return LAYOUT_STANDARD;
+  }
+}
+
+function bibliothekAnsichtLesen(roh) {
+  return BIBLIOTHEK_ANSICHTEN.includes(roh) ? roh : "liste";
+}
+
+function ladeBibliothekAnsicht() {
+  try {
+    return bibliothekAnsichtLesen(window.localStorage.getItem(BIBLIOTHEK_ANSICHT_SCHLUESSEL));
+  } catch (e) {
+    return "liste";
+  }
+}
+
+function speichereBibliothekAnsicht(wert) {
+  try {
+    window.localStorage.setItem(BIBLIOTHEK_ANSICHT_SCHLUESSEL, wert);
+  } catch (e) {
+    // Ohne localStorage gilt die Wahl nur fuer diesen Besuch.
   }
 }
 
@@ -11763,10 +11813,8 @@ function UebungsmodusSchalter({ an, onAendern }) {
   );
 }
 
-function MinispielePage({ ranked, watchlist, duellZahlen, onDuell, onBewerten, fehler, startSpiel = null }) {
-  /* startSpiel: direkt in ein Spiel (Bento-Kachel "Was schau ich?");
-     ohne Angabe die Uebersicht wie bisher. */
-  const [spiel, setSpiel] = useState(startSpiel);
+function MinispielePage({ ranked, watchlist, duellZahlen, onDuell, onBewerten, fehler }) {
+  const [spiel, setSpiel] = useState(null);
   /* Der eingestellte Schalter — er sagt, wie das NAECHSTE Spiel
      laeuft. Was schon laeuft, richtet sich nach `uebungLaeuft`. */
   const [uebung, setUebung] = useState(ladeUebungsmodus);
@@ -14448,16 +14496,7 @@ function LayoutVorschau({ layout }) {
         ))}
       </>
     );
-  } else if (layout === "poster") {
-    inhalt = (
-      <>
-        <span style={block({ height: 10, background: "var(--surface-2, #141416)" })} />
-        <span style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 2, marginTop: 3 }}>
-          {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={block({ height: 12, background: i === 0 ? akzent : flaeche })} />)}
-        </span>
-      </>
-    );
-  } else if (layout === "regale") {
+  } else {
     inhalt = (
       <>
         <span style={block({ height: 12, background: "var(--surface-2, #141416)" })} />
@@ -14467,16 +14506,6 @@ function LayoutVorschau({ layout }) {
           </span>
         ))}
       </>
-    );
-  } else {
-    inhalt = (
-      <span style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
-        <span style={block({ gridColumn: "1 / 3", height: 9 })} />
-        <span style={block({ height: 9, background: akzent })} />
-        <span style={block({ height: 9 })} />
-        <span style={block({ height: 9 })} />
-        <span style={block({ height: 9 })} />
-      </span>
     );
   }
   const mitLeiste = layoutMitStart(layout);
@@ -14560,7 +14589,7 @@ const NAVIGATION_PUNKTE = [
 /* Hoehe der unteren Leiste ohne den Abstand zur Gestenleiste. */
 const UNTERE_LEISTE_HOEHE = 58;
 
-/* Die feste Leiste unten (nur Regale und Bento-Start, unter 960px).
+/* Die feste Leiste unten (nur Regale, unter 960px).
    Sie liegt unter Blaettern und Detailansicht (zIndex 40 gegen 50 und
    100) und verschwindet bei offener Tastatur. */
 function UntereLeiste({ aktiv, onWaehlen, versteckt }) {
@@ -14629,7 +14658,7 @@ function KopfNavigation({ aktiv, onWaehlen }) {
   );
 }
 
-/* Der kompakte Kopf von Regale und Bento-Start: App-Name,
+/* Der kompakte Kopf von Regale: App-Name,
    Rang-Abzeichen und Minispiele. Statistik und Daten-Panel stehen in
    der Leiste. Er steht im Fluss, nicht klebend — der Statistik-Tab
    haelt seine Auswahl selbst oben fest. */
@@ -14703,7 +14732,7 @@ function useTastaturOffen(aktiv) {
 }
 
 /**
- * Die Zurueck-Geste (Android, Browser) fuer Regale und Bento-Start.
+ * Die Zurueck-Geste (Android, Browser) fuer Regale.
  *
  * `ebenen` ist die Liste dessen, was gerade offen ist — von unten nach
  * oben, jede mit ihrer Schliessen-Funktion: "nicht auf der Startseite",
@@ -14783,7 +14812,7 @@ function useScrollJeSeite(aktiv, seite) {
 }
 
 /* ============================================================
-   POSTER — Bausteine fuer Poster-Wand, Regale und Bento-Start
+   POSTER — Bausteine fuer Regale (Poster-Ansicht der Bibliothek, Regale)
    ============================================================ */
 
 /* Die Note oben rechts auf einem Poster: Notenfarbe und Note wie in
@@ -14874,7 +14903,7 @@ function PosterFlaeche({ url, title, vorrang = false, children, stil }) {
    ist deshalb in allen Designs dieselbe. */
 const POSTER_SCHLEIER = "linear-gradient(180deg, transparent 52%, rgba(0,0,0,0.62) 100%)";
 
-/* Eine Kachel der Poster-Wand. Platz 1-3: grosse Rangzahl in der
+/* Eine Kachel des Poster-Rasters. Platz 1-3: grosse Rangzahl in der
    Medaillenfarbe; ab Platz 4 klein und dezent. */
 function RasterKachel({ eintrag, platz, vorrang, onOeffnen }) {
   const podest = platz <= 3;
@@ -14917,7 +14946,7 @@ function RasterKachel({ eintrag, platz, vorrang, onOeffnen }) {
   );
 }
 
-/* Die Poster-Wand: "Bewertet" als Raster. Dieselbe Liste wie die
+/* Das Poster-Raster: "Bewertet" als Raster. Dieselbe Liste wie die
    Rangliste — gleiche Reihenfolge, gleiche Filter. */
 function PosterRaster({ liste, onOeffnen }) {
   return (
@@ -15239,247 +15268,6 @@ function RegaleStart({ geladen, kategorien, ranked, amSchauen, sterne, kopfbild,
 }
 
 /* ============================================================
-   BENTO-START
-   ============================================================ */
-
-/** Die Begruessung nach Tageszeit — ohne Namen. */
-function begruessung(datum = new Date()) {
-  const h = datum.getHours();
-  if (h >= 5 && h < 11) return "Guten Morgen";
-  if (h >= 11 && h < 17) return "Guten Tag";
-  if (h >= 17 && h < 22) return "Guten Abend";
-  return "Gute Nacht";
-}
-
-/**
- * Die Kacheln lueckenlos anordnen. Jede Kachel hat eine Grundbreite
- * (1 = schmal, 2 = breit). Passt eine Kachel nicht mehr in die Reihe,
- * wird die letzte Kachel davor bis zum Rand verbreitert; die letzte
- * Reihe ebenso. So bleibt bei jeder Auswahl keine Luecke.
- */
-function bentoAnordnen(kacheln, spalten) {
-  const ergebnis = kacheln.map((k) => ({ ...k, spalten: Math.min(k.breit ? 2 : 1, spalten) }));
-  let frei = spalten;
-  let letzte = null;
-  for (const k of ergebnis) {
-    if (k.spalten > frei) {
-      if (letzte) letzte.spalten += frei;
-      frei = spalten;
-    }
-    frei -= k.spalten;
-    letzte = k;
-    if (frei === 0) { frei = spalten; letzte = null; }
-  }
-  if (letzte && frei < spalten) letzte.spalten += frei;
-  return ergebnis;
-}
-
-/* Eine Kachel: Flaeche, Rahmen, Rundung aus dem Design. */
-function BentoKachel({ spalten, onOeffnen, label, children, stil }) {
-  return (
-    <div
-      {...knopfFlaeche(onOeffnen)}
-      aria-label={label}
-      className="bento-kachel"
-      style={{
-        gridColumn: "span " + spalten, position: "relative", overflow: "hidden", minWidth: 0,
-        background: "var(--surface, #1D1D21)", border: "1px solid var(--border, #2A2A2E)",
-        borderRadius: "var(--r12, 12px)", padding: 14, boxSizing: "border-box", cursor: "pointer",
-        minHeight: 118, display: "flex", flexDirection: "column",
-        ...stil,
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-const BENTO_ETIKETT = { ...MONO_KLEIN, color: "var(--text-muted, #77746c)" };
-const BENTO_ZAHL = {
-  fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 32, lineHeight: 1.05,
-};
-
-/* Die Bento-Startseite. Was keine Daten hat, entfaellt. */
-function BentoStart({ geladen, kategorien, ranked, amSchauen, watchlist, sterne, xp, spalten, jetzt, onAmSchauen, onKategorie, onStatistik, onRang, onWasSchauIch }) {
-  const laufend = amSchauenUeberAlle(kategorien, amSchauen);
-  const mitEintraegen = kategorien.filter((k) => (ranked[k.key] || []).length > 0);
-  const bewertetGesamt = kategorien.reduce((n, k) => n + (ranked[k.key] || []).length, 0);
-  // Dieselbe Rechnung wie "Zeit" in der Statistik (sehzeitSumme).
-  const sehzeit = sehzeitSumme(kategorien.map((k) => ({ category: k.key, liste: ranked[k.key] || [] })));
-  const vorgemerkt = kategorien.reduce((n, k) => n + (watchlist[k.key] || []).length, 0);
-  const stand = rangFuer(xp);
-
-  const kacheln = [];
-  if (laufend.length) {
-    const { eintrag, kategorie } = laufend[0];
-    const fs = fortschrittStand(eintrag);
-    const farbe = accentFor(kategorie.key);
-    kacheln.push({
-      key: "amschauen", breit: true, label: amSchauenLabel(kategorie.key) + ": " + eintrag.title,
-      onOeffnen: () => onAmSchauen(kategorie.key),
-      inhalt: (
-        <>
-          <div style={{ ...BENTO_ETIKETT, color: farbe }}>{amSchauenLabel(kategorie.key)} · {kategorie.label}</div>
-          <div style={{ display: "flex", gap: 12, marginTop: 8, alignItems: "flex-start", minWidth: 0 }}>
-            <Poster url={eintrag.poster} title={eintrag.title} size={40} vorrang />
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontSize: 16, fontWeight: 700, lineHeight: 1.25, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>
-                {eintrag.title}
-              </div>
-              {fs && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-                  <FortschrittBalken stand={fs} farbe={farbe} />
-                  <span style={{ flexShrink: 0, color: "var(--text-dim, #9A968C)", fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11 }}>
-                    {fortschrittText(fs)}
-                  </span>
-                </div>
-              )}
-              <div style={{ marginTop: 10 }}>
-                <StremioInFlaeche entry={eintrag} category={kategorie.key} />
-              </div>
-            </div>
-          </div>
-        </>
-      ),
-    });
-  }
-  for (const k of mitEintraegen.slice(0, 2)) {
-    const erster = topDerKategorie(ranked[k.key], sterne, 1)[0];
-    const farbe = accentFor(k.key);
-    const note = typeof erster.score === "number"
-      ? (sterne ? String(sterneAusNote(erster.score)) + "★" : anzeigeNote(erster.score).toFixed(2))
-      : "–";
-    kacheln.push({
-      key: "platz1-" + k.key, breit: false, label: "Platz 1 " + k.label + ": " + erster.title,
-      onOeffnen: () => onKategorie(k.key),
-      inhalt: (
-        <>
-          <div style={{ ...BENTO_ETIKETT, color: farbe }}>Platz 1 · {k.label}</div>
-          <div style={{ display: "flex", gap: 10, alignItems: "flex-end", marginTop: "auto", paddingTop: 10, minWidth: 0 }}>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ ...BENTO_ZAHL, color: farbe }}>{note}</div>
-              <div style={{ fontSize: 13, marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{erster.title}</div>
-            </div>
-            <Poster url={erster.poster} title={erster.title} size={30} vorrang />
-          </div>
-        </>
-      ),
-    });
-  }
-  if (bewertetGesamt > 0) {
-    kacheln.push({
-      key: "bewertet", breit: false, label: "Bewertet: " + bewertetGesamt + " — Statistik öffnen",
-      onOeffnen: onStatistik,
-      inhalt: (
-        <>
-          <div style={BENTO_ETIKETT}>Bewertet</div>
-          <div style={{ marginTop: "auto", paddingTop: 10 }}>
-            <div style={BENTO_ZAHL}>{zahlText(bewertetGesamt)}</div>
-            <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 4 }}>
-              {bewertetGesamt === 1 ? "Titel" : "Titel insgesamt"}
-            </div>
-          </div>
-        </>
-      ),
-    });
-  }
-  if (sehzeit.moeglich && sehzeit.minuten > 0) {
-    kacheln.push({
-      key: "sehzeit", breit: false, label: "Sehzeit — Statistik öffnen",
-      onOeffnen: onStatistik,
-      inhalt: (
-        <>
-          <div style={BENTO_ETIKETT}>Sehzeit</div>
-          <div style={{ marginTop: "auto", paddingTop: 10 }}>
-            <div style={BENTO_ZAHL}>{sehzeitStundenWert(sehzeit.minuten)} <span style={{ fontSize: 15, fontWeight: 600 }}>Std</span></div>
-            <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 4 }}>
-              {sehzeitTageWert(sehzeit.minuten).replace(".", ",")} Tage
-            </div>
-          </div>
-        </>
-      ),
-    });
-  }
-  kacheln.push({
-    key: "rang", breit: true, label: "Dein Rang: " + stand.rang.name + " — Übersicht öffnen",
-    onOeffnen: onRang,
-    inhalt: (
-      <>
-        <div style={BENTO_ETIKETT}>Dein Rang</div>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10 }}>
-          <span style={{ color: stand.rang.farbe, display: "flex", flexShrink: 0 }}>
-            <RangIcon stufe={stand.rang} groesse={30} />
-          </span>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 18, fontWeight: 800, color: stand.rang.farbe }}>{stand.rang.name}</div>
-            {stand.naechster ? (
-              <>
-                <div style={{ height: 6, borderRadius: 3, background: "var(--border, #2A2A2E)", margin: "8px 0 6px", overflow: "hidden" }}>
-                  <div style={{ width: (stand.fortschritt * 100).toFixed(1) + "%", height: "100%", background: stand.rang.farbe, borderRadius: 3 }} />
-                </div>
-                <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, color: "var(--text-dim, #9A968C)" }}>
-                  {xpText(stand.xp)} / {xpText(stand.naechster.ab)} XP bis {stand.naechster.name}
-                </div>
-              </>
-            ) : (
-              <div style={{ fontFamily: "var(--font-mono, 'JetBrains Mono', monospace)", fontSize: 11.5, color: stand.rang.farbe, marginTop: 6 }}>
-                Höchster Rang erreicht · {xpText(stand.xp)} XP
-              </div>
-            )}
-          </div>
-        </div>
-      </>
-    ),
-  });
-  if (vorgemerkt > 0) {
-    kacheln.push({
-      key: "wasschauich", breit: true, label: "Was schau ich? — Minispiel öffnen",
-      onOeffnen: onWasSchauIch,
-      inhalt: (
-        <>
-          <div style={BENTO_ETIKETT}>Minispiel</div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 10 }}>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontWeight: 800, fontSize: 22 }}>Was schau ich?</div>
-              <div style={{ fontSize: 12.5, color: "var(--text-dim, #9A968C)", marginTop: 4 }}>
-                Das Rad wählt aus {zahlText(vorgemerkt)} vorgemerkten {vorgemerkt === 1 ? "Titel" : "Titeln"}.
-              </div>
-            </div>
-            <span style={{ color: "var(--accent, var(--app-accent, #C9A227))", display: "flex", flexShrink: 0 }} aria-hidden="true">
-              <IconSpiele />
-            </span>
-          </div>
-        </>
-      ),
-    });
-  }
-
-  const angeordnet = bentoAnordnen(kacheln, spalten);
-  return (
-    <div className="inhalt-breite start-seite" style={{ maxWidth: 720, margin: "0 auto", padding: "18px 20px 20px" }}>
-      <h2 style={{ fontFamily: "var(--font-display, 'Playfair Display', serif)", fontSize: 26, margin: "0 0 14px" }}>
-        {begruessung(jetzt)}
-      </h2>
-      {!geladen ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(" + spalten + ", minmax(0, 1fr))", gap: 10 }}>
-          {Array.from({ length: spalten * 3 }, (_, i) => (
-            <SkelettFlaeche key={i} breite="100%" hoehe={118} rund={12} style={{ display: "block" }} />
-          ))}
-        </div>
-      ) : (
-        <div className="bento-raster" style={{ display: "grid", gridTemplateColumns: "repeat(" + spalten + ", minmax(0, 1fr))", gap: 10 }}>
-          {angeordnet.map((k) => (
-            <BentoKachel key={k.key} spalten={k.spalten} onOeffnen={k.onOeffnen} label={k.label}>
-              {k.inhalt}
-            </BentoKachel>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ============================================================
    HAUPT-APP
    ============================================================ */
 const EMPTY_ITEMS = Object.fromEntries(CATEGORY_KEYS.map((k) => [k, []]));
@@ -15503,7 +15291,7 @@ export default function App() {
   const [category, setCategory] = useState("movie");
   // eine der Kategorien (movie, series, anime, kids, adultanim, doku,
   // comedy, game), stats oder minigames
-  /* Mit Regale oder Bento-Start beginnt die App auf deren Startseite
+  /* Mit Regale beginnt die App auf deren Startseite
      ("start"); sonst wie bisher in der ersten Kategorie. */
   const [activeTab, setActiveTab] = useState(() => (layoutMitStart(ladeLayout()) ? "start" : "movie"));
   const [search, setSearch] = useState("");
@@ -15579,6 +15367,11 @@ export default function App() {
   /* Das Layout gilt global und wirkt sofort (siehe LAYOUTS). */
   const [layout, setLayout] = useState(ladeLayout);
   const mitStart = layoutMitStart(layout);
+  /* "Bewertet" als Liste oder Poster-Raster — nur in Regale. Gelesen
+     nach ladeLayout, das einen alten Wert "Poster-Wand" hierher
+     uebernimmt. */
+  const [bibliothekAnsicht, setBibliothekAnsicht] = useState(ladeBibliothekAnsicht);
+  const posterAnsicht = layout === "regale" && bibliothekAnsicht === "poster";
   function aendereLayout(key) {
     const neu = layoutLesen(key);
     setLayout(neu);
@@ -15586,9 +15379,6 @@ export default function App() {
     // Ohne Startseite gibt es "start" nicht: zurueck in die Kategorie.
     if (!layoutMitStart(neu) && activeTab === "start") setActiveTab(category);
   }
-  /* Ein Minispiel, das direkt geoeffnet werden soll (Kachel "Was
-     schau ich?" im Bento-Start). null = die Uebersicht wie bisher. */
-  const [minispielStart, setMinispielStart] = useState(null);
   function aendereDesign(key) {
     const neu = designLesen(key);
     setDesign(neu);
@@ -17797,7 +17587,6 @@ export default function App() {
      ein zweiter Druck fuehrt zurueck zur Startseite. */
   function minispieleUmschalten() {
     setWechselRichtung(0);
-    setMinispielStart(null);
     if (showExport) { setShowExport(false); setSammelPlan(null); }
     setActiveTab(activeTab === "minigames" && !showExport ? "start" : "minigames");
   }
@@ -18522,7 +18311,7 @@ export default function App() {
           .kopf-icon:hover, .icon-knopf:hover { border-color: var(--accent, var(--app-accent, #C9A227)); }
         }
 
-        /* Poster-Wand (Layout "poster"): 3 Spalten am Handy, 4 ab
+        /* Poster-Raster (Regale, Ansicht "Poster"): 3 Spalten am Handy, 4 ab
            600px, 6 ab 960px, 7 ab 1280px. Nur dort im Baum. */
         .poster-raster {
           display: grid;
@@ -18554,7 +18343,7 @@ export default function App() {
         }
       `}</style>
 
-      {/* Regale und Bento-Start: kompakter Kopf statt Bildkopf. */}
+      {/* Regale: kompakter Kopf statt Bildkopf. */}
       {mitStart ? (
         <KompaktKopf
           xp={xp}
@@ -18990,35 +18779,17 @@ export default function App() {
           eine Liste hinein, die gar nicht gemeint war. */}
       {showExport ? null : activeTab === "start" ? (
         <div key="seite-start" className="seite-rein">
-          {layout === "regale" ? (
-            <RegaleStart
-              geladen={loaded}
-              kategorien={sichtbareKats}
-              ranked={rankedByCategory}
-              amSchauen={amSchauenByCategory}
-              sterne={sterneAnzeige}
-              kopfbild={headerImages.length ? headerImages[0].url : ""}
-              onDetail={startDetailOeffnen}
-              onAlle={(key) => waehleKategorie(key, 0)}
-              onAmSchauen={startAmSchauenOeffnen}
-            />
-          ) : (
-            <BentoStart
-              geladen={loaded}
-              kategorien={sichtbareKats}
-              ranked={rankedByCategory}
-              amSchauen={amSchauenByCategory}
-              watchlist={watchlistByCategory}
-              sterne={sterneAnzeige}
-              xp={xp}
-              spalten={istDesktop ? 4 : 2}
-              onAmSchauen={startAmSchauenOeffnen}
-              onKategorie={(key) => waehleKategorie(key, 0)}
-              onStatistik={() => { setWechselRichtung(0); setActiveTab("stats"); }}
-              onRang={() => setRangOffen(true)}
-              onWasSchauIch={() => { setWechselRichtung(0); setMinispielStart("was-schau-ich"); setActiveTab("minigames"); }}
-            />
-          )}
+          <RegaleStart
+            geladen={loaded}
+            kategorien={sichtbareKats}
+            ranked={rankedByCategory}
+            amSchauen={amSchauenByCategory}
+            sterne={sterneAnzeige}
+            kopfbild={headerImages.length ? headerImages[0].url : ""}
+            onDetail={startDetailOeffnen}
+            onAlle={(key) => waehleKategorie(key, 0)}
+            onAmSchauen={startAmSchauenOeffnen}
+          />
         </div>
       ) : activeTab === "stats" ? (
         <div key="seite-stats" className="seite-rein">
@@ -19037,7 +18808,6 @@ export default function App() {
           onDuell={duellAuswerten}
           onBewerten={vorgemerktesBewerten}
           fehler={duellFehler}
-          startSpiel={minispielStart}
         />
         </div>
       ) : (
@@ -19377,10 +19147,10 @@ export default function App() {
             /* Liste — die vorderen Plaetze tragen ihre Auszeichnung:
                Platz 1-3 das Podest, Platz 4-10 den Verlauf. Siehe
                zeilenSchmuck. */
-            /* Poster-Wand: dieselbe Liste (Reihenfolge, Filter, Suche)
-               als Poster-Raster. Das Ziehen bei Gleichstand gibt es nur
-               in der Liste. */
-            const liste = layout === "poster" ? (
+            /* Poster-Ansicht (Regale): dieselbe Liste (Reihenfolge,
+               Filter, Suche) als Poster-Raster. Das Ziehen bei
+               Gleichstand gibt es nur in der Liste. */
+            const liste = posterAnsicht ? (
               <div>
                 {!loaded && !zeigtCache && <SkelettListe />}
                 {(loaded || zeigtCache) && filtered.length > 0 && (
@@ -19607,7 +19377,7 @@ export default function App() {
         />
       )}
 
-      {/* Regale und Bento-Start: die feste Leiste unten (ab 960px steht
+      {/* Regale: die feste Leiste unten (ab 960px steht
           dieselbe Navigation oben im Kopf). */}
       {mitStart && !istDesktop && (
         <UntereLeiste aktiv={navAktiv} onWaehlen={navigiere} versteckt={tastaturOffen} />

@@ -284,7 +284,7 @@ test("Der Balken des aktiven Reiters ist so breit wie dessen Drittel", () => {
 const INHALT_WEICHE = (() => {
   const anfang = QUELLE.indexOf("{/* Statistik und Minispiele treten an die Stelle des");
   assert.ok(anfang > 0, "Die Weiche fuer den Seiteninhalt ist nicht auffindbar");
-  // Die Startseiten (Regale, Bento-Start) stehen als erster Zweig davor.
+  // Die Startseite (Regale) steht als erster Zweig davor.
   return QUELLE.slice(anfang, anfang + 4200);
 })();
 
@@ -309,8 +309,8 @@ test("Die Einstellungen bleiben ueber die Seite erreichbar", () => {
      bleibt deshalb sichtbar — genau wie beim Statistik-Tab. Er ist
      der Weg zurueck. */
   const knopf = QUELLE.indexOf('className="kategorie-knopf"');
-  /* Vor der Statistik steht die Startseite der Layouts Regale und
-     Bento-Start — dieselbe Weiche, ein Zweig mehr. */
+  /* Vor der Statistik steht die Startseite des Layouts Regale —
+     dieselbe Weiche, ein Zweig mehr. */
   const weiche = QUELLE.indexOf("{showExport ? null : activeTab === \"start\" ?");
   assert.ok(knopf > 0 && weiche > knopf, "der Auswahlknopf steckt in der Weiche");
 });

@@ -1,5 +1,5 @@
 /**
- * Tests fuer die Layouts (Etappe 3).
+ * Tests fuer die Layouts: Klassisch und Regale (mit Poster-Ansicht).
  *
  *   npm test
  */
@@ -19,7 +19,8 @@ const GEPRUEFT = [
   "LayoutEinstellung", "UntereLeiste", "KopfNavigation", "KompaktKopf", "APP_NAME",
   "PosterNote", "RasterKachel", "PosterRaster", "SterneAnzeigeContext", "MEDAILLEN",
   "topDerKategorie", "amSchauenUeberAlle", "RegaleStart", "CATEGORIES", "accentFor",
-  "begruessung", "bentoAnordnen", "BentoStart",
+  "layoutMigrieren", "bibliothekAnsichtLesen", "ladeLayout", "ladeBibliothekAnsicht",
+  "LAYOUT_SCHLUESSEL", "BIBLIOTHEK_ANSICHT_SCHLUESSEL",
 ];
 const QUELLE = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
 const { code } = await transform(QUELLE, { loader: "jsx", format: "esm" });
@@ -34,15 +35,70 @@ await writeFile(
 const app = await import(pathToFileURL(datei).href);
 const html = (komp, props) => renderToStaticMarkup(createElement(komp, props));
 
-test("Vier Layouts, Klassisch ist die Vorgabe; Unbekanntes faellt auf Klassisch", () => {
-  assert.deepEqual(app.LAYOUTS.map((l) => l.key), ["klassisch", "poster", "regale", "bento"]);
+test("Zwei Layouts, Klassisch ist die Vorgabe; Unbekanntes faellt auf Klassisch", () => {
+  assert.deepEqual(app.LAYOUTS.map((l) => l.key), ["klassisch", "regale"]);
   assert.equal(app.layoutLesen(null), "klassisch");
   assert.equal(app.layoutLesen("quatsch"), "klassisch");
-  assert.equal(app.einstellungLayoutText("bento"), "Bento-Start");
+  assert.equal(app.einstellungLayoutText("regale"), "Regale");
 });
 
-test("Nur Regale und Bento-Start haben Startseite und Leiste", () => {
-  assert.deepEqual(app.LAYOUTS.filter((l) => app.layoutMitStart(l.key)).map((l) => l.key), ["regale", "bento"]);
+test("Alte Werte: Bento-Start wird Regale, Poster-Wand wird Regale mit Poster-Ansicht", () => {
+  assert.deepEqual(app.layoutMigrieren("bento"), { layout: "regale", ansicht: null });
+  assert.deepEqual(app.layoutMigrieren("poster"), { layout: "regale", ansicht: "poster" });
+  assert.deepEqual(app.layoutMigrieren("regale"), { layout: "regale", ansicht: null });
+  assert.deepEqual(app.layoutMigrieren("klassisch"), { layout: "klassisch", ansicht: null });
+  assert.deepEqual(app.layoutMigrieren(null), { layout: "klassisch", ansicht: null });
+  assert.deepEqual(app.layoutMigrieren(""), { layout: "klassisch", ansicht: null });
+  // Der Name eines alten Layouts darf nie zu einem leeren Bildschirm fuehren.
+  assert.equal(app.einstellungLayoutText("bento"), "Regale");
+  assert.equal(app.einstellungLayoutText("poster"), "Regale");
+  assert.equal(app.layoutMitStart("bento"), true);
+});
+
+/* localStorage fuer die Lade-Funktionen nachbilden. */
+function mitSpeicher(werte, fn) {
+  const speicher = new Map(Object.entries(werte));
+  const vorher = globalThis.window;
+  globalThis.window = { localStorage: {
+    getItem: (k) => (speicher.has(k) ? speicher.get(k) : null),
+    setItem: (k, v) => speicher.set(k, String(v)),
+  } };
+  try { return fn(speicher); } finally { globalThis.window = vorher; }
+}
+
+test("Alter Wert wird beim Laden einmal umgeschrieben", () => {
+  mitSpeicher({ [app.LAYOUT_SCHLUESSEL]: "poster" }, (sp) => {
+    assert.equal(app.ladeLayout(), "regale");
+    assert.equal(sp.get(app.LAYOUT_SCHLUESSEL), "regale");
+    assert.equal(sp.get(app.BIBLIOTHEK_ANSICHT_SCHLUESSEL), "poster");
+    assert.equal(app.ladeBibliothekAnsicht(), "poster");
+  });
+  mitSpeicher({ [app.LAYOUT_SCHLUESSEL]: "bento" }, (sp) => {
+    assert.equal(app.ladeLayout(), "regale");
+    assert.equal(sp.get(app.LAYOUT_SCHLUESSEL), "regale");
+    assert.equal(sp.has(app.BIBLIOTHEK_ANSICHT_SCHLUESSEL), false);
+    assert.equal(app.ladeBibliothekAnsicht(), "liste");
+  });
+  // Eine schon gewaehlte Ansicht wird nicht ueberschrieben.
+  mitSpeicher({ [app.LAYOUT_SCHLUESSEL]: "poster", [app.BIBLIOTHEK_ANSICHT_SCHLUESSEL]: "liste" }, (sp) => {
+    assert.equal(app.ladeLayout(), "regale");
+    assert.equal(sp.get(app.BIBLIOTHEK_ANSICHT_SCHLUESSEL), "liste");
+  });
+  // Nichts gespeichert: nichts wird geschrieben.
+  mitSpeicher({}, (sp) => {
+    assert.equal(app.ladeLayout(), "klassisch");
+    assert.equal(sp.size, 0);
+  });
+});
+
+test("Bibliothek-Ansicht: Liste ist die Vorgabe, Unbekanntes wird Liste", () => {
+  assert.equal(app.bibliothekAnsichtLesen(null), "liste");
+  assert.equal(app.bibliothekAnsichtLesen("poster"), "poster");
+  assert.equal(app.bibliothekAnsichtLesen("kacheln"), "liste");
+});
+
+test("Nur Regale hat Startseite und Leiste", () => {
+  assert.deepEqual(app.LAYOUTS.filter((l) => app.layoutMitStart(l.key)).map((l) => l.key), ["regale"]);
 });
 
 test("Welcher Punkt der Leiste aktiv ist", () => {
@@ -53,9 +109,10 @@ test("Welcher Punkt der Leiste aktiv ist", () => {
   assert.equal(app.navigationAktiv({ showExport: false, activeTab: "minigames" }), null);
 });
 
-test("Die Zeile Layout: vier Kacheln, die aktive markiert", () => {
+test("Die Zeile Layout: zwei Kacheln, die aktive markiert", () => {
   const h = html(app.LayoutEinstellung, { wahl: "regale", onAendern() {} });
-  assert.equal((h.match(/aria-pressed=/g) || []).length, 4);
+  assert.equal((h.match(/aria-pressed=/g) || []).length, 2);
+  assert.ok(!/Bento|Poster-Wand/.test(h));
   assert.match(h, /aria-pressed="true"[^>]*>.*Regale/);
 });
 
@@ -89,7 +146,7 @@ test("Im Quelltext: Layout-Zeile direkt unter Design, Leiste nur mit Startseite 
   assert.match(QUELLE, /\{APP_NAME\}\s*<\/div>/);
 });
 
-/* ---------------- Poster-Wand ---------------- */
+/* ---------------- Poster-Raster ---------------- */
 
 test("Poster-Note: Note mit zwei Stellen, im Sternemodus \"4.5★\"", () => {
   assert.match(html(app.PosterNote, { score: 8.67 }), />8\.67</);
@@ -133,8 +190,9 @@ test("Das Raster zeigt die Liste in ihrer Reihenfolge", () => {
   assert.deepEqual(reihenfolge, ["1Erster", "2Zweiter", "3Dritter"]);
 });
 
-test("Im Quelltext: Poster-Wand ersetzt nur die Liste unter Bewertet", () => {
-  assert.match(QUELLE, /const liste = layout === "poster" \? \(/);
+test("Im Quelltext: die Poster-Ansicht ersetzt nur die Liste unter Bewertet, nur in Regale", () => {
+  assert.match(QUELLE, /const posterAnsicht = layout === "regale" && bibliothekAnsicht === "poster";/);
+  assert.match(QUELLE, /const liste = posterAnsicht \? \(/);
   assert.match(QUELLE, /<PosterRaster\s+liste=\{filtered\}/);
   assert.match(QUELLE, /\.poster-raster \{ grid-template-columns: repeat\(4, minmax\(0, 1fr\)\); \}/);
 });
@@ -208,79 +266,4 @@ test("Regale: leere Sammlung — Hinweis statt leerer Regale", () => {
   const h = regale({ kategorien: [kat("movie")], ranked: { movie: [] }, amSchauen: {} });
   assert.match(h, /Noch nichts bewertet/);
   assert.ok(!/<section/.test(h));
-});
-
-/* ---------------- Bento-Start ---------------- */
-
-test("Begruessung nach Tageszeit, ohne Namen", () => {
-  const um = (h) => app.begruessung(new Date(2027, 0, 1, h, 0));
-  assert.equal(um(8), "Guten Morgen");
-  assert.equal(um(13), "Guten Tag");
-  assert.equal(um(19), "Guten Abend");
-  assert.equal(um(23), "Gute Nacht");
-  assert.equal(um(3), "Gute Nacht");
-});
-
-test("Kacheln lueckenlos: jede Reihe ist voll", () => {
-  const voll = (kacheln, spalten) => {
-    let frei = spalten;
-    for (const k of app.bentoAnordnen(kacheln, spalten)) {
-      assert.ok(k.spalten <= frei, "Kachel passt nicht in die Reihe");
-      frei -= k.spalten;
-      if (frei === 0) frei = spalten;
-    }
-    assert.equal(frei, spalten, "letzte Reihe nicht voll");
-  };
-  const S = { breit: false }, B = { breit: true };
-  for (const spalten of [2, 4]) {
-    voll([B, S, S, S, S, B, B], spalten);
-    voll([B, S, S, S, B, B], spalten); // eine Platz-1-Kachel fehlt
-    voll([S, B], spalten);
-    voll([B], spalten);
-    voll([S, S, S, B, S, B], spalten);
-  }
-});
-
-const bento = (props) => html(app.BentoStart, {
-  geladen: true, sterne: false, xp: 170, spalten: 2, jetzt: new Date(2027, 0, 1, 19, 0),
-  watchlist: {}, amSchauen: {},
-  onAmSchauen() {}, onKategorie() {}, onStatistik() {}, onRang() {}, onWasSchauIch() {},
-  ...props,
-});
-
-test("Bento: alle Kacheln mit Daten", () => {
-  const h = bento({
-    kategorien: [kat("movie"), kat("series"), kat("anime")],
-    ranked: {
-      movie: [bewertet("m", "Alien", 8.1, { runtimeMinutes: 117 }), bewertet("n", "Tenet", 6.2, { runtimeMinutes: 150 })],
-      series: [bewertet("s", "Dark", 9.6)],
-      anime: [bewertet("a", "Frieren", 9.9)],
-    },
-    amSchauen: { series: [{ id: "d", title: "Dark", episodesPerSeason: [10], staffelNr: 1, folgeNr: 4, updatedAt: 1 }] },
-    watchlist: { movie: [{ id: "w", title: "Dune" }] },
-  });
-  assert.match(h, /Guten Abend/);
-  for (const t of ["Am Schauen", "Platz 1 · " + kat("movie").label, "Platz 1 · " + kat("series").label, "Bewertet", "Sehzeit", "Dein Rang", "Was schau ich?"]) {
-    assert.ok(h.includes(t), t);
-  }
-  // Nur die ersten beiden Kategorien mit Eintraegen bekommen "Platz 1".
-  assert.ok(!h.includes("Platz 1 · " + kat("anime").label));
-  assert.match(h, />8\.10</);
-  assert.match(h, />4<\/div>/); // Bewertet: 4 Titel
-  assert.match(h, /S1 · 4\/10/);
-});
-
-test("Bento: ohne Daten entfallen die Kacheln, der Rang bleibt", () => {
-  const h = bento({ kategorien: [kat("movie")], ranked: { movie: [] } });
-  assert.ok(!/Platz 1/.test(h));
-  assert.ok(!/Sehzeit/.test(h));
-  assert.ok(!/Was schau ich\?/.test(h));
-  assert.ok(!/>Bewertet</.test(h));
-  assert.match(h, /Dein Rang/);
-  assert.match(h, /grid-column:span 2/);
-});
-
-test("Bento: Sternemodus zeigt Platz 1 als Sterne", () => {
-  const h = bento({ sterne: true, kategorien: [kat("movie")], ranked: { movie: [bewertet("m", "Alien", 8.1)] } });
-  assert.match(h, />4★</);
 });
